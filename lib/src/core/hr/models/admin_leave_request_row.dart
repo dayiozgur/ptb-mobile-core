@@ -26,6 +26,17 @@ class AdminLeaveRequestRow {
   final DateTime? decidedAt;
   final DateTime? createdAt;
 
+  /// Profile that entered the request ON BEHALF of the employee
+  /// (`leave_requests.entered_by`, set only by `fn_leave_request_on_behalf`);
+  /// null = entered by the employee.
+  final String? enteredBy;
+
+  /// Display name of [enteredBy] when the caller may read that profile.
+  final String? enteredByName;
+
+  /// Was the request entered by someone else for the employee?
+  bool get isOnBehalf => enteredBy != null && enteredBy!.isNotEmpty;
+
   const AdminLeaveRequestRow({
     required this.id,
     this.staffId,
@@ -42,7 +53,29 @@ class AdminLeaveRequestRow {
     this.decisionNote,
     this.decidedAt,
     this.createdAt,
+    this.enteredBy,
+    this.enteredByName,
   });
+
+  AdminLeaveRequestRow withEnteredByName(String? name) => AdminLeaveRequestRow(
+        id: id,
+        staffId: staffId,
+        staffName: staffName,
+        leaveTypeId: leaveTypeId,
+        leaveTypeName: leaveTypeName,
+        startDate: startDate,
+        endDate: endDate,
+        dayCount: dayCount,
+        halfDayStart: halfDayStart,
+        halfDayEnd: halfDayEnd,
+        status: status,
+        note: note,
+        decisionNote: decisionNote,
+        decidedAt: decidedAt,
+        createdAt: createdAt,
+        enteredBy: enteredBy,
+        enteredByName: name,
+      );
 
   /// Bekleyen (karar verilebilir) mi?
   bool get isPending => status?.toLowerCase() == 'pending';
@@ -67,6 +100,7 @@ class AdminLeaveRequestRow {
       decisionNote: json['decision_note'] as String?,
       decidedAt: parse(json['decided_at']),
       createdAt: parse(json['created_at']),
+      enteredBy: json['entered_by'] as String?,
     );
   }
 

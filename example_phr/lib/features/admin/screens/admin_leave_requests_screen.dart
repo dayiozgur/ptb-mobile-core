@@ -164,9 +164,8 @@ class _RequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final staff = (row.staffName?.trim().isNotEmpty ?? false)
-        ? row.staffName!
-        : '-';
+    final staff =
+        (row.staffName?.trim().isNotEmpty ?? false) ? row.staffName! : '-';
     final leaveType = (row.leaveTypeName?.trim().isNotEmpty ?? false)
         ? row.leaveTypeName!
         : essT('hr.leave.type', 'İzin');
@@ -233,6 +232,26 @@ class _RequestCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (row.isOnBehalf) ...[
+              const SizedBox(height: AppSpacing.xxs),
+              Row(
+                children: [
+                  Icon(Icons.edit_note,
+                      size: 14, color: AppColors.tertiaryLabel(context)),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      '${essT('leave.requests.col_entered_by', 'Adına giren')}: '
+                      '${(row.enteredByName?.trim().isNotEmpty ?? false) ? row.enteredByName! : essT('leave.requests.entered_by_unknown', 'Yönetici (adı görünmüyor)')}',
+                      style: AppTypography.footnote
+                          .copyWith(color: AppColors.secondaryLabel(context)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (row.isPending) ...[
               const SizedBox(height: AppSpacing.sm),
               busy

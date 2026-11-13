@@ -34,28 +34,81 @@ class AdminLeaveService {
       'leave_types(name),'
       'staffs!leave_requests_staff_id_fkey(name,first_name,last_name)';
 
+  /// `false` once a read showed that `leave_requests.entered_by` is missing
+  /// (`42703` / `PGRST204`) — no repeated probe.
+  bool _enteredByColumn = true;
+
   /// Tenant'taki TÜM izin talepleri (yalnızca kendiminkiler değil).
   ///
   /// Web `LeaveService.fetchAllRequests` aynası: admin tüm org'ların taleplerini
   /// görür (org-switcher filtresi UYGULANMAZ); kapsam RLS + `tenant_id` ile.
-  /// Yeni-eskiye sıralı (`created_at DESC`).
+  /// Yeni-eskiye sıralı (`created_at DESC`). Reads `entered_by` (leave entered
+  /// on behalf, `fn_leave_request_on_behalf`) and resolves the names from
+  /// `profiles`; a database without that column is read as before.
   Future<List<AdminLeaveRequestRow>> allLeaveRequests() async {
     try {
-      var query = _supabase.from('leave_requests').select(_requestSelect);
-
-      final tenantId = _tenant.currentTenantId;
-      if (tenantId != null && tenantId.isNotEmpty) {
-        query = query.eq('tenant_id', tenantId);
+      if (_enteredByColumn) {
+        try {
+          final rows = await _queryRequests('$_requestSelect,entered_by');
+          return await _withEnteredByNames(rows);
+        } on PostgrestException catch (e) {
+          if (e.code != '42703' && e.code != 'PGRST204') rethrow;
+          _enteredByColumn = false;
+        }
       }
-
-      final response = await query.order('created_at', ascending: false);
-      return (response as List)
-          .map((e) => AdminLeaveRequestRow.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return await _queryRequests(_requestSelect);
     } catch (e) {
       Logger.error('AdminLeaveService.allLeaveRequests hata: $e');
       rethrow;
     }
+  }
+
+  Future<List<AdminLeaveRequestRow>> _queryRequests(String select) async {
+    var query = _supabase.from('leave_requests').select(select);
+    final tenantId = _tenant.currentTenantId;
+    if (tenantId != null && tenantId.isNotEmpty) {
+      query = query.eq('tenant_id', tenantId);
+    }
+    final response = await query.order('created_at', ascending: false);
+    return (response as List)
+        .map((e) => AdminLeaveRequestRow.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// `profiles` names of the people who entered requests on behalf. A failed
+  /// or refused name read keeps the rows (the screen says "a manager").
+  Future<List<AdminLeaveRequestRow>> _withEnteredByNames(
+      List<AdminLeaveRequestRow> rows) async {
+    final ids = rows
+        .where((r) => r.isOnBehalf)
+        .map((r) => r.enteredBy!)
+        .toSet()
+        .toList();
+    if (ids.isEmpty) return rows;
+    final names = <String, String>{};
+    try {
+      final res = await _supabase
+          .from('profiles')
+          .select('id,full_name,first_name,last_name')
+          .inFilter('id', ids);
+      for (final p in (res as List).cast<Map<String, dynamic>>()) {
+        final id = p['id'] as String?;
+        if (id == null) continue;
+        final full = (p['full_name'] as String?)?.trim() ?? '';
+        final name = full.isNotEmpty
+            ? full
+            : [p['first_name'], p['last_name']]
+                .whereType<String>()
+                .where((e) => e.trim().isNotEmpty)
+                .join(' ');
+        if (name.isNotEmpty) names[id] = name;
+      }
+    } catch (e) {
+      Logger.warning('AdminLeaveService: entered-by names not readable: $e');
+    }
+    return rows
+        .map((r) => r.isOnBehalf ? r.withEnteredByName(names[r.enteredBy]) : r)
+        .toList();
   }
 
   /// İzin türleri — tenant-kapsamlı + global (`tenant_id is null`) ortak türler.

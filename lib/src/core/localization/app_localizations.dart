@@ -1191,6 +1191,8 @@ class AppLocalizations {
     'hr.puantaj.reopen_failed': 'Dönem yeniden açılamadı',
     'offline.rejected.period_locked': 'Çevrimdışı kaydedilen bir giriş gönderilmedi: ay bordro için kilitli.',
     'offline.rejected.denied': 'Çevrimdışı kaydedilen bir giriş sunucu tarafından reddedildi (yetki yok) ve silindi.',
+    'leave.requests.col_entered_by': 'Adına giren',
+    'leave.requests.entered_by_unknown': 'Yönetici (adı görünmüyor)',
   };
 
   // ============================================
@@ -2360,6 +2362,8 @@ class AppLocalizations {
     'hr.puantaj.reopen_failed': 'The month could not be reopened',
     'offline.rejected.period_locked': 'An entry saved while offline was not sent: the month is locked for payroll.',
     'offline.rejected.denied': 'An entry saved while offline was refused by the server (no permission) and discarded.',
+    'leave.requests.col_entered_by': 'Entered on behalf by',
+    'leave.requests.entered_by_unknown': 'A manager (name not visible)',
   };
 
   // ============================================
@@ -3532,5 +3536,7 @@ class AppLocalizations {
     'hr.puantaj.reopen_failed': 'Der Monat konnte nicht wieder geöffnet werden',
     'offline.rejected.period_locked': 'Ein offline gespeicherter Eintrag wurde nicht gesendet: Der Monat ist für die Lohnabrechnung gesperrt.',
     'offline.rejected.denied': 'Ein offline gespeicherter Eintrag wurde vom Server abgelehnt (keine Berechtigung) und verworfen.',
+    'leave.requests.col_entered_by': 'Erfasst im Namen von',
+    'leave.requests.entered_by_unknown': 'Eine Führungskraft (Name nicht sichtbar)',
   };
 }
