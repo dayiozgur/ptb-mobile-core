@@ -480,6 +480,13 @@ Settings, release scripts for FixFlow / PEM, association-file templates, listing
 | `feat(i18n): dates and numbers follow the UI language; shared screens' Turkish texts become keywords` | §12 languages |
 | `feat(deeplink): PHR, PMS and PPM return from the Microsoft connect flow` | §6 |
 
+| *2026-11-16, lane `mobile-wave4`:* | |
+| `fix(pdks): locked payroll months, reopen with a reason, honest punch results` | PHR attendance follows the 2026-11-13 lock rules |
+| `feat(phr): admin leave list shows who entered a request on behalf` | |
+| `feat(settings): notification preferences per category and channel` | the settings switch that changed nothing is gone |
+| `fix(ppm): Edge Function refusals say "no permission"; Planner skipped items shown` | |
+| `feat(i18n): bug reports, notification centre, integrations, menu editor and modules use keywords` | Turkish-literal ratchet 152 → 108 |
+
 None of these was build-verified (no builds in this lane). Static checks that were run:
 `plutil -lint` on every changed plist, strings file and Xcode project; `xmllint` on the manifests;
 `xcodebuild -list` on the PMS and CRM projects; `flutter analyze` and `flutter test` for the Dart

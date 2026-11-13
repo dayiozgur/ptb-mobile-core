@@ -161,6 +161,26 @@ release.
 already exist live) — not applied; the apps fall back to the built-in tr / en
 / de texts until then (Italian → English).
 
+### Wave 4 (2026-11-16, lane `mobile-wave4`) — server rules of 2026-11-13 and the next web release
+- **Changed (source-incompatible):** `HrEssService.manualPunch()` returns
+  `ManualPunchResult` (was a `String`) and never throws for a refusal;
+  `AdminAttendanceService.reopenPeriod(year, month, {required reason})`
+  returns `PdksWriteOutcome`. `NotificationPreferences` (local-only) and
+  `ProfileService.updateNotificationPreferences` are removed.
+- **Fixed:** clock-out no longer sends the GENERATED `worked_minutes` column
+  (the update failed); 0 rows changed is "nothing changed", not success; an
+  open `mobile_geo` punch is closed with `fn_pdks_geo_punch('out')`; month
+  locked for payroll (`55000`) has its own message; reopening a month uses
+  `fn_pdks_unlock_month` with a reason (direct delete only while the function
+  is missing). Offline queue: `55000` / `42501` refusals are dropped and shown
+  once (`OfflineSyncService.operationRejectedStream`, `takeUnseenRejections`).
+- **Added:** Settings → Notifications (category × channel, server-stored);
+  admin leave list shows "entered on behalf by"; Planner sync reports items
+  the PPM scheme refused; project wizard / lead conversion say "no permission"
+  on 403.
+- **Keywords:** 52 keys in `docs/proposed-sql/20261116_mobile_wave4_keywords.sql`;
+  Turkish-literal ratchet 152 → 108.
+
 ### Planned for Phase 3
 - Controller/Provider/Variable models (IoT layer)
 - Workflow management system
