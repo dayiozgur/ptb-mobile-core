@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../connectivity/connectivity_service.dart';
 import '../connectivity/offline_sync_service.dart';
 import '../di/service_locator.dart';
+import '../errors/access_errors.dart';
+import '../map/map_service.dart';
 import '../tenant/tenant_service.dart';
 import '../time/app_clock.dart';
 import '../utils/logger.dart';
@@ -14,6 +16,7 @@ import 'models/onboarding_task.dart';
 import 'models/payslip.dart';
 import 'models/pdks_day.dart';
 import 'models/performance_review.dart';
+import 'pdks_errors.dart';
 
 // Yeni performans self-servis modellerini barrel'a (protoolbag_core) aktar:
 // barrel bu dosyayı export ettiğinden re-export transitif olarak taşınır.
@@ -29,6 +32,47 @@ const String kLeaveRequestCreateOpType = 'leave_request_create';
 /// `attendance_records`'a INSERT edilir. (Çıkış ve geo-punch offline DEĞİL —
 /// çıkış read-modify-write, geo-punch sunucu-taraflı mesafe doğrulaması ister.)
 const String kPunchCreateOpType = 'attendance_punch_create';
+
+/// Result of [HrEssService.manualPunch].
+enum ManualPunchResult {
+  clockedIn,
+  clockedOut,
+
+  /// Today's punch is already complete.
+  done,
+
+  /// Offline: the clock-in was queued and is sent when the connection is back.
+  queuedIn,
+
+  /// The month is locked for payroll (`55000` / `period_locked`).
+  periodLocked,
+
+  /// The server refused the write (`42501`, RLS).
+  denied,
+
+  /// The write affected no row.
+  notChanged,
+
+  /// An open geofence punch must be closed at the workplace
+  /// (`fn_pdks_geo_punch` answered `out_of_range`, or no geofence on the row).
+  geoOutOfRange,
+
+  /// An open geofence punch needs the current position to be closed.
+  geoNoPosition,
+
+  /// No staff record for the signed-in user.
+  noStaff,
+
+  failed;
+
+  bool get isOk => this == clockedIn || this == clockedOut || this == queuedIn;
+
+  static ManualPunchResult fromError(Object error) {
+    if (PdksErrors.isPeriodLocked(error)) return periodLocked;
+    if (AccessErrors.isDenied(error)) return denied;
+    return failed;
+  }
+}
 
 /// HR Employee-Self-Service (ESS) data layer.
 ///
@@ -51,9 +95,7 @@ class HrEssService {
 
   // Offline-queue erişimi (kayıtlı/başlatılmış değilse null → doğrudan ağ path).
   ConnectivityService? get _connectivityOrNull =>
-      sl.isRegistered<ConnectivityService>()
-          ? sl<ConnectivityService>()
-          : null;
+      sl.isRegistered<ConnectivityService>() ? sl<ConnectivityService>() : null;
 
   OfflineSyncService? get _offlineSyncOrNull {
     if (!sl.isRegistered<OfflineSyncService>()) return null;
@@ -85,10 +127,8 @@ class HrEssService {
     }
 
     try {
-      var query = _supabase
-          .from('staffs')
-          .select('id')
-          .eq('profile_id', userId);
+      var query =
+          _supabase.from('staffs').select('id').eq('profile_id', userId);
 
       // Tenant biliniyorsa kapsamı daralt (çok-tenant güvenliği).
       final tenantId = _tenant.currentTenantId;
@@ -291,8 +331,7 @@ class HrEssService {
   /// end_date, day_count, staff, leave_type.
   Future<List<Map<String, dynamic>>> pendingLeaveApprovals() async {
     try {
-      final response = await _supabase
-          .rpc('fn_hr_pending_leave_approvals');
+      final response = await _supabase.rpc('fn_hr_pending_leave_approvals');
 
       if (response is List) {
         return response.cast<Map<String, dynamic>>();
@@ -380,14 +419,32 @@ class HrEssService {
 
   /// **Manuel PDKS giriş/çıkış** — bugünün `attendance_records` satırını bulur:
   /// yoksa `entry_time` yazar (giriş), varsa+`exit_time` boşsa `exit_time`
-  /// yazar (çıkış). `source='manual'` (RLS own-staff için bunu pin'ler;
-  /// geofence source='geo' SECDEF RPC gerektirir). Geofence kullanılamadığında
-  /// (izin yok/menzil dışı) ESS-fallback.
+  /// yazar (çıkış). `source='manual'` (RLS own-staff için bunu pin'ler).
+  /// Geofence kullanılamadığında (izin yok/menzil dışı) ESS-fallback.
   ///
-  /// Döner: `'in'` (giriş) · `'out'` (çıkış) · `'done'` (bugün zaten tamam).
-  Future<String> manualPunch() async {
+  /// Server rules this follows (live 2026-11-13 / next web release):
+  ///  * `worked_minutes` is a GENERATED column — it is never sent;
+  ///  * an open `mobile_geo` punch can only be closed by
+  ///    `fn_pdks_geo_punch('out')` (the server checks the distance again), so
+  ///    it is not updated directly;
+  ///  * every update asks for `RETURNING id`: 0 rows changed (RLS filtered
+  ///    it) is [ManualPunchResult.notChanged], never "clocked out";
+  ///  * a month locked for payroll (`55000`) → [ManualPunchResult.periodLocked],
+  ///    a refusal (`42501`) → [ManualPunchResult.denied].
+  ///
+  /// Never throws for a server refusal; other failures → `failed`.
+  Future<ManualPunchResult> manualPunch() async {
+    try {
+      return await _manualPunch();
+    } catch (e) {
+      Logger.error('manualPunch: ${e.runtimeType}');
+      return ManualPunchResult.fromError(e);
+    }
+  }
+
+  Future<ManualPunchResult> _manualPunch() async {
     final staffId = await currentStaffId();
-    if (staffId == null) throw Exception('Personel kaydı bulunamadı');
+    if (staffId == null) return ManualPunchResult.noStaff;
     final tenantId = _tenant.currentTenantId;
     final uid = _supabase.auth.currentUser?.id;
     final now = DateTime.now();
@@ -418,14 +475,15 @@ class HrEssService {
         data: payload,
       );
       Logger.info('Offline: punch (giriş) queued (${op.id})');
-      return 'queued_in';
+      return ManualPunchResult.queuedIn;
     }
 
+    const cols = 'id, entry_time, exit_time, source, geofence_id';
     // Gün içinde birden çok döngü olabilir (geo punch) → en yeni kaydı al
     // (maybeSingle çoklu satırda hata fırlatırdı).
     var existing = await _supabase
         .from('attendance_records')
-        .select('id, entry_time, exit_time')
+        .select(cols)
         .eq('staff_id', staffId)
         .eq('work_date', workDate)
         .order('entry_time', ascending: false)
@@ -439,7 +497,7 @@ class HrEssService {
           AppClock.ymd(now.toUtc().subtract(const Duration(hours: 24)));
       final prev = await _supabase
           .from('attendance_records')
-          .select('id, entry_time, exit_time')
+          .select(cols)
           .eq('staff_id', staffId)
           .eq('work_date', yesterday)
           .filter('exit_time', 'is', null)
@@ -460,26 +518,59 @@ class HrEssService {
         'source': 'manual',
         'created_by': uid,
       });
-      return 'in';
+      return ManualPunchResult.clockedIn;
     }
-    if (existing['entry_time'] == null) {
-      await _supabase.from('attendance_records').update(
-          {'entry_time': nowUtc, 'updated_by': uid}).eq('id', existing['id']);
-      return 'in';
+    if (existing['exit_time'] != null && existing['entry_time'] != null) {
+      return ManualPunchResult.done;
     }
-    if (existing['exit_time'] == null) {
-      final entry = DateTime.tryParse(existing['entry_time'].toString());
-      final worked = entry != null
-          ? now.toUtc().difference(entry.toUtc()).inMinutes
-          : null;
-      await _supabase.from('attendance_records').update({
-        'exit_time': nowUtc,
-        if (worked != null && worked >= 0) 'worked_minutes': worked,
-        'updated_by': uid,
-      }).eq('id', existing['id']);
-      return 'out';
+    if (existing['source']?.toString() == 'mobile_geo') {
+      // Geo punches belong to fn_pdks_geo_punch (distance re-checked there).
+      if (existing['entry_time'] == null) return ManualPunchResult.notChanged;
+      return _closeGeoPunch(existing['geofence_id']?.toString());
     }
-    return 'done';
+    final patch = existing['entry_time'] == null
+        ? <String, dynamic>{'entry_time': nowUtc, 'updated_by': uid}
+        : <String, dynamic>{'exit_time': nowUtc, 'updated_by': uid};
+    final rows = await _supabase
+        .from('attendance_records')
+        .update(patch)
+        .eq('id', existing['id'] as Object)
+        .select('id');
+    if ((rows as List).isEmpty) return ManualPunchResult.notChanged;
+    return existing['entry_time'] == null
+        ? ManualPunchResult.clockedIn
+        : ManualPunchResult.clockedOut;
+  }
+
+  /// Close an open `mobile_geo` punch with `fn_pdks_geo_punch('out')` at the
+  /// current position (the server checks the distance to the geofence).
+  Future<ManualPunchResult> _closeGeoPunch(String? geofenceId) async {
+    if (geofenceId == null || geofenceId.isEmpty) {
+      return ManualPunchResult.geoOutOfRange;
+    }
+    final pos =
+        sl.isRegistered<MapService>() ? sl<MapService>().currentPosition : null;
+    if (pos == null) return ManualPunchResult.geoNoPosition;
+    final res = await _supabase.rpc('fn_pdks_geo_punch', params: {
+      'p_geofence_id': geofenceId,
+      'p_event': 'out',
+      'p_lat': pos.latitude,
+      'p_lon': pos.longitude,
+    });
+    final map = res is Map ? Map<String, dynamic>.from(res) : const {};
+    if (map['ok'] == true) {
+      return map['noop'] == true
+          ? ManualPunchResult.notChanged
+          : ManualPunchResult.clockedOut;
+    }
+    switch (map['error']?.toString()) {
+      case 'period_locked':
+        return ManualPunchResult.periodLocked;
+      case 'out_of_range':
+        return ManualPunchResult.geoOutOfRange;
+      default:
+        return ManualPunchResult.failed;
+    }
   }
 
   /// Gerçek ağ yazımı (`attendance_records` INSERT) — offline punch replay'i
@@ -543,8 +634,8 @@ class HrEssService {
           .eq('work_date', d)
           .order('entry_time', ascending: true);
       return (rows as List)
-          .map((e) => AttendanceRecordRow.fromJson(
-              Map<String, dynamic>.from(e as Map)))
+          .map((e) =>
+              AttendanceRecordRow.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
     } catch (e) {
       Logger.error('pdksDayPunches: $e');
@@ -650,8 +741,7 @@ class HrEssService {
   /// Kullanıcının oryantasyon görevleri — `fn_hr_my_onboarding_tasks()`.
   Future<List<OnboardingTask>> myOnboardingTasks() async {
     try {
-      final response = await _supabase
-          .rpc('fn_hr_my_onboarding_tasks');
+      final response = await _supabase.rpc('fn_hr_my_onboarding_tasks');
 
       return (response as List)
           .map((e) => OnboardingTask.fromJson(e as Map<String, dynamic>))

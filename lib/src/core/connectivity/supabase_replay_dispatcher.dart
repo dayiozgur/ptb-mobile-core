@@ -99,7 +99,16 @@ class SupabaseReplayDispatcher {
               'genericRpc replay REDDEDİLDİ: "$fn" allow-list dışı (${op.id})');
           return false;
         }
-        await _client.rpc<dynamic>(fn, params: op.rpcParams);
+        final res = await _client.rpc<dynamic>(fn, params: op.rpcParams);
+        // fn_pdks_geo_punch answers a locked month in its body, not with an
+        // error: turn it into the same 55000 the lock trigger raises so the
+        // queue drops it and tells the user instead of reporting success.
+        if (res is Map &&
+            res['ok'] == false &&
+            res['error'] == 'period_locked') {
+          throw const PostgrestException(
+              message: 'period_locked', code: '55000');
+        }
         Logger.debug('Replayed RPC: $fn (${op.id})');
         return true;
 

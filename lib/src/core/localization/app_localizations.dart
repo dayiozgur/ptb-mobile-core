@@ -1178,6 +1178,19 @@ class AppLocalizations {
     'account.invoices.history': 'Fatura geçmişi',
     'account.invoices.paid_total': 'Ödenen',
     'account.invoices.untitled': 'Fatura',
+    'hr.pdks.period_locked': 'Bu ay bordro için kilitlendi. Puantaj artık değiştirilemez.',
+    'hr.pdks.not_changed': 'Hiçbir şey değişmedi. Yenileyip tekrar deneyin.',
+    'hr.pdks.geo_close_at_workplace': 'Bu giriş konumla yapıldı; çıkışı işyerinde konumla yapın veya yöneticinizden düzeltme isteyin.',
+    'hr.puantaj.reopen': 'Yeniden aç',
+    'hr.puantaj.reopen_title': 'Dönemi yeniden aç',
+    'hr.puantaj.reopen_hint': 'Kilit kaldırılır ve puantaj yeniden düzenlenebilir. Gerekçe denetim kaydına yazılır.',
+    'hr.puantaj.reopen_reason': 'Gerekçe',
+    'hr.puantaj.reopen_reason_required': 'Gerekçe en az 3 karakter olmalı',
+    'hr.puantaj.reopened_ok': 'Dönem yeniden açıldı',
+    'hr.puantaj.not_locked': 'Bu dönem kilitli değil',
+    'hr.puantaj.reopen_failed': 'Dönem yeniden açılamadı',
+    'offline.rejected.period_locked': 'Çevrimdışı kaydedilen bir giriş gönderilmedi: ay bordro için kilitli.',
+    'offline.rejected.denied': 'Çevrimdışı kaydedilen bir giriş sunucu tarafından reddedildi (yetki yok) ve silindi.',
   };
 
   // ============================================
@@ -2334,6 +2347,19 @@ class AppLocalizations {
     'account.invoices.history': 'Invoice history',
     'account.invoices.paid_total': 'Paid',
     'account.invoices.untitled': 'Invoice',
+    'hr.pdks.period_locked': 'This month is locked for payroll. Attendance can no longer be changed.',
+    'hr.pdks.not_changed': 'Nothing was changed. Refresh and try again.',
+    'hr.pdks.geo_close_at_workplace': 'This clock-in was made by location; clock out at the workplace or ask your manager for a correction.',
+    'hr.puantaj.reopen': 'Reopen',
+    'hr.puantaj.reopen_title': 'Reopen the month',
+    'hr.puantaj.reopen_hint': 'The lock is removed and attendance can be edited again. The reason is written to the audit log.',
+    'hr.puantaj.reopen_reason': 'Reason',
+    'hr.puantaj.reopen_reason_required': 'The reason must be at least 3 characters',
+    'hr.puantaj.reopened_ok': 'The month was reopened',
+    'hr.puantaj.not_locked': 'This month is not locked',
+    'hr.puantaj.reopen_failed': 'The month could not be reopened',
+    'offline.rejected.period_locked': 'An entry saved while offline was not sent: the month is locked for payroll.',
+    'offline.rejected.denied': 'An entry saved while offline was refused by the server (no permission) and discarded.',
   };
 
   // ============================================
@@ -3493,5 +3519,18 @@ class AppLocalizations {
     'account.invoices.history': 'Rechnungsverlauf',
     'account.invoices.paid_total': 'Bezahlt',
     'account.invoices.untitled': 'Rechnung',
+    'hr.pdks.period_locked': 'Dieser Monat ist für die Lohnabrechnung gesperrt. Die Zeiterfassung kann nicht mehr geändert werden.',
+    'hr.pdks.not_changed': 'Es wurde nichts geändert. Aktualisieren Sie und versuchen Sie es erneut.',
+    'hr.pdks.geo_close_at_workplace': 'Dieses Einstempeln erfolgte per Standort; stempeln Sie am Arbeitsplatz aus oder bitten Sie Ihre Führungskraft um eine Korrektur.',
+    'hr.puantaj.reopen': 'Wieder öffnen',
+    'hr.puantaj.reopen_title': 'Monat wieder öffnen',
+    'hr.puantaj.reopen_hint': 'Die Sperre wird aufgehoben und die Zeiterfassung kann wieder bearbeitet werden. Die Begründung wird im Prüfprotokoll gespeichert.',
+    'hr.puantaj.reopen_reason': 'Begründung',
+    'hr.puantaj.reopen_reason_required': 'Die Begründung muss mindestens 3 Zeichen lang sein',
+    'hr.puantaj.reopened_ok': 'Der Monat wurde wieder geöffnet',
+    'hr.puantaj.not_locked': 'Dieser Monat ist nicht gesperrt',
+    'hr.puantaj.reopen_failed': 'Der Monat konnte nicht wieder geöffnet werden',
+    'offline.rejected.period_locked': 'Ein offline gespeicherter Eintrag wurde nicht gesendet: Der Monat ist für die Lohnabrechnung gesperrt.',
+    'offline.rejected.denied': 'Ein offline gespeicherter Eintrag wurde vom Server abgelehnt (keine Berechtigung) und verworfen.',
   };
 }

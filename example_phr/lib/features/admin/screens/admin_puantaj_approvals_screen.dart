@@ -7,9 +7,9 @@ import 'admin_attendance_common.dart';
 
 /// Puantaj Onayları — `/admin/puantaj/approvals`. Son dönemlerin puantaj-kilit
 /// (onay) durumu. Onaysız dönemler "Onayla" ile kilitlenir (web
-/// `PdksService.lockMonth` ile aynı sözleşme; RLS admin-gated ve web'den geri
-/// alınabilir → düşük risk). Kilitli dönemler salt-okuma "Onaylandı" rozeti
-/// gösterir.
+/// `PdksService.lockMonth` ile aynı sözleşme). Kilitli dönemler "Onaylandı"
+/// rozeti ve "Yeniden aç" düğmesi gösterir: gerekçe sorulur ve
+/// `fn_pdks_unlock_month` çağrılır (tenant admin; denetim kaydı).
 class AdminPuantajApprovalsScreen extends StatefulWidget {
   const AdminPuantajApprovalsScreen({super.key});
 
@@ -55,8 +55,7 @@ class _AdminPuantajApprovalsScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content:
-                Text(essT('hr.puantaj.approved_ok', 'Puantaj onaylandı')),
+            content: Text(essT('hr.puantaj.approved_ok', 'Puantaj onaylandı')),
             backgroundColor: AppColors.success,
           ),
         );
@@ -77,6 +76,47 @@ class _AdminPuantajApprovalsScreenState
         );
       }
     }
+  }
+
+  /// Reopen a locked month: asks for the reason `fn_pdks_unlock_month`
+  /// requires, then reports exactly what the server did.
+  Future<void> _reopen(AttendanceLockRow row) async {
+    final key = '${row.periodYear}-${row.periodMonth}';
+    final label = essMonthYear(row.periodYear, row.periodMonth);
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => _ReopenReasonDialog(periodLabel: label),
+    );
+    if (reason == null || !mounted) return;
+
+    setState(() => _busy.add(key));
+    final outcome = await adminAttendanceService
+        .reopenPeriod(row.periodYear, row.periodMonth, reason: reason);
+    if (!mounted) return;
+    setState(() => _busy.remove(key));
+    final ok = outcome.isOk;
+    final String msg;
+    switch (outcome) {
+      case PdksWriteOutcome.ok:
+        msg = essT('hr.puantaj.reopened_ok', 'Dönem yeniden açıldı');
+      case PdksWriteOutcome.nothingToDo:
+        msg = essT('hr.puantaj.not_locked', 'Bu dönem kilitli değil');
+      case PdksWriteOutcome.denied:
+        msg = AccessErrors.deniedActionText();
+      case PdksWriteOutcome.notChanged:
+        msg = PdksErrors.notChangedText();
+      case PdksWriteOutcome.reasonRequired:
+        msg = essT('hr.puantaj.reopen_reason_required',
+            'Gerekçe en az 3 karakter olmalı');
+      case PdksWriteOutcome.periodLocked:
+      case PdksWriteOutcome.failed:
+        msg = essT('hr.puantaj.reopen_failed', 'Dönem yeniden açılamadı');
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg),
+      backgroundColor: ok ? AppColors.success : AppColors.error,
+    ));
+    _ctrl.reload();
   }
 
   @override
@@ -113,6 +153,7 @@ class _AdminPuantajApprovalsScreenState
           row: row,
           busy: _busy.contains(key),
           onApprove: () => _approve(row),
+          onReopen: () => _reopen(row),
         );
       },
     );
@@ -123,11 +164,13 @@ class _PeriodCard extends StatelessWidget {
   final AttendanceLockRow row;
   final bool busy;
   final VoidCallback onApprove;
+  final VoidCallback onReopen;
 
   const _PeriodCard({
     required this.row,
     required this.busy,
     required this.onApprove,
+    required this.onReopen,
   });
 
   @override
@@ -166,13 +209,18 @@ class _PeriodCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            if (row.locked)
+            if (row.locked) ...[
               AppBadge(
                 label: essT('hr.puantaj.approved', 'Onaylandı'),
                 variant: AppBadgeVariant.success,
                 size: AppBadgeSize.small,
-              )
-            else
+              ),
+              AppIconButton(
+                icon: Icons.lock_open_outlined,
+                tooltip: essT('hr.puantaj.reopen', 'Yeniden aç'),
+                onPressed: busy ? null : onReopen,
+              ),
+            ] else
               SizedBox(
                 width: 108,
                 child: AppButton(
@@ -188,6 +236,71 @@ class _PeriodCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Asks for the reopen reason (3–500 characters, as the server checks).
+class _ReopenReasonDialog extends StatefulWidget {
+  final String periodLabel;
+  const _ReopenReasonDialog({required this.periodLabel});
+
+  @override
+  State<_ReopenReasonDialog> createState() => _ReopenReasonDialogState();
+}
+
+class _ReopenReasonDialogState extends State<_ReopenReasonDialog> {
+  final _text = TextEditingController();
+
+  bool get _valid {
+    final n = _text.text.trim().length;
+    return n >= AdminAttendanceService.reopenReasonMin &&
+        n <= AdminAttendanceService.reopenReasonMax;
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(essT('hr.puantaj.reopen_title', 'Dönemi yeniden aç')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${widget.periodLabel} — ${essT('hr.puantaj.reopen_hint', 'Kilit kaldırılır ve puantaj yeniden düzenlenebilir. Gerekçe denetim kaydına yazılır.')}',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: _text,
+            autofocus: true,
+            maxLength: AdminAttendanceService.reopenReasonMax,
+            maxLines: 3,
+            minLines: 1,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: essT('hr.puantaj.reopen_reason', 'Gerekçe'),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(essT('common.cancel', 'İptal')),
+        ),
+        TextButton(
+          onPressed: _valid
+              ? () => Navigator.of(context).pop(_text.text.trim())
+              : null,
+          child: Text(essT('hr.puantaj.reopen', 'Yeniden aç')),
+        ),
+      ],
     );
   }
 }

@@ -4,7 +4,9 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../di/service_locator.dart';
+import '../errors/access_errors.dart';
 import '../hr/hr_ess_service.dart';
+import '../hr/pdks_errors.dart';
 import '../localization/localization_service.dart';
 import '../map/map_models.dart';
 import '../map/map_service.dart';
@@ -52,7 +54,8 @@ class GeoPunchResult {
   final bool ok;
   final String event; // 'in' | 'out' | 'manual_in' | 'manual_out'
   final Map<String, dynamic> raw;
-  const GeoPunchResult({required this.ok, required this.event, this.raw = const {}});
+  const GeoPunchResult(
+      {required this.ok, required this.event, this.raw = const {}});
 
   bool get isNoop => raw['noop'] == true;
   String? get error => raw['error']?.toString();
@@ -65,6 +68,7 @@ class GeoPunchResult {
 ///
 /// Ek olarak **manuel giriş/çıkış** fallback'i sağlar (geofence dışıysa veya GPS
 /// yoksa; doğrudan `attendance_records` insert, `source='manual'`, RLS izinli).
+/// An open `mobile_geo` punch is closed through `fn_pdks_geo_punch('out')`.
 ///
 /// Ön-plan (foreground) çalışır; arka-plan geofence (uygulama kapalı) iOS'ta
 /// Always izni + background modes gerektirir → sonraki faz.
@@ -120,11 +124,13 @@ class GeofenceAttendanceService {
     try {
       final res = await _supabase
           .from('work_geofences')
-          .select('id, name, latitude, longitude, radius_m, site_id, organization_id')
+          .select(
+              'id, name, latitude, longitude, radius_m, site_id, organization_id')
           .eq('active', true)
           .inFilter('kind', ['attendance', 'both']);
       final list = (res as List)
-          .map((e) => WorkGeofence.fromJson(Map<String, dynamic>.from(e as Map)))
+          .map(
+              (e) => WorkGeofence.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
       _geofences
         ..clear()
@@ -210,7 +216,8 @@ class GeofenceAttendanceService {
       });
       final map =
           res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
-      final result = GeoPunchResult(ok: map['ok'] == true, event: event, raw: map);
+      final result =
+          GeoPunchResult(ok: map['ok'] == true, event: event, raw: map);
       if (result.ok && !result.isNoop) {
         _notifyPunch(event, g.name);
       }
@@ -218,7 +225,8 @@ class GeofenceAttendanceService {
       return result;
     } catch (e) {
       Logger.error('fn_pdks_geo_punch hata', e);
-      final r = GeoPunchResult(ok: false, event: event, raw: {'error': '$e'});
+      final r = GeoPunchResult(
+          ok: false, event: event, raw: {'error': errorCodeOf(e)});
       _punchController.add(r);
       return r;
     }
@@ -228,7 +236,8 @@ class GeofenceAttendanceService {
   Future<GeoPunchResult> punchHere(WorkGeofence g, String event) async {
     final pos = _map.currentPosition;
     if (pos == null) {
-      final r = GeoPunchResult(ok: false, event: event, raw: {'error': 'no_position'});
+      final r = GeoPunchResult(
+          ok: false, event: event, raw: {'error': 'no_position'});
       _punchController.add(r);
       return r;
     }
@@ -246,8 +255,8 @@ class GeofenceAttendanceService {
         : loc.translate('pdks.punch.at_time', params: {'time': time});
     try {
       sl<LocalNotificationService>().show(
-        title: loc.translate(
-            isIn ? 'pdks.punch.in_done' : 'pdks.punch.out_done'),
+        title:
+            loc.translate(isIn ? 'pdks.punch.in_done' : 'pdks.punch.out_done'),
         body: body,
         id: isIn ? 1001 : 1002,
       );
@@ -273,12 +282,16 @@ class GeofenceAttendanceService {
     try {
       final staffId = await _ess.currentStaffId();
       if (staffId == null) {
-        return const GeoPunchResult(ok: false, event: 'manual_in', raw: {'error': 'no_staff'});
+        return const GeoPunchResult(
+            ok: false, event: 'manual_in', raw: {'error': 'no_staff'});
       }
       final today = AppClock.todayYmd();
       final open = await _findOpenPunch(staffId);
       if (open != null) {
-        return const GeoPunchResult(ok: true, event: 'manual_in', raw: {'noop': true, 'reason': 'already_in'});
+        return const GeoPunchResult(
+            ok: true,
+            event: 'manual_in',
+            raw: {'noop': true, 'reason': 'already_in'});
       }
       final uid = _supabase.auth.currentUser?.id;
       await _supabase.from('attendance_records').insert({
@@ -296,7 +309,8 @@ class GeofenceAttendanceService {
       return r;
     } catch (e) {
       Logger.error('manualClockIn hata', e);
-      return GeoPunchResult(ok: false, event: 'manual_in', raw: {'error': '$e'});
+      return GeoPunchResult(
+          ok: false, event: 'manual_in', raw: {'error': errorCodeOf(e)});
     }
   }
 
@@ -304,26 +318,63 @@ class GeofenceAttendanceService {
     try {
       final staffId = await _ess.currentStaffId();
       if (staffId == null) {
-        return const GeoPunchResult(ok: false, event: 'manual_out', raw: {'error': 'no_staff'});
+        return const GeoPunchResult(
+            ok: false, event: 'manual_out', raw: {'error': 'no_staff'});
       }
       final open = await _findOpenPunch(staffId);
       if (open == null) {
-        return const GeoPunchResult(ok: true, event: 'manual_out', raw: {'noop': true, 'reason': 'no_open_punch'});
+        return const GeoPunchResult(
+            ok: true,
+            event: 'manual_out',
+            raw: {'noop': true, 'reason': 'no_open_punch'});
+      }
+      // A geofence punch is closed only by fn_pdks_geo_punch('out'): the
+      // server re-checks the distance and stamps the row (a direct update of
+      // a 'mobile_geo' row is refused by RLS — 0 rows).
+      if (open['source']?.toString() == 'mobile_geo') {
+        final gid = open['geofence_id']?.toString();
+        if (gid == null || gid.isEmpty) {
+          return const GeoPunchResult(
+              ok: false, event: 'manual_out', raw: {'error': 'out_of_range'});
+        }
+        WorkGeofence? g;
+        for (final x in _geofences) {
+          if (x.id == gid) g = x;
+        }
+        g ??= WorkGeofence(
+            id: gid, name: '', latitude: 0, longitude: 0, radiusM: 0);
+        return await punchHere(g, 'out');
       }
       final uid = _supabase.auth.currentUser?.id;
-      await _supabase.from('attendance_records').update({
-        'exit_time': DateTime.now().toUtc().toIso8601String(),
-        'updated_by': uid,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', open['id']);
+      final rows = await _supabase
+          .from('attendance_records')
+          .update({
+            'exit_time': DateTime.now().toUtc().toIso8601String(),
+            'updated_by': uid,
+          })
+          .eq('id', open['id'] as Object)
+          .select('id');
+      if ((rows as List).isEmpty) {
+        return const GeoPunchResult(
+            ok: false, event: 'manual_out', raw: {'error': 'not_changed'});
+      }
       const r = GeoPunchResult(ok: true, event: 'manual_out', raw: {});
       _notifyPunch('out');
       _punchController.add(r);
       return r;
     } catch (e) {
       Logger.error('manualClockOut hata', e);
-      return GeoPunchResult(ok: false, event: 'manual_out', raw: {'error': '$e'});
+      return GeoPunchResult(
+          ok: false, event: 'manual_out', raw: {'error': errorCodeOf(e)});
     }
+  }
+
+  /// Short, stable code for a failed punch (never the raw exception text,
+  /// which carries SQL / policy names): `period_locked` · `denied` · `failed`.
+  static String errorCodeOf(Object error) {
+    if (PdksErrors.isPeriodLocked(error)) return 'period_locked';
+    if (AccessErrors.isDenied(error)) return 'denied';
+    return 'failed';
   }
 
   /// Açık (çıkışsız) punch — `fn_pdks_geo_punch` ile aynı kural: tenant-yerel
@@ -333,12 +384,11 @@ class GeofenceAttendanceService {
   Future<Map<String, dynamic>?> _findOpenPunch(String staffId) async {
     final nowUtc = DateTime.now().toUtc();
     final today = AppClock.todayYmd(nowUtc);
-    final yesterday =
-        AppClock.ymd(nowUtc.subtract(const Duration(hours: 24)));
+    final yesterday = AppClock.ymd(nowUtc.subtract(const Duration(hours: 24)));
     final since = nowUtc.subtract(const Duration(hours: 16));
     final rows = await _supabase
         .from('attendance_records')
-        .select('id, work_date, entry_time')
+        .select('id, work_date, entry_time, source, geofence_id')
         .eq('staff_id', staffId)
         .inFilter('work_date', [today, yesterday])
         .filter('exit_time', 'is', null)

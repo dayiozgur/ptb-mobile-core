@@ -64,23 +64,35 @@ class _MyPdksScreenState extends State<MyPdksScreen> {
     try {
       final r = await hrEssService.manualPunch();
       if (!mounted) return;
-      final msg = r == 'in'
-          ? essT('hr.pdks.punched_in', 'Giriş kaydedildi ✓')
-          : r == 'out'
-              ? essT('hr.pdks.punched_out', 'Çıkış kaydedildi ✓')
-              : r == 'queued_in'
-                  ? essT('hr.pdks.punch_queued',
-                      'Çevrimdışı — giriş kuyruğa alındı, bağlantı gelince gönderilecek')
-                  : essT('hr.pdks.punch_done',
-                      'Bugün için giriş/çıkış tamamlandı');
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(msg)));
-      await _loadData();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(essT('hr.pdks.action_failed', 'İşlem başarısız'))));
+      final String msg;
+      switch (r) {
+        case ManualPunchResult.clockedIn:
+          msg = essT('hr.pdks.punched_in', 'Giriş kaydedildi ✓');
+        case ManualPunchResult.clockedOut:
+          msg = essT('hr.pdks.punched_out', 'Çıkış kaydedildi ✓');
+        case ManualPunchResult.queuedIn:
+          msg = essT('hr.pdks.punch_queued',
+              'Çevrimdışı — giriş kuyruğa alındı, bağlantı gelince gönderilecek');
+        case ManualPunchResult.done:
+          msg = essT('hr.pdks.punch_done', 'Bugün için giriş/çıkış tamamlandı');
+        case ManualPunchResult.periodLocked:
+          msg = PdksErrors.periodLockedText();
+        case ManualPunchResult.denied:
+          msg = AccessErrors.deniedActionText();
+        case ManualPunchResult.notChanged:
+          msg = PdksErrors.notChangedText();
+        case ManualPunchResult.geoOutOfRange:
+          msg = essT('hr.pdks.geo_close_at_workplace',
+              'Bu giriş konumla yapıldı; çıkışı işyerinde konumla yapın veya yöneticinizden düzeltme isteyin.');
+        case ManualPunchResult.geoNoPosition:
+          msg = essT('geo.error.no_position', 'Konum alınamadı.');
+        case ManualPunchResult.noStaff:
+          msg = essT('geo.error.no_staff', 'Personel kaydı bulunamadı.');
+        case ManualPunchResult.failed:
+          msg = essT('hr.pdks.action_failed', 'İşlem başarısız');
       }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      await _loadData();
     } finally {
       if (mounted) setState(() => _punching = false);
     }
@@ -164,8 +176,7 @@ class _MyPdksScreenState extends State<MyPdksScreen> {
   List<Widget> _recordWidgets() {
     if (_isLoading) {
       return const [
-        SizedBox(
-            height: 220, child: Center(child: AppLoadingIndicator())),
+        SizedBox(height: 220, child: Center(child: AppLoadingIndicator())),
       ];
     }
     if (_errorMessage != null) {
@@ -216,15 +227,27 @@ class _PdksCard extends StatelessWidget {
 
   ({String label, AppBadgeVariant variant}) _dayTag() {
     if (day.isHoliday) {
-      return (label: essT('hr.pdks.holiday', 'Tatil'), variant: AppBadgeVariant.warning);
+      return (
+        label: essT('hr.pdks.holiday', 'Tatil'),
+        variant: AppBadgeVariant.warning
+      );
     }
     if (day.isLeave) {
-      return (label: essT('hr.pdks.on_leave', 'İzinli'), variant: AppBadgeVariant.info);
+      return (
+        label: essT('hr.pdks.on_leave', 'İzinli'),
+        variant: AppBadgeVariant.info
+      );
     }
     if (!day.isWorkingDay) {
-      return (label: essT('hr.pdks.non_working', 'Çalışma dışı'), variant: AppBadgeVariant.neutral);
+      return (
+        label: essT('hr.pdks.non_working', 'Çalışma dışı'),
+        variant: AppBadgeVariant.neutral
+      );
     }
-    return (label: essStatusLabel(day.status), variant: essStatusVariant(day.status));
+    return (
+      label: essStatusLabel(day.status),
+      variant: essStatusVariant(day.status)
+    );
   }
 
   @override
@@ -234,93 +257,99 @@ class _PdksCard extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: AppCard(
-      child: Padding(
-        padding: AppSpacing.cardInsets,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    essDate(day.workDate),
-                    style: AppTypography.headline,
-                  ),
-                ),
-                AppBadge(
-                  label: tag.label,
-                  variant: tag.variant,
-                  size: AppBadgeSize.small,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Row(
-              children: [
-                Icon(Icons.schedule,
-                    size: 14, color: AppColors.tertiaryLabel(context)),
-                const SizedBox(width: 4),
-                Text(
-                  day.shiftName ?? essT('hr.pdks.no_shift', 'Vardiya yok'),
-                  style: AppTypography.footnote
-                      .copyWith(color: AppColors.secondaryLabel(context)),
-                ),
-                const Spacer(),
-                Text(
-                  '${essDuration(day.workedMinutes)} / ${essDuration(day.expectedMinutes)}',
-                  style: AppTypography.footnote.copyWith(
-                    color: AppColors.primaryLabel(context),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            if (day.entryTime != null || day.exitTime != null) ...[
-              const SizedBox(height: AppSpacing.xxs),
+        child: Padding(
+          padding: AppSpacing.cardInsets,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Row(
                 children: [
-                  Icon(Icons.login,
-                      size: 13, color: AppColors.tertiaryLabel(context)),
-                  const SizedBox(width: 4),
-                  Text(essTime(day.entryTime),
-                      style: AppTypography.caption1
-                          .copyWith(color: AppColors.tertiaryLabel(context))),
-                  const SizedBox(width: AppSpacing.sm),
-                  Icon(Icons.logout,
-                      size: 13, color: AppColors.tertiaryLabel(context)),
-                  const SizedBox(width: 4),
-                  Text(essTime(day.exitTime),
-                      style: AppTypography.caption1
-                          .copyWith(color: AppColors.tertiaryLabel(context))),
+                  Expanded(
+                    child: Text(
+                      essDate(day.workDate),
+                      style: AppTypography.headline,
+                    ),
+                  ),
+                  AppBadge(
+                    label: tag.label,
+                    variant: tag.variant,
+                    size: AppBadgeSize.small,
+                  ),
                 ],
               ),
-            ],
-            if (day.lateMinutes > 0 ||
-                day.overtimeMinutes > 0 ||
-                day.missingMinutes > 0) ...[
               const SizedBox(height: AppSpacing.xs),
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xxs,
+              Row(
                 children: [
-                  if (day.lateMinutes > 0)
-                    _chip(context, Icons.timer_outlined,
-                        '${essT('hr.pdks.late', 'Geç')}: ${essDuration(day.lateMinutes)}',
-                        AppColors.error),
-                  if (day.overtimeMinutes > 0)
-                    _chip(context, Icons.more_time,
-                        '${essT('hr.pdks.overtime', 'Fazla')}: ${essDuration(day.overtimeMinutes)}',
-                        AppColors.success),
-                  if (day.missingMinutes > 0)
-                    _chip(context, Icons.remove_circle_outline,
-                        '${essT('hr.pdks.missing', 'Eksik')}: ${essDuration(day.missingMinutes)}',
-                        AppColors.error),
+                  Icon(Icons.schedule,
+                      size: 14, color: AppColors.tertiaryLabel(context)),
+                  const SizedBox(width: 4),
+                  Text(
+                    day.shiftName ?? essT('hr.pdks.no_shift', 'Vardiya yok'),
+                    style: AppTypography.footnote
+                        .copyWith(color: AppColors.secondaryLabel(context)),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${essDuration(day.workedMinutes)} / ${essDuration(day.expectedMinutes)}',
+                    style: AppTypography.footnote.copyWith(
+                      color: AppColors.primaryLabel(context),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ],
               ),
+              if (day.entryTime != null || day.exitTime != null) ...[
+                const SizedBox(height: AppSpacing.xxs),
+                Row(
+                  children: [
+                    Icon(Icons.login,
+                        size: 13, color: AppColors.tertiaryLabel(context)),
+                    const SizedBox(width: 4),
+                    Text(essTime(day.entryTime),
+                        style: AppTypography.caption1
+                            .copyWith(color: AppColors.tertiaryLabel(context))),
+                    const SizedBox(width: AppSpacing.sm),
+                    Icon(Icons.logout,
+                        size: 13, color: AppColors.tertiaryLabel(context)),
+                    const SizedBox(width: 4),
+                    Text(essTime(day.exitTime),
+                        style: AppTypography.caption1
+                            .copyWith(color: AppColors.tertiaryLabel(context))),
+                  ],
+                ),
+              ],
+              if (day.lateMinutes > 0 ||
+                  day.overtimeMinutes > 0 ||
+                  day.missingMinutes > 0) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xxs,
+                  children: [
+                    if (day.lateMinutes > 0)
+                      _chip(
+                          context,
+                          Icons.timer_outlined,
+                          '${essT('hr.pdks.late', 'Geç')}: ${essDuration(day.lateMinutes)}',
+                          AppColors.error),
+                    if (day.overtimeMinutes > 0)
+                      _chip(
+                          context,
+                          Icons.more_time,
+                          '${essT('hr.pdks.overtime', 'Fazla')}: ${essDuration(day.overtimeMinutes)}',
+                          AppColors.success),
+                    if (day.missingMinutes > 0)
+                      _chip(
+                          context,
+                          Icons.remove_circle_outline,
+                          '${essT('hr.pdks.missing', 'Eksik')}: ${essDuration(day.missingMinutes)}',
+                          AppColors.error),
+                  ],
+                ),
+              ],
             ],
-          ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -331,8 +360,7 @@ class _PdksCard extends StatelessWidget {
       children: [
         Icon(icon, size: 12, color: color),
         const SizedBox(width: 3),
-        Text(text,
-            style: AppTypography.caption2.copyWith(color: color)),
+        Text(text, style: AppTypography.caption2.copyWith(color: color)),
       ],
     );
   }
@@ -416,8 +444,8 @@ class _DayPunchesSheetState extends State<_DayPunchesSheet> {
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                 child: Text(
                   essT('hr.pdks.no_punches', 'Bu gün için hareket kaydı yok'),
-                  style: AppTypography.footnote.copyWith(
-                      color: AppColors.secondaryLabel(context)),
+                  style: AppTypography.footnote
+                      .copyWith(color: AppColors.secondaryLabel(context)),
                 ),
               )
             else
@@ -459,8 +487,7 @@ class _DayPunchesSheetState extends State<_DayPunchesSheet> {
                       Icon(Icons.login,
                           size: 13, color: AppColors.tertiaryLabel(context)),
                       const SizedBox(width: 4),
-                      Text(essTime(r.entryTime),
-                          style: AppTypography.subhead),
+                      Text(essTime(r.entryTime), style: AppTypography.subhead),
                       const SizedBox(width: AppSpacing.sm),
                       Icon(Icons.logout,
                           size: 13, color: AppColors.tertiaryLabel(context)),
@@ -474,8 +501,8 @@ class _DayPunchesSheetState extends State<_DayPunchesSheet> {
                   Text(
                     '${_sourceLabel(r.source)} · ${essDuration(r.workedMinutes)}'
                     '${r.isOpen ? ' · açık' : ''}',
-                    style: AppTypography.caption2.copyWith(
-                        color: AppColors.secondaryLabel(context)),
+                    style: AppTypography.caption2
+                        .copyWith(color: AppColors.secondaryLabel(context)),
                   ),
                 ],
               ),

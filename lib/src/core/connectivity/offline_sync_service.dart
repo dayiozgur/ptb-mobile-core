@@ -3,7 +3,11 @@ import 'dart:convert';
 
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../di/service_locator.dart';
+import '../errors/access_errors.dart';
 import '../errors/entitlement_errors.dart';
+import '../hr/pdks_errors.dart';
+import '../localization/localization_service.dart';
 import '../storage/hive_encryption.dart';
 import '../utils/logger.dart';
 import 'connectivity_service.dart';
@@ -48,7 +52,9 @@ enum PendingOperationStatus {
 
   static PendingOperationStatus? fromString(String? value) {
     if (value == null) return null;
-    return PendingOperationStatus.values.cast<PendingOperationStatus?>().firstWhere(
+    return PendingOperationStatus.values
+        .cast<PendingOperationStatus?>()
+        .firstWhere(
           (e) => e?.value == value,
           orElse: () => null,
         );
@@ -232,6 +238,41 @@ class PendingOperation {
   }
 }
 
+/// Why the server refused a queued write for good.
+enum OperationRejection {
+  /// The attendance month is locked for payroll (`55000` / `period_locked`).
+  periodLocked,
+
+  /// The caller is not allowed (`42501`, RLS, 403).
+  denied,
+}
+
+/// A queued write the server refused permanently. It has been REMOVED from
+/// the queue (retrying can never succeed); the UI tells the user once.
+class RejectedOperation {
+  final PendingOperation operation;
+  final OperationRejection reason;
+  const RejectedOperation(this.operation, this.reason);
+
+  /// Keyword keys of the one-line notice.
+  static const String periodLockedKey = 'offline.rejected.period_locked';
+  static const String deniedKey = 'offline.rejected.denied';
+
+  /// Translated notice for the user (built-in tr / en / de fallbacks).
+  String get message {
+    final key =
+        reason == OperationRejection.periodLocked ? periodLockedKey : deniedKey;
+    final fallback = reason == OperationRejection.periodLocked
+        ? 'An entry saved while offline was not sent: the month is locked for payroll.'
+        : 'An entry saved while offline was refused by the server (no permission) and discarded.';
+    if (!sl.isRegistered<LocalizationService>()) return fallback;
+    final v = sl<LocalizationService>().translate(key);
+    return v == key ? fallback : v;
+  }
+}
+
+enum _OpResult { ok, failed, rejected }
+
 /// İşlem handler tipi
 typedef OperationHandler = Future<bool> Function(PendingOperation operation);
 
@@ -291,9 +332,18 @@ class OfflineSyncService {
 
   // Stream controllers
   final _syncProgressController = StreamController<SyncProgress>.broadcast();
-  final _operationAddedController = StreamController<PendingOperation>.broadcast();
-  final _operationCompletedController = StreamController<PendingOperation>.broadcast();
-  final _operationFailedController = StreamController<PendingOperation>.broadcast();
+  final _operationAddedController =
+      StreamController<PendingOperation>.broadcast();
+  final _operationCompletedController =
+      StreamController<PendingOperation>.broadcast();
+  final _operationFailedController =
+      StreamController<PendingOperation>.broadcast();
+  final _operationRejectedController =
+      StreamController<RejectedOperation>.broadcast();
+
+  // Rejections not yet shown to the user (a sync can run before any screen
+  // listens — e.g. at start-up). Drained by [takeUnseenRejections].
+  final List<RejectedOperation> _unseenRejections = [];
 
   OfflineSyncService({
     required ConnectivityService connectivityService,
@@ -339,6 +389,19 @@ class OfflineSyncService {
   /// İşlem başarısız stream'i
   Stream<PendingOperation> get operationFailedStream =>
       _operationFailedController.stream;
+
+  /// Writes the server refused for good (locked month / not allowed). They
+  /// are already removed from the queue. A listener that shows a rejection
+  /// should also call [takeUnseenRejections] to mark it as seen.
+  Stream<RejectedOperation> get operationRejectedStream =>
+      _operationRejectedController.stream;
+
+  /// Rejections that no screen has shown yet; clears the list.
+  List<RejectedOperation> takeUnseenRejections() {
+    final list = List<RejectedOperation>.of(_unseenRejections);
+    _unseenRejections.clear();
+    return list;
+  }
 
   // ============================================
   // INITIALIZATION
@@ -610,6 +673,7 @@ class OfflineSyncService {
     _isSyncing = true;
     int processed = 0;
     int failed = 0;
+    int rejected = 0;
 
     try {
       // Dead-letter: retry sınırını aşan işlemleri döngü dışında tut. Böylece
@@ -640,12 +704,14 @@ class OfflineSyncService {
           currentOperation: operation,
         ));
 
-        final success = await _processOperation(operation);
+        final result = await _processOperation(operation);
 
-        if (success) {
+        if (result == _OpResult.ok) {
           await removeOperation(operation.id);
           _operationCompletedController.add(operation);
           processed++;
+        } else if (result == _OpResult.rejected) {
+          rejected++;
         } else if (isPausedForEntitlement) {
           // Lisans reddi: kalan işlemler de aynı nedenle reddedilir → denemeden
           // dur; hepsi kuyrukta (retry harcamadan) bekler.
@@ -657,6 +723,7 @@ class OfflineSyncService {
             message: 'Lisans nedeniyle duraklatıldı',
             processed: processed,
             failed: failed,
+            rejected: rejected,
             pausedForEntitlement: true,
           );
         } else {
@@ -664,16 +731,17 @@ class OfflineSyncService {
         }
       }
 
-      Logger.info(
-          'Sync completed: $processed processed, $failed failed');
+      Logger.info('Sync completed: $processed processed, $failed failed, '
+          '$rejected rejected');
 
       return SyncResult(
-        success: failed == 0,
+        success: failed == 0 && rejected == 0,
         message: failed == 0
             ? 'Senkronizasyon tamamlandı'
             : '$failed işlem başarısız oldu',
         processed: processed,
         failed: failed,
+        rejected: rejected,
       );
     } catch (e) {
       Logger.error('Sync failed', e);
@@ -688,12 +756,12 @@ class OfflineSyncService {
     }
   }
 
-  Future<bool> _processOperation(PendingOperation operation) async {
+  Future<_OpResult> _processOperation(PendingOperation operation) async {
     final handler = _handlers[operation.entityType] ?? _defaultHandler;
 
     if (handler == null) {
       Logger.warning('No handler for entity type: ${operation.entityType}');
-      return false;
+      return _OpResult.failed;
     }
 
     // İşlemi processing olarak işaretle
@@ -705,7 +773,7 @@ class OfflineSyncService {
 
       if (success) {
         operation.status = PendingOperationStatus.completed;
-        return true;
+        return _OpResult.ok;
       } else {
         throw Exception('Handler returned false');
       }
@@ -721,7 +789,26 @@ class OfflineSyncService {
           status: PendingOperationStatus.pending,
         ));
         _pauseForEntitlement(entitlement);
-        return false;
+        return _OpResult.failed;
+      }
+
+      // Permanent refusal (locked payroll month, not allowed): a retry can
+      // never succeed → drop it from the queue and tell the user once.
+      final rejection = PdksErrors.isPeriodLocked(e)
+          ? OperationRejection.periodLocked
+          : AccessErrors.isDenied(e)
+              ? OperationRejection.denied
+              : null;
+      if (rejection != null) {
+        Logger.warning('Operation ${operation.id} (${operation.entityType}) '
+            'refused by the server (${rejection.name}); removed from queue');
+        await removeOperation(operation.id);
+        final r = RejectedOperation(operation, rejection);
+        _unseenRejections.add(r);
+        if (!_operationRejectedController.isClosed) {
+          _operationRejectedController.add(r);
+        }
+        return _OpResult.rejected;
       }
 
       Logger.error('Operation failed: ${operation.id}', e);
@@ -738,7 +825,7 @@ class OfflineSyncService {
       await _saveOperation(updatedOperation);
       _operationFailedController.add(updatedOperation);
 
-      return false;
+      return _OpResult.failed;
     }
   }
 
@@ -798,6 +885,7 @@ class OfflineSyncService {
     _operationAddedController.close();
     _operationCompletedController.close();
     _operationFailedController.close();
+    _operationRejectedController.close();
     _entitlementPauseController.close();
     await _box?.close();
     _isInitialized = false;
@@ -830,6 +918,9 @@ class SyncResult {
   final int processed;
   final int failed;
 
+  /// Writes the server refused for good and that were removed from the queue.
+  final int rejected;
+
   /// Kuyruk lisans reddi (salt-okunur / kilitli) nedeniyle duraklatıldı mı?
   final bool pausedForEntitlement;
 
@@ -838,6 +929,7 @@ class SyncResult {
     required this.message,
     required this.processed,
     required this.failed,
+    this.rejected = 0,
     this.pausedForEntitlement = false,
   });
 

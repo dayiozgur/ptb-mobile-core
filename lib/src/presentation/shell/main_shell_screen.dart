@@ -74,6 +74,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
   LicenseAccessState _access = LicenseAccessState.full;
   bool _licenseBusy = false;
 
+  // Offline writes the server refused for good (locked month / no permission):
+  // removed from the queue, told to the user once.
+  StreamSubscription<RejectedOperation>? _rejectedSub;
+
   // Alt-nav hedefleri (sabit çekirdek; ileride DB/kullanıcı-seçimi ile dinamik).
   late final List<_NavDest> _dests = [
     _NavDest(Icons.home_outlined, 'nav.home',
@@ -99,6 +103,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       _loadMenu(forceRefresh: true);
     });
     _startEntitlement();
+    _startOfflineRejections();
     // Tenant/org değişince (switcher veya başka akış) drawer'daki adları tazele
     // + duyuru bildiricisini yeni tenant'a bağla.
     _tenantSub = tenantService.tenantStream.listen((_) {
@@ -257,6 +262,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   @override
   void dispose() {
+    _rejectedSub?.cancel();
     _unreadSub?.cancel();
     _platformSub?.cancel();
     _tenantSub?.cancel();
@@ -272,6 +278,27 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 
   String _t(String key) => sl<LocalizationService>().translate(key);
+
+  void _startOfflineRejections() {
+    if (!sl.isRegistered<OfflineSyncService>()) return;
+    final sync = sl<OfflineSyncService>();
+    _rejectedSub =
+        sync.operationRejectedStream.listen((_) => _showRejections());
+    // A sync may have run before the shell existed (start-up).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showRejections());
+  }
+
+  void _showRejections() {
+    if (!mounted || !sl.isRegistered<OfflineSyncService>()) return;
+    final list = sl<OfflineSyncService>().takeUnseenRejections();
+    if (list.isEmpty) return;
+    // One notice per reason, not one per queued write.
+    final messages = {for (final r in list) r.message};
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      content: Text(messages.join('\n')),
+      duration: const Duration(seconds: 8),
+    ));
+  }
 
   void _push(Widget screen) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));

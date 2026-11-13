@@ -286,6 +286,7 @@ export 'src/core/hr/models/admin_organization.dart';
 export 'src/core/hr/models/org_rollup_row.dart';
 export 'src/core/hr/models/onboarding_instance_row.dart';
 export 'src/core/hr/admin_attendance_service.dart';
+export 'src/core/hr/pdks_errors.dart';
 export 'src/core/hr/models/admin_pdks_row.dart';
 export 'src/core/hr/models/work_shift_row.dart';
 export 'src/core/hr/models/staff_shift_row.dart';

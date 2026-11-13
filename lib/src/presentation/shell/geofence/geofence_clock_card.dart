@@ -91,6 +91,12 @@ class _GeofenceClockCardState extends State<GeofenceClockCard> {
         return _t('geo.error.geofence_not_found');
       case 'no_position':
         return _t('geo.error.no_position');
+      case 'period_locked':
+        return PdksErrors.periodLockedText();
+      case 'denied':
+        return AccessErrors.deniedActionText();
+      case 'not_changed':
+        return PdksErrors.notChangedText();
       default:
         return _t('geo.error.failed');
     }

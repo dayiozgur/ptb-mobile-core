@@ -10,6 +10,7 @@ import 'models/attendance_record_row.dart';
 import 'models/puantaj_summary_row.dart';
 import 'models/staff_shift_row.dart';
 import 'models/work_shift_row.dart';
+import 'pdks_errors.dart';
 
 /// PHR **admin** (İK yönetim) devam/PDKS/puantaj salt-okuma data-layer'ı.
 ///
@@ -27,9 +28,8 @@ import 'models/work_shift_row.dart';
 /// **tüm tenant** görünümünü verir; kapsam RLS + açık `tenant_id` eşitliği ile.
 /// Okumalar try/catch + [Logger.error] + `rethrow` (ekran gerçek hatayı gösterir).
 ///
-/// YAZMA: yalnızca [approvePeriod] / [reopenPeriod] (dönem kilitle/aç) —
-/// web `PdksService.lockMonth`/`unlockMonth` ile aynı sözleşme; RLS admin-gated
-/// ve tersine çevrilebilir (düşük risk).
+/// YAZMA: yalnızca [approvePeriod] (dönem kilitle, `attendance_locks` INSERT)
+/// ve [reopenPeriod] (`fn_pdks_unlock_month`, gerekçe zorunlu).
 class AdminAttendanceService {
   final SupabaseClient _supabase;
 
@@ -149,8 +149,7 @@ class AdminAttendanceService {
     try {
       var query = _supabase
           .from('staff_shifts')
-          .select(
-              'id,staff_id,shift_id,effective_from,effective_to,active,'
+          .select('id,staff_id,shift_id,effective_from,effective_to,active,'
               'staffs(name,first_name,last_name),work_shifts(name)')
           .eq('active', true);
       final tenantId = _tenantId;
@@ -347,24 +346,69 @@ class AdminAttendanceService {
     }
   }
 
-  /// Dönemi yeniden aç (kilit sil) — `attendance_locks` DELETE. Web
-  /// `PdksService.unlockMonth` ile aynı sözleşme.
-  Future<void> reopenPeriod(int year, int month) async {
+  /// Shortest / longest reason `fn_pdks_unlock_month` accepts.
+  static const int reopenReasonMin = 3;
+  static const int reopenReasonMax = 500;
+
+  /// Reopen a month locked for payroll.
+  ///
+  /// The server path is `rpc('fn_pdks_unlock_month', {p_year, p_month,
+  /// p_reason})` (tenant admin only, reason 3–500 characters, audited in
+  /// `attendance_lock_events`); the direct DELETE of the lock row is refused
+  /// once that function is applied. Until the function exists (`PGRST202`)
+  /// the old direct DELETE is used, with `RETURNING id` so that a delete RLS
+  /// filtered to 0 rows is reported as [PdksWriteOutcome.notChanged], never
+  /// as success.
+  ///
+  /// Never throws: `ok` · `reasonRequired` (empty / too short / too long, no
+  /// call made) · `nothingToDo` (not locked, `P0002`) · `denied` (`42501`) ·
+  /// `notChanged` · `failed`.
+  Future<PdksWriteOutcome> reopenPeriod(
+    int year,
+    int month, {
+    required String reason,
+  }) async {
+    final r = reason.trim();
+    if (r.length < reopenReasonMin || r.length > reopenReasonMax) {
+      return PdksWriteOutcome.reasonRequired;
+    }
+    try {
+      await _supabase.rpc('fn_pdks_unlock_month', params: {
+        'p_year': year,
+        'p_month': month,
+        'p_reason': r,
+      });
+      return PdksWriteOutcome.ok;
+    } catch (e) {
+      if (e is PostgrestException && e.code == 'P0002') {
+        return PdksWriteOutcome.nothingToDo;
+      }
+      if (!PdksErrors.isMissingFunction(e)) {
+        Logger.error('AdminAttendanceService.reopenPeriod rpc hata: $e');
+        return PdksWriteOutcome.fromError(e);
+      }
+    }
+    // Transitional fallback: fn_pdks_unlock_month is not deployed yet.
     try {
       final tenantId = _tenantId;
-      if (tenantId == null) return;
-      await _supabase
+      if (tenantId == null) return PdksWriteOutcome.failed;
+      final rows = await _supabase
           .from('attendance_locks')
           .delete()
           .eq('tenant_id', tenantId)
           .eq('period_year', year)
-          .eq('period_month', month);
+          .eq('period_month', month)
+          .select('id');
+      return (rows as List).isNotEmpty
+          ? PdksWriteOutcome.ok
+          : PdksWriteOutcome.notChanged;
     } catch (e) {
       Logger.error('AdminAttendanceService.reopenPeriod hata: $e');
-      rethrow;
+      return PdksWriteOutcome.fromError(e);
     }
   }
 }
 
 /// Kısayol getter — `sl<AdminAttendanceService>()`.
-AdminAttendanceService get adminAttendanceService => sl<AdminAttendanceService>();
+AdminAttendanceService get adminAttendanceService =>
+    sl<AdminAttendanceService>();
