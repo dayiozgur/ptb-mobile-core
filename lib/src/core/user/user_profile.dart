@@ -124,7 +124,9 @@ class UserProfile {
     final combined = '${firstName ?? ''} ${lastName ?? ''}'.trim();
     if (combined.isNotEmpty) return combined;
     if (name != null && name!.trim().isNotEmpty) return name!.trim();
-    if (username != null && username!.trim().isNotEmpty) return username!.trim();
+    if (username != null && username!.trim().isNotEmpty) {
+      return username!.trim();
+    }
     if (email.isNotEmpty) return email.split('@').first;
     return id;
   }
@@ -330,104 +332,4 @@ class UserProfile {
 
   @override
   int get hashCode => id.hashCode;
-}
-
-/// Bildirim tercihleri (uygulama-yerel; `profiles` tablosunda persist EDİLMEZ).
-///
-/// NOT: eski `notification_preferences` kolonu DROP edildi. Bu sınıf yalnızca
-/// uygulama içi tercih taşımak için tutuluyor; DB'ye yazılmaz.
-class NotificationPreferences {
-  /// Email bildirimleri
-  final bool emailNotifications;
-
-  /// Push bildirimleri
-  final bool pushNotifications;
-
-  /// SMS bildirimleri
-  final bool smsNotifications;
-
-  /// Aktivite bildirimleri
-  final bool activityNotifications;
-
-  /// Güncelleme bildirimleri
-  final bool updateNotifications;
-
-  /// Promosyon bildirimleri
-  final bool promotionalNotifications;
-
-  /// Sessiz saatler aktif mi?
-  final bool quietHoursEnabled;
-
-  /// Sessiz saat başlangıcı (HH:mm)
-  final String? quietHoursStart;
-
-  /// Sessiz saat bitişi (HH:mm)
-  final String? quietHoursEnd;
-
-  const NotificationPreferences({
-    this.emailNotifications = true,
-    this.pushNotifications = true,
-    this.smsNotifications = false,
-    this.activityNotifications = true,
-    this.updateNotifications = true,
-    this.promotionalNotifications = false,
-    this.quietHoursEnabled = false,
-    this.quietHoursStart,
-    this.quietHoursEnd,
-  });
-
-  factory NotificationPreferences.fromJson(Map<String, dynamic> json) {
-    return NotificationPreferences(
-      emailNotifications: json['email_notifications'] as bool? ?? true,
-      pushNotifications: json['push_notifications'] as bool? ?? true,
-      smsNotifications: json['sms_notifications'] as bool? ?? false,
-      activityNotifications: json['activity_notifications'] as bool? ?? true,
-      updateNotifications: json['update_notifications'] as bool? ?? true,
-      promotionalNotifications:
-          json['promotional_notifications'] as bool? ?? false,
-      quietHoursEnabled: json['quiet_hours_enabled'] as bool? ?? false,
-      quietHoursStart: json['quiet_hours_start'] as String?,
-      quietHoursEnd: json['quiet_hours_end'] as String?,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'email_notifications': emailNotifications,
-      'push_notifications': pushNotifications,
-      'sms_notifications': smsNotifications,
-      'activity_notifications': activityNotifications,
-      'update_notifications': updateNotifications,
-      'promotional_notifications': promotionalNotifications,
-      'quiet_hours_enabled': quietHoursEnabled,
-      'quiet_hours_start': quietHoursStart,
-      'quiet_hours_end': quietHoursEnd,
-    };
-  }
-
-  NotificationPreferences copyWith({
-    bool? emailNotifications,
-    bool? pushNotifications,
-    bool? smsNotifications,
-    bool? activityNotifications,
-    bool? updateNotifications,
-    bool? promotionalNotifications,
-    bool? quietHoursEnabled,
-    String? quietHoursStart,
-    String? quietHoursEnd,
-  }) {
-    return NotificationPreferences(
-      emailNotifications: emailNotifications ?? this.emailNotifications,
-      pushNotifications: pushNotifications ?? this.pushNotifications,
-      smsNotifications: smsNotifications ?? this.smsNotifications,
-      activityNotifications:
-          activityNotifications ?? this.activityNotifications,
-      updateNotifications: updateNotifications ?? this.updateNotifications,
-      promotionalNotifications:
-          promotionalNotifications ?? this.promotionalNotifications,
-      quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
-      quietHoursStart: quietHoursStart ?? this.quietHoursStart,
-      quietHoursEnd: quietHoursEnd ?? this.quietHoursEnd,
-    );
-  }
 }

@@ -69,7 +69,8 @@ class ProfileService {
           _profileController.add(profile);
           return profile;
         } catch (cacheError) {
-          Logger.warning('Failed to parse profile bundle from cache: $cacheError');
+          Logger.warning(
+              'Failed to parse profile bundle from cache: $cacheError');
           await _cacheManager.delete(cacheKey);
         }
       }
@@ -82,7 +83,9 @@ class ProfileService {
             .rpc('fn_my_profile_bundle')
             .timeout(const Duration(seconds: 6));
 
-        if (response == null) return await getProfile(userId, forceRefresh: forceRefresh);
+        if (response == null) {
+          return await getProfile(userId, forceRefresh: forceRefresh);
+        }
 
         // RPC jsonb tek obje döner
         final map = response is Map
@@ -91,16 +94,20 @@ class ProfileService {
                 ? Map<String, dynamic>.from(response.first as Map)
                 : null);
 
-        if (map == null) return await getProfile(userId, forceRefresh: forceRefresh);
+        if (map == null) {
+          return await getProfile(userId, forceRefresh: forceRefresh);
+        }
 
         final profile = UserProfile.fromBundle(map);
         await _cacheManager.set(cacheKey, map, ttl: _cacheTtl);
         _profileController.add(profile);
         return profile;
       } catch (e) {
-        Logger.warning('getProfileBundle attempt $attempt/$maxAttempts failed: $e');
+        Logger.warning(
+            'getProfileBundle attempt $attempt/$maxAttempts failed: $e');
         if (attempt >= maxAttempts) {
-          Logger.error('getProfileBundle exhausted retries, falling back to getProfile');
+          Logger.error(
+              'getProfileBundle exhausted retries, falling back to getProfile');
           try {
             return await getProfile(userId, forceRefresh: forceRefresh);
           } catch (fallbackError) {
@@ -255,24 +262,6 @@ class ProfileService {
       Logger.error('Error updating preferences: $e');
       rethrow;
     }
-  }
-
-  /// Bildirim tercihlerini guncelle
-  ///
-  /// NOT: `notification_preferences` kolonu DROP edildi → DB'ye yazılmaz
-  /// (aksi halde 400). Tercihler artık uygulama-yerel taşınır.
-  /// TODO(M4): yerel storage (SecureStorage/CacheManager) ile persist et.
-  Future<UserProfile> updateNotificationPreferences({
-    required String userId,
-    required NotificationPreferences prefs,
-  }) async {
-    Logger.warning(
-      'updateNotificationPreferences: notification_preferences kolonu yok; '
-      'DB write atlandı (app-local pref).',
-    );
-    final profile = await getProfile(userId);
-    if (profile != null) return profile;
-    return UserProfile(id: userId);
   }
 
   /// Cache temizle

@@ -119,6 +119,7 @@ export 'src/presentation/shell/summary/summary_screen.dart';
 export 'src/presentation/shell/summary/summary_cards.dart';
 export 'src/core/notification/notification_model.dart';
 export 'src/core/notification/notification_service.dart';
+export 'src/core/notification/notification_preferences_service.dart';
 
 // Core - Connectivity (Offline Support)
 export 'src/core/connectivity/connectivity_service.dart';
@@ -387,6 +388,7 @@ export 'src/presentation/shell/tenant/tenant_selector_screen.dart';
 export 'src/presentation/shell/organization/organization_selector_screen.dart';
 export 'src/presentation/shell/settings/settings_screen.dart';
 export 'src/presentation/shell/settings/security_screen.dart';
+export 'src/presentation/shell/settings/notification_preferences_screen.dart';
 export 'src/presentation/shell/profile/profile_hub_screen.dart';
 export 'src/presentation/shell/profile/profile_edit_screen.dart';
 export 'src/presentation/shell/home/home_screen.dart';

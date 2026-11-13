@@ -23,7 +23,6 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _biometricEnabled = false;
-  bool _notificationsEnabled = true;
   late AppThemeMode _themeMode;
   UserProfile? _profile;
   String? _avatarUrl;
@@ -364,12 +363,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     title: sl<LocalizationService>()
                         .translate('settings.notifications'),
-                    trailing: Switch.adaptive(
-                      value: _notificationsEnabled,
-                      onChanged: (value) {
-                        setState(() => _notificationsEnabled = value);
-                      },
-                      activeThumbColor: AppColors.primary,
+                    trailing: const Icon(Icons.chevron_right),
+                    // Category × channel preferences stored on the server
+                    // (the old switch here changed nothing).
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const NotificationPreferencesScreen(),
+                      ),
                     ),
                   ),
                 ],
