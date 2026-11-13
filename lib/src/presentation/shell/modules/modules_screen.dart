@@ -97,7 +97,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
       }
     }
     if (general.isNotEmpty) {
-      groups.insert(0, _ModuleGroup('Hızlı Erişim', general));
+      groups.insert(0, _ModuleGroup(_t('modules.quick_access'), general));
     }
     return groups;
   }
@@ -116,7 +116,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: 'Modüller',
+      title: _t('nav.modules'),
       showAppBar: !widget.embedded,
       showBackButton: false,
       actions: widget.embedded
@@ -163,8 +163,10 @@ class _ModulesScreenState extends State<ModulesScreen> {
                               mainAxisSpacing: AppSpacing.md,
                               crossAxisSpacing: AppSpacing.md,
                               childAspectRatio: 0.92,
-                              children:
-                                  _groups[gi].items.map(_buildModuleTile).toList(),
+                              children: _groups[gi]
+                                  .items
+                                  .map(_buildModuleTile)
+                                  .toList(),
                             ),
                           ],
                           const SizedBox(height: AppSpacing.xl),
@@ -181,10 +183,10 @@ class _ModulesScreenState extends State<ModulesScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: const Center(
+          child: Center(
             child: AppEmptyState(
               icon: Icons.grid_view_outlined,
-              title: 'Görüntülenecek modül yok',
+              title: _t('modules.empty'),
             ),
           ),
         ),

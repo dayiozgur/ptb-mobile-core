@@ -16,13 +16,9 @@
   "lib/src/presentation/dynamic_form/fields/time_field.dart": 1,
   "lib/src/presentation/dynamic_form/fields/unsupported_field.dart": 1,
   "lib/src/presentation/report_viewer/report_viewer_screen.dart": 11,
-  "lib/src/presentation/shell/admin/bug_reports_screen.dart": 14,
-  "lib/src/presentation/shell/admin/integrations_screen.dart": 10,
-  "lib/src/presentation/shell/admin/menu_builder_screen.dart": 6,
-  "lib/src/presentation/shell/admin/notifications_hub_screen.dart": 11,
   "lib/src/presentation/shell/ai/ai_assistant_screen.dart": 11,
   "lib/src/presentation/shell/dashboard/personal_dashboard_screen.dart": 7,
   "lib/src/presentation/shell/entities/backlog_screen.dart": 3,
   "lib/src/presentation/shell/home/home_widgets_section.dart": 1,
-  "lib/src/presentation/shell/modules/modules_screen.dart": 10
+  "lib/src/presentation/shell/modules/modules_screen.dart": 7
 }

@@ -53,7 +53,7 @@ class _MenuBuilderScreenState extends State<MenuBuilderScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Menü öğeleri yüklenemedi';
+        _error = _t('admin.menu_builder.load_failed');
         _loading = false;
       });
     }
@@ -78,7 +78,8 @@ class _MenuBuilderScreenState extends State<MenuBuilderScreen> {
     for (var i = 0; i < reordered.length; i++) {
       final newOrder = (i + 1) * 10;
       renumbered.add(reordered[i].copyWith(sortOrder: newOrder));
-      updates.add(AdminMenuOrderUpdate(id: reordered[i].id, sortOrder: newOrder));
+      updates
+          .add(AdminMenuOrderUpdate(id: reordered[i].id, sortOrder: newOrder));
     }
 
     // Optimistik.
@@ -94,7 +95,7 @@ class _MenuBuilderScreenState extends State<MenuBuilderScreen> {
           .invalidateCache(platformContext.activePlatformId);
       if (!mounted) return;
       setState(() => _saving = false);
-      _showSnack('Sıra kaydedildi');
+      _showSnack(_t('admin.menu_builder.order_saved'));
     } catch (e) {
       if (!mounted) return;
       // Geri al.
@@ -102,7 +103,8 @@ class _MenuBuilderScreenState extends State<MenuBuilderScreen> {
         _items = previous;
         _saving = false;
       });
-      _showSnack('Sıra kaydedilemedi');
+      _showSnack(AccessErrors.actionMessage(e,
+          fallback: _t('admin.menu_builder.order_failed')));
     }
   }
 
@@ -116,7 +118,7 @@ class _MenuBuilderScreenState extends State<MenuBuilderScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: 'Menü Düzenleyici',
+      title: _t('admin.menu_builder.title'),
       showBackButton: true,
       // CRITICAL: ReorderableListView (bounded) doğrudan scaffold body — kaydırma
       // içinde unbounded Flex/Row(stretch) YOK.
@@ -132,7 +134,8 @@ class _MenuBuilderScreenState extends State<MenuBuilderScreen> {
       return _buildMessage(context, Icons.error_outline, _error!, retry: true);
     }
     if (_items.isEmpty) {
-      return _buildMessage(context, Icons.menu_open, 'Öğe yok');
+      return _buildMessage(
+          context, Icons.menu_open, _t('admin.menu_builder.empty'));
     }
 
     return ReorderableListView.builder(
@@ -158,7 +161,8 @@ class _MenuBuilderScreenState extends State<MenuBuilderScreen> {
               height: 34,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: AppColors.secondaryLabel(context).withValues(alpha: 0.10),
+                color:
+                    AppColors.secondaryLabel(context).withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -212,7 +216,7 @@ class _MenuBuilderScreenState extends State<MenuBuilderScreen> {
               child: Icon(
                 Icons.drag_handle,
                 color: AppColors.secondaryLabel(context),
-                semanticLabel: 'Sıra',
+                semanticLabel: _t('admin.menu_builder.order'),
               ),
             ),
           ],
@@ -236,7 +240,7 @@ class _MenuBuilderScreenState extends State<MenuBuilderScreen> {
           ),
           if (retry) ...[
             const SizedBox(height: AppSpacing.md),
-            TextButton(onPressed: _load, child: const Text('Tekrar dene')),
+            TextButton(onPressed: _load, child: Text(_t('common.retry'))),
           ],
         ],
       ),

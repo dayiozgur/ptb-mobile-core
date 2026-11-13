@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
+String _t(String key) => sl<LocalizationService>().translate(key);
 
 /// Admin — Entegrasyonlar görüntüleyici ekranı.
 ///
@@ -43,7 +45,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Entegrasyonlar yüklenemedi';
+        _error = _t('admin.integrations.load_failed');
         _loading = false;
       });
     }
@@ -68,32 +70,29 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
   String _statusLabel(String? status) {
     switch (status) {
       case 'success':
-        return 'Başarılı';
+        return _t('admin.integrations.status_success');
       case 'running':
-        return 'Çalışıyor';
+        return _t('admin.integrations.status_running');
       case 'error':
       case 'failed':
-        return 'Hata';
+        return _t('admin.integrations.status_error');
       default:
-        return status == null || status.isEmpty ? 'Çalışmadı' : status;
+        return status == null || status.isEmpty
+            ? _t('admin.integrations.status_never')
+            : status;
     }
   }
 
-  /// dd.MM.yyyy HH:mm (TR).
-  String _formatDateTime(DateTime? d) {
-    if (d == null) return '';
-    final local = d.toLocal();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(local.day)}.${two(local.month)}.${local.year} '
-        '${two(local.hour)}:${two(local.minute)}';
-  }
+  /// Date and time in the UI language.
+  String _formatDateTime(DateTime? d) =>
+      d == null ? '' : DateFormat.yMd().add_Hm().format(d.toLocal());
 
   // ── UI ──────────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: 'Entegrasyonlar',
+      title: _t('admin.integrations.title'),
       showBackButton: true,
       child: _buildBody(context),
     );
@@ -108,7 +107,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
     }
     if (_items.isEmpty) {
       return _buildMessage(
-          context, Icons.hub_outlined, 'Kayıt yok');
+          context, Icons.hub_outlined, _t('admin.integrations.empty'));
     }
 
     // CRITICAL: ListView (bounded) — kaydırma içinde unbounded Flex YOK.
@@ -134,7 +133,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
         children: [
           Text(
             (r.name == null || r.name!.trim().isEmpty)
-                ? 'Adsız'
+                ? _t('common.unnamed')
                 : r.name!.trim(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -156,10 +155,8 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
             children: [
               _pill(_statusColor(r.lastStatus), _statusLabel(r.lastStatus)),
               _pill(
-                r.enabled
-                    ? const Color(0xFF059669)
-                    : const Color(0xFF6B7280),
-                r.enabled ? 'Etkin' : 'Pasif',
+                r.enabled ? const Color(0xFF059669) : const Color(0xFF6B7280),
+                r.enabled ? _t('common.enabled') : _t('common.disabled'),
               ),
               if (r.lastRunAt != null)
                 Text(
@@ -217,7 +214,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
             children: [
               Text(
                 (r.name == null || r.name!.trim().isEmpty)
-                    ? 'Adsız'
+                    ? _t('common.unnamed')
                     : r.name!.trim(),
                 style:
                     AppTypography.title3.copyWith(fontWeight: FontWeight.w700),
@@ -232,27 +229,35 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
                     r.enabled
                         ? const Color(0xFF059669)
                         : const Color(0xFF6B7280),
-                    r.enabled ? 'Etkin' : 'Pasif',
+                    r.enabled ? _t('common.enabled') : _t('common.disabled'),
                   ),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
               if (r.kind != null && r.kind!.isNotEmpty)
-                _infoRow(ctx, Icons.category_outlined, 'Tür', r.kind!),
+                _infoRow(
+                    ctx, Icons.category_outlined, _t('common.type'), r.kind!),
               if (r.provider != null && r.provider!.isNotEmpty)
-                _infoRow(ctx, Icons.cloud_outlined, 'Sağlayıcı', r.provider!),
-              _infoRow(ctx, Icons.schedule_outlined, 'Zamanlama',
+                _infoRow(ctx, Icons.cloud_outlined, _t('common.provider'),
+                    r.provider!),
+              _infoRow(
+                  ctx,
+                  Icons.schedule_outlined,
+                  _t('admin.integrations.schedule'),
                   (r.schedule == null || r.schedule!.trim().isEmpty)
-                      ? 'Manuel'
+                      ? _t('admin.integrations.schedule_manual')
                       : r.schedule!.trim()),
-              _infoRow(ctx, Icons.play_circle_outline, 'Son çalıştırma',
+              _infoRow(
+                  ctx,
+                  Icons.play_circle_outline,
+                  _t('admin.integrations.last_run'),
                   r.lastRunAt == null ? '—' : _formatDateTime(r.lastRunAt)),
-              _infoRow(ctx, Icons.info_outline, 'Durum',
+              _infoRow(ctx, Icons.info_outline, _t('common.status'),
                   _statusLabel(r.lastStatus)),
               if (r.lastError != null && r.lastError!.trim().isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  'Son hata',
+                  _t('admin.integrations.last_error'),
                   style: AppTypography.subhead.copyWith(
                     color: AppColors.secondaryLabel(ctx),
                     fontWeight: FontWeight.w600,
@@ -313,7 +318,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
           ),
           if (retry) ...[
             const SizedBox(height: AppSpacing.md),
-            TextButton(onPressed: _load, child: const Text('Tekrar dene')),
+            TextButton(onPressed: _load, child: Text(_t('common.retry'))),
           ],
         ],
       ),

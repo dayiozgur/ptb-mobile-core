@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
+String _t(String key) => sl<LocalizationService>().translate(key);
 
 /// Admin — Hata Bildirimleri görüntüleyici ekranı.
 ///
@@ -43,7 +45,7 @@ class _BugReportsScreenState extends State<BugReportsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Hata bildirimleri yüklenemedi';
+        _error = _t('admin.bug_reports.load_failed');
         _loading = false;
       });
     }
@@ -69,13 +71,11 @@ class _BugReportsScreenState extends State<BugReportsScreen> {
   String _statusLabel(String? status) {
     switch (status) {
       case 'open':
-        return 'Açık';
       case 'in_progress':
-        return 'İşlemde';
       case 'resolved':
-        return 'Çözüldü';
       case 'closed':
-        return 'Kapatıldı';
+      case 'rejected':
+        return _t('bug_report.status.$status');
       default:
         return status ?? '—';
     }
@@ -99,32 +99,25 @@ class _BugReportsScreenState extends State<BugReportsScreen> {
   String _priorityLabel(String? priority) {
     switch (priority) {
       case 'critical':
-        return 'Kritik';
       case 'high':
-        return 'Yüksek';
       case 'medium':
-        return 'Orta';
       case 'low':
-        return 'Düşük';
+        return _t('bug_report.priority.$priority');
       default:
         return priority ?? '—';
     }
   }
 
-  /// dd.MM.yyyy (TR).
-  String _formatDate(DateTime? d) {
-    if (d == null) return '';
-    final local = d.toLocal();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(local.day)}.${two(local.month)}.${local.year}';
-  }
+  /// Short date in the UI language.
+  String _formatDate(DateTime? d) =>
+      d == null ? '' : DateFormat.yMd().format(d.toLocal());
 
   // ── UI ──────────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: 'Hata Bildirimleri',
+      title: _t('admin.bug_reports.title'),
       showBackButton: true,
       child: _buildBody(context),
     );
@@ -139,7 +132,7 @@ class _BugReportsScreenState extends State<BugReportsScreen> {
     }
     if (_reports.isEmpty) {
       return _buildMessage(
-          context, Icons.bug_report_outlined, 'Hata bildirimi bulunamadı');
+          context, Icons.bug_report_outlined, _t('admin.bug_reports.empty'));
     }
 
     // CRITICAL: ListView (bounded) — kaydırma içinde unbounded Flex YOK.
@@ -166,7 +159,7 @@ class _BugReportsScreenState extends State<BugReportsScreen> {
         children: [
           Text(
             (r.title == null || r.title!.trim().isEmpty)
-                ? 'Başlıksız'
+                ? _t('common.untitled')
                 : r.title!.trim(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -228,7 +221,7 @@ class _BugReportsScreenState extends State<BugReportsScreen> {
             children: [
               Text(
                 (r.title == null || r.title!.trim().isEmpty)
-                    ? 'Başlıksız'
+                    ? _t('common.untitled')
                     : r.title!.trim(),
                 style:
                     AppTypography.title3.copyWith(fontWeight: FontWeight.w700),
@@ -240,27 +233,29 @@ class _BugReportsScreenState extends State<BugReportsScreen> {
                 children: [
                   _pill(_statusColor(r.status), _statusLabel(r.status)),
                   if (r.priority != null && r.priority!.isNotEmpty)
-                    _pill(_priorityColor(r.priority),
-                        _priorityLabel(r.priority)),
+                    _pill(
+                        _priorityColor(r.priority), _priorityLabel(r.priority)),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
               if (r.ticketNumber != null && r.ticketNumber!.isNotEmpty)
-                _infoRow(ctx, Icons.confirmation_number_outlined, 'Kayıt No',
-                    r.ticketNumber!),
+                _infoRow(ctx, Icons.confirmation_number_outlined,
+                    _t('admin.bug_reports.ticket_no'), r.ticketNumber!),
               if (r.type != null && r.type!.isNotEmpty)
-                _infoRow(ctx, Icons.category_outlined, 'Tür', r.type!),
+                _infoRow(
+                    ctx, Icons.category_outlined, _t('common.type'), r.type!),
               if (r.category != null && r.category!.isNotEmpty)
-                _infoRow(ctx, Icons.folder_outlined, 'Kategori', r.category!),
+                _infoRow(ctx, Icons.folder_outlined, _t('common.category'),
+                    r.category!),
               if (r.reporterName != null && r.reporterName!.isNotEmpty)
-                _infoRow(ctx, Icons.person_outline, 'Bildiren',
-                    r.reporterName!),
+                _infoRow(ctx, Icons.person_outline,
+                    _t('admin.bug_reports.reporter'), r.reporterName!),
               if (r.createdAt != null)
-                _infoRow(ctx, Icons.event_outlined, 'Tarih',
+                _infoRow(ctx, Icons.event_outlined, _t('common.date'),
                     _formatDate(r.createdAt)),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Açıklama',
+                _t('common.description'),
                 style: AppTypography.subhead.copyWith(
                   color: AppColors.secondaryLabel(ctx),
                   fontWeight: FontWeight.w600,
@@ -269,7 +264,7 @@ class _BugReportsScreenState extends State<BugReportsScreen> {
               const SizedBox(height: AppSpacing.xs),
               Text(
                 (r.description == null || r.description!.trim().isEmpty)
-                    ? 'Açıklama yok'
+                    ? _t('common.no_description')
                     : r.description!.trim(),
                 style: AppTypography.body,
               ),
@@ -321,7 +316,7 @@ class _BugReportsScreenState extends State<BugReportsScreen> {
           ),
           if (retry) ...[
             const SizedBox(height: AppSpacing.md),
-            TextButton(onPressed: _load, child: const Text('Tekrar dene')),
+            TextButton(onPressed: _load, child: Text(_t('common.retry'))),
           ],
         ],
       ),

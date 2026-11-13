@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
+String _t(String key, [Map<String, dynamic>? params]) =>
+    sl<LocalizationService>().translate(key, params: params);
 
 /// Admin — Bildirim Merkezi görüntüleyici ekranı (salt-okuma).
 ///
@@ -45,7 +48,7 @@ class _NotificationsHubScreenState extends State<NotificationsHubScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Yayınlar yüklenemedi';
+        _error = _t('admin.broadcasts.load_failed');
         _loading = false;
       });
     }
@@ -75,39 +78,28 @@ class _NotificationsHubScreenState extends State<NotificationsHubScreen> {
   String _typeLabel(String? type) {
     switch (type?.toUpperCase()) {
       case 'INFO':
-        return 'Bilgi';
       case 'SUCCESS':
-        return 'Başarılı';
       case 'WARNING':
-        return 'Uyarı';
       case 'ERROR':
-        return 'Hata';
       case 'SYSTEM':
-        return 'Sistem';
       case 'ALERT':
-        return 'Alarm';
       case 'REMINDER':
-        return 'Hatırlatma';
+        return _t('admin.broadcasts.type_${type!.toLowerCase()}');
       default:
         return type ?? '—';
     }
   }
 
-  /// dd.MM.yyyy HH:mm (TR).
-  String _formatDateTime(DateTime? d) {
-    if (d == null) return '';
-    final local = d.toLocal();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(local.day)}.${two(local.month)}.${local.year} '
-        '${two(local.hour)}:${two(local.minute)}';
-  }
+  /// Date and time in the UI language.
+  String _formatDateTime(DateTime? d) =>
+      d == null ? '' : DateFormat.yMd().add_Hm().format(d.toLocal());
 
   // ── UI ──────────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: 'Bildirim Merkezi',
+      title: _t('admin.broadcasts.title'),
       showBackButton: true,
       child: _buildBody(context),
     );
@@ -121,8 +113,8 @@ class _NotificationsHubScreenState extends State<NotificationsHubScreen> {
       return _buildMessage(context, Icons.error_outline, _error!, retry: true);
     }
     if (_rows.isEmpty) {
-      return _buildMessage(
-          context, Icons.notifications_none_outlined, 'Kayıt yok');
+      return _buildMessage(context, Icons.notifications_none_outlined,
+          _t('admin.broadcasts.empty'));
     }
 
     // CRITICAL: ListView (bounded) — kaydırma içinde unbounded Flex YOK.
@@ -149,7 +141,7 @@ class _NotificationsHubScreenState extends State<NotificationsHubScreen> {
         children: [
           Text(
             (r.title == null || r.title!.trim().isEmpty)
-                ? 'Başlıksız'
+                ? _t('common.untitled')
                 : r.title!.trim(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -172,8 +164,10 @@ class _NotificationsHubScreenState extends State<NotificationsHubScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _pill(typeColor, _typeLabel(r.notificationType)),
-              _pill(const Color(0xFF6B7280),
-                  '${r.recipientCount} alıcı'),
+              _pill(
+                  const Color(0xFF6B7280),
+                  _t('admin.broadcasts.recipient_count',
+                      {'count': r.recipientCount})),
               if (r.createdAt != null)
                 Text(
                   _formatDateTime(r.createdAt),
@@ -220,7 +214,7 @@ class _NotificationsHubScreenState extends State<NotificationsHubScreen> {
             children: [
               Text(
                 (r.title == null || r.title!.trim().isEmpty)
-                    ? 'Başlıksız'
+                    ? _t('common.untitled')
                     : r.title!.trim(),
                 style:
                     AppTypography.title3.copyWith(fontWeight: FontWeight.w700),
@@ -232,20 +226,26 @@ class _NotificationsHubScreenState extends State<NotificationsHubScreen> {
                 children: [
                   _pill(_typeColor(r.notificationType),
                       _typeLabel(r.notificationType)),
-                  _pill(const Color(0xFF6B7280), '${r.recipientCount} alıcı'),
+                  _pill(
+                      const Color(0xFF6B7280),
+                      _t('admin.broadcasts.recipient_count',
+                          {'count': r.recipientCount})),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
               if (r.firstRecipientName != null &&
                   r.firstRecipientName!.isNotEmpty)
-                _infoRow(ctx, Icons.person_outline, 'Alıcı',
-                    r.firstRecipientName!),
+                _infoRow(ctx, Icons.person_outline,
+                    _t('admin.broadcasts.recipient'), r.firstRecipientName!),
               if (r.createdAt != null)
-                _infoRow(ctx, Icons.event_outlined, 'Gönderim',
+                _infoRow(
+                    ctx,
+                    Icons.event_outlined,
+                    _t('admin.broadcasts.sent_at'),
                     _formatDateTime(r.createdAt)),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Mesaj',
+                _t('admin.broadcasts.message'),
                 style: AppTypography.subhead.copyWith(
                   color: AppColors.secondaryLabel(ctx),
                   fontWeight: FontWeight.w600,
@@ -254,7 +254,7 @@ class _NotificationsHubScreenState extends State<NotificationsHubScreen> {
               const SizedBox(height: AppSpacing.xs),
               Text(
                 (r.message == null || r.message!.trim().isEmpty)
-                    ? 'Mesaj yok'
+                    ? _t('admin.broadcasts.no_message')
                     : r.message!.trim(),
                 style: AppTypography.body,
               ),
@@ -306,7 +306,7 @@ class _NotificationsHubScreenState extends State<NotificationsHubScreen> {
           ),
           if (retry) ...[
             const SizedBox(height: AppSpacing.md),
-            TextButton(onPressed: _load, child: const Text('Tekrar dene')),
+            TextButton(onPressed: _load, child: Text(_t('common.retry'))),
           ],
         ],
       ),
