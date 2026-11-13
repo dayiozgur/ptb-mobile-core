@@ -125,9 +125,11 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
       ]);
       final v = lead.values;
       final company = LeadConvertLogic.readLookup(v['company']);
-      final dealStages = (results[1] as List<CrmStage>).where((s) => !s.isFinal).toList();
+      final dealStages =
+          (results[1] as List<CrmStage>).where((s) => !s.isFinal).toList();
       final members = results[2] as List<MemberOption>;
-      final owner = LeadConvertLogic.readLookup(v['owner']).id ?? lead.assignedTo;
+      final owner =
+          LeadConvertLogic.readLookup(v['owner']).id ?? lead.assignedTo;
       final amount = LeadConvertLogic.toNumber(v['est_value']);
 
       _lead = lead;
@@ -138,17 +140,19 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
       _stage = (dealStages.where((s) => s.isInitial).firstOrNull ??
               dealStages.firstOrNull)
           ?.code;
-      _ownerId = owner != null && members.any((m) => m.id == owner) ? owner : null;
+      _ownerId =
+          owner != null && members.any((m) => m.id == owner) ? owner : null;
       final due = lead.dueDate;
       _expectedClose = due == null ? null : DateTime.tryParse(due);
 
-      final term = company.name ??
-          (lead.subject ?? '').split(' - ').first.trim();
+      final term =
+          company.name ?? (lead.subject ?? '').split(' - ').first.trim();
       _companySearch.text = term;
       await _searchCompanies(
           pinned: company.id == null
               ? null
-              : CompanyMatch(id: company.id!, name: company.name ?? company.id!));
+              : CompanyMatch(
+                  id: company.id!, name: company.name ?? company.id!));
       await _loadContacts(v);
       if (!mounted) return;
       setState(() => _loading = false);
@@ -169,11 +173,10 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
     setState(() => _searching = true);
     try {
       final found = await _svc.findCompanies(_companySearch.text);
-      final keep = pinned ??
-          _companies.where((m) => m.id == _companyId).firstOrNull;
-      _companies = keep == null
-          ? found
-          : [keep, ...found.where((f) => f.id != keep.id)];
+      final keep =
+          pinned ?? _companies.where((m) => m.id == _companyId).firstOrNull;
+      _companies =
+          keep == null ? found : [keep, ...found.where((f) => f.id != keep.id)];
     } catch (e) {
       Logger.error('lead convert company search hata', e);
       if (mounted) {
@@ -215,7 +218,10 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
       found = await _svc.findContacts(email, name);
     } catch (_) {/* no matches → new / none */}
     if (linked.id != null && !found.any((f) => f.id == linked.id)) {
-      found = [ContactMatch(id: linked.id!, name: linked.name ?? linked.id!), ...found];
+      found = [
+        ContactMatch(id: linked.id!, name: linked.name ?? linked.id!),
+        ...found
+      ];
     }
     _contacts = found;
     final split = LeadConvertLogic.splitName(name);
@@ -251,13 +257,16 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
     }
     if (_contactPick == _Pick.existing && _contactId == null) return false;
     final mail = _email.text.trim();
-    if (_contactPick == _Pick.create && mail.isNotEmpty && !mail.contains('@')) {
+    if (_contactPick == _Pick.create &&
+        mail.isNotEmpty &&
+        !mail.contains('@')) {
       return false;
     }
     return true;
   }
 
-  num? get _amountValue => LeadConvertLogic.toNumber(_amount.text.replaceAll(',', '.'));
+  num? get _amountValue =>
+      LeadConvertLogic.toNumber(_amount.text.replaceAll(',', '.'));
 
   bool get _dealValid {
     final a = _amountValue;
@@ -339,7 +348,10 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
           ownerName: _members.where((m) => m.id == _ownerId).firstOrNull?.name,
           expectedClose: _expectedCloseIso,
         ),
-        finalLeadCodes: {for (final s in _leadStages) if (s.isFinal) s.code},
+        finalLeadCodes: {
+          for (final s in _leadStages)
+            if (s.isFinal) s.code
+        },
         comment: crmT('crm.leads.converted_comment', 'Fırsata dönüştürüldü'),
       );
       if (!mounted) return;
@@ -370,8 +382,10 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
       final key = e is LeadConvertException && e.key.startsWith('crm.')
           ? e.key
           : 'crm.leads.convert_error';
+      // form-submit / RLS refusal (403 ERR_FORBIDDEN, 42501) → "no permission".
       messenger.showSnackBar(SnackBar(
-          content: Text(crmT(key, 'Potansiyel dönüştürülemedi'))));
+          content: Text(AccessErrors.actionMessage(e,
+              fallback: crmT(key, 'Potansiyel dönüştürülemedi')))));
       setState(() => _converting = false);
     }
   }
@@ -404,12 +418,14 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
       },
       // Yalnız aktif adımın kontrolleri/içeriği kurulur (dikey Stepper tüm
       // adımları çizer; çift anahtar/odak sorunlarını önler).
-      controlsBuilder: (ctx, details) => details.stepIndex == details.currentStep
-          ? _controls()
-          : const SizedBox.shrink(),
+      controlsBuilder: (ctx, details) =>
+          details.stepIndex == details.currentStep
+              ? _controls()
+              : const SizedBox.shrink(),
       steps: [
         Step(
-          title: Text(crmT('crm.lead_convert.step.review', 'Potansiyeli gözden geçir')),
+          title: Text(
+              crmT('crm.lead_convert.step.review', 'Potansiyeli gözden geçir')),
           isActive: _step >= 0,
           state: _step > 0 ? StepState.complete : StepState.indexed,
           content: _step == 0 ? _reviewStep() : const SizedBox.shrink(),
@@ -484,14 +500,16 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
                   style: AppTypography.caption1
                       .copyWith(color: AppColors.secondaryLabel(context))),
             ),
-            Expanded(child: Text((value == null || value.isEmpty) ? '—' : value)),
+            Expanded(
+                child: Text((value == null || value.isEmpty) ? '—' : value)),
           ],
         ),
       );
 
   String _leadTitle(ConvertEntity l) {
     final v = l.values;
-    String s(String k) => LeadConvertLogic.readLookup(v[k]).name ??
+    String s(String k) =>
+        LeadConvertLogic.readLookup(v[k]).name ??
         (v[k] is String ? (v[k] as String).trim() : '');
     final name = s('name').isNotEmpty ? s('name') : s('contact_name');
     final subject = (l.subject ?? '').trim();
@@ -516,13 +534,20 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
             [_leadTitle(l), if (l.code != null) l.code!].join('  ')),
         _kv(crmT('crm.leads.col_status', 'Durum'),
             status?.name ?? EntityStatusLabels.humanize(l.status)),
-        _kv(crmT('crm.lead_convert.contact_name', 'Kişi adı'),
-            LeadConvertLogic.text(v['contact_name']) ?? LeadConvertLogic.text(v['name'])),
-        _kv(crmT('crm.lead_convert.contact_email', 'E-posta'),
-            LeadConvertLogic.text(v['contact_email']) ?? LeadConvertLogic.text(v['email'])),
-        _kv(crmT('crm.lead_convert.contact_phone', 'Telefon'),
-            LeadConvertLogic.text(v['contact_phone']) ?? LeadConvertLogic.text(v['phone'])),
-        _kv(crmT('crm.lead_convert.company', 'Firma'),
+        _kv(
+            crmT('crm.lead_convert.contact_name', 'Kişi adı'),
+            LeadConvertLogic.text(v['contact_name']) ??
+                LeadConvertLogic.text(v['name'])),
+        _kv(
+            crmT('crm.lead_convert.contact_email', 'E-posta'),
+            LeadConvertLogic.text(v['contact_email']) ??
+                LeadConvertLogic.text(v['email'])),
+        _kv(
+            crmT('crm.lead_convert.contact_phone', 'Telefon'),
+            LeadConvertLogic.text(v['contact_phone']) ??
+                LeadConvertLogic.text(v['phone'])),
+        _kv(
+            crmT('crm.lead_convert.company', 'Firma'),
             LeadConvertLogic.readLookup(v['company']).name ??
                 LeadConvertLogic.text(v['company_text'])),
         _kv(crmT('crm.lead_convert.est_value', 'Tahmini değer'),
@@ -552,7 +577,8 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(crmT('crm.lead_convert.company', 'Firma'), style: AppTypography.headline),
+        Text(crmT('crm.lead_convert.company', 'Firma'),
+            style: AppTypography.headline),
         const SizedBox(height: AppSpacing.xs),
         Row(children: [
           Expanded(
@@ -573,7 +599,9 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
             onPressed: _searching ? null : () => _searchCompanies(),
             icon: _searching
                 ? const SizedBox(
-                    width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.search),
           ),
         ]),
@@ -581,7 +609,8 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xs),
             child: Text(
-                crmT('crm.lead_convert.no_company_match', 'Eşleşen firma bulunamadı.'),
+                crmT('crm.lead_convert.no_company_match',
+                    'Eşleşen firma bulunamadı.'),
                 style: AppTypography.caption1
                     .copyWith(color: AppColors.secondaryLabel(context))),
           ),
@@ -615,7 +644,8 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
               value: '__new__',
               dense: true,
               contentPadding: EdgeInsets.zero,
-              title: Text(crmT('crm.lead_convert.create_new_company', 'Yeni firma oluştur')),
+              title: Text(crmT(
+                  'crm.lead_convert.create_new_company', 'Yeni firma oluştur')),
             ),
             RadioListTile<String>(
               key: const ValueKey('lead-convert-company-none'),
@@ -632,15 +662,18 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
             controller: _companyName,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              labelText: crmT('crm.lead_convert.new_company_name', 'Yeni firma adı'),
+              labelText:
+                  crmT('crm.lead_convert.new_company_name', 'Yeni firma adı'),
               isDense: true,
               border: const OutlineInputBorder(),
             ),
           ),
-          if (_partiesAttempted && _companyName.text.trim().isEmpty) _errorText(required),
+          if (_partiesAttempted && _companyName.text.trim().isEmpty)
+            _errorText(required),
         ],
         const SizedBox(height: AppSpacing.md),
-        Text(crmT('crm.lead_convert.contact', 'Kişi'), style: AppTypography.headline),
+        Text(crmT('crm.lead_convert.contact', 'Kişi'),
+            style: AppTypography.headline),
         if (_contacts.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -673,14 +706,16 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
                 value: m.id,
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                title: Text(m.email == null ? m.name : '${m.name} <${m.email}>'),
+                title:
+                    Text(m.email == null ? m.name : '${m.name} <${m.email}>'),
               ),
             RadioListTile<String>(
               key: const ValueKey('lead-convert-contact-new'),
               value: '__new__',
               dense: true,
               contentPadding: EdgeInsets.zero,
-              title: Text(crmT('crm.lead_convert.create_new_contact', 'Yeni kişi oluştur')),
+              title: Text(crmT(
+                  'crm.lead_convert.create_new_contact', 'Yeni kişi oluştur')),
             ),
             RadioListTile<String>(
               key: const ValueKey('lead-convert-contact-none'),
@@ -694,7 +729,8 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
         if (_contactPick == _Pick.create) ...[
           _field(_firstName, crmT('crm.lead_convert.first_name', 'Ad'),
               key: const Key('lead-convert-first-name')),
-          if (_partiesAttempted && _firstName.text.trim().isEmpty) _errorText(required),
+          if (_partiesAttempted && _firstName.text.trim().isEmpty)
+            _errorText(required),
           const SizedBox(height: AppSpacing.xs),
           _field(_lastName, crmT('crm.lead_convert.last_name', 'Soyad')),
           const SizedBox(height: AppSpacing.xs),
@@ -781,12 +817,14 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
           },
           child: InputDecorator(
             decoration: InputDecoration(
-              labelText: crmT('crm.lead_convert.expected_close', 'Beklenen kapanış tarihi'),
+              labelText: crmT(
+                  'crm.lead_convert.expected_close', 'Beklenen kapanış tarihi'),
               isDense: true,
               border: const OutlineInputBorder(),
               suffixIcon: const Icon(Icons.event_outlined),
             ),
-            child: Text(_expectedClose == null ? '—' : AppClock.date(_expectedClose!)),
+            child: Text(
+                _expectedClose == null ? '—' : AppClock.date(_expectedClose!)),
           ),
         ),
       ],
@@ -796,8 +834,8 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
   String _summary(_Pick pick, String name) => switch (pick) {
         _Pick.create => crmTp('crm.lead_convert.summary_new',
             'Yeni oluşturulacak: {{name}}', {'name': name}),
-        _Pick.existing => crmTp(
-            'crm.lead_convert.summary_existing', 'Mevcut: {{name}}', {'name': name}),
+        _Pick.existing => crmTp('crm.lead_convert.summary_existing',
+            'Mevcut: {{name}}', {'name': name}),
         _Pick.none => crmT('crm.lead_convert.summary_none', 'Bağlanmayacak'),
       };
 
@@ -814,8 +852,10 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _kv(crmT('crm.leads.col_subject', 'Konu'), _leadTitle(_lead!)),
-        _kv(crmT('crm.lead_convert.company', 'Firma'), _summary(_companyPick, companyName)),
-        _kv(crmT('crm.lead_convert.contact', 'Kişi'), _summary(_contactPick, contactName)),
+        _kv(crmT('crm.lead_convert.company', 'Firma'),
+            _summary(_companyPick, companyName)),
+        _kv(crmT('crm.lead_convert.contact', 'Kişi'),
+            _summary(_contactPick, contactName)),
         _kv(crmT('crm.lead_convert.amount', 'Tutar'), _amount.text.trim()),
         _kv(crmT('crm.lead_convert.stage', 'Aşama'),
             _dealStages.where((s) => s.code == _stage).firstOrNull?.name),
@@ -827,7 +867,8 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
         Text(
           crmT('crm.lead_convert.confirm_hint',
               'Dönüştürme potansiyeli kapatır ve fırsatı oluşturur. Bu işlem geri alınamaz.'),
-          style: AppTypography.caption1.copyWith(color: AppColors.secondaryLabel(context)),
+          style: AppTypography.caption1
+              .copyWith(color: AppColors.secondaryLabel(context)),
         ),
       ],
     );

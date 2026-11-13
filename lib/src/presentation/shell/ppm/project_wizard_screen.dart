@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/entity/entity_config_service.dart';
 import '../../../core/entity/entity_data_service.dart';
+import '../../../core/errors/access_errors.dart';
 import '../../../core/integration/graph_problem.dart';
 import '../../../core/localization/localization_service.dart';
 import '../../../core/ppm/planner_link_service.dart';
@@ -64,12 +65,22 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
   bool get _canCreate => _plannerMode != 'existing' || _selectedPlanId != null;
 
   Future<void> _goPlanner() async {
-    setState(() { _step = 1; _loadingPlanner = true; });
+    setState(() {
+      _step = 1;
+      _loadingPlanner = true;
+    });
     final conn = await _planner.getConnection();
     final connected = conn != null;
-    final res = connected ? await _planner.listPlans() : const PlannerPlansResult(<PlannerPlan>[]);
+    final res = connected
+        ? await _planner.listPlans()
+        : const PlannerPlansResult(<PlannerPlan>[]);
     if (!mounted) return;
-    setState(() { _connected = connected; _plans = res.plans; _plansProblem = res.problem; _loadingPlanner = false; });
+    setState(() {
+      _connected = connected;
+      _plans = res.plans;
+      _plansProblem = res.problem;
+      _loadingPlanner = false;
+    });
   }
 
   Future<void> _create() async {
@@ -81,7 +92,8 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
       final cfg = await sl<EntityConfigService>().getByCode(widget.entityType);
       final templateId = cfg?.defaultFormTemplateId;
       if (templateId == null) {
-        _snack(_t('ppm.wizard.create_failed', 'Proje oluşturulamadı'), isError: true);
+        _snack(_t('ppm.wizard.create_failed', 'Proje oluşturulamadı'),
+            isError: true);
         setState(() => _busy = false);
         return;
       }
@@ -90,9 +102,11 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
         values: <String, dynamic>{'subject': name},
         entityType: widget.entityType,
       );
-      final projectId = (res['submissionId'] ?? res['id'] ?? res['entityId']) as String?;
+      final projectId =
+          (res['submissionId'] ?? res['id'] ?? res['entityId']) as String?;
       if (projectId == null) {
-        _snack(_t('ppm.wizard.create_failed', 'Proje oluşturulamadı'), isError: true);
+        _snack(_t('ppm.wizard.create_failed', 'Proje oluşturulamadı'),
+            isError: true);
         setState(() => _busy = false);
         return;
       }
@@ -117,16 +131,25 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
         if (_plannerMode == 'create') {
           plan = await _planner.createPlan(name);
           if (plan == null && mounted) {
-            _snack(_t('ppm.wizard.planner_create_failed', 'Planner planı oluşturulamadı'), isError: true);
+            _snack(
+                _t('ppm.wizard.planner_create_failed',
+                    'Planner planı oluşturulamadı'),
+                isError: true);
           }
         } else {
           for (final p in _plans) {
-            if (p.id == _selectedPlanId) { plan = p; break; }
+            if (p.id == _selectedPlanId) {
+              plan = p;
+              break;
+            }
           }
         }
         if (plan != null) {
           final link = await _planner.link(
-            projectEntityId: projectId, plan: plan, bucketBy: 'status', connectionId: conn?.id,
+            projectEntityId: projectId,
+            plan: plan,
+            bucketBy: 'status',
+            connectionId: conn?.id,
           );
           if (link != null) _planner.syncNow(); // fire-and-forget first sync
         }
@@ -139,7 +162,11 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
       Logger.error('[wizard] create failed', e);
       if (!mounted) return;
       setState(() => _busy = false);
-      _snack(_t('ppm.wizard.create_failed', 'Proje oluşturulamadı'), isError: true);
+      // form-submit answers 403 ERR_FORBIDDEN when the PPM scheme refuses.
+      _snack(
+          AccessErrors.actionMessage(e,
+              fallback: _t('ppm.wizard.create_failed', 'Proje oluşturulamadı')),
+          isError: true);
     }
   }
 
@@ -161,7 +188,9 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
         children: [
           _stepBar(),
           const SizedBox(height: AppSpacing.md),
-          Expanded(child: SingleChildScrollView(child: _step == 0 ? _basics() : _plannerStep())),
+          Expanded(
+              child: SingleChildScrollView(
+                  child: _step == 0 ? _basics() : _plannerStep())),
           _footer(),
         ],
       ),
@@ -175,13 +204,21 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
         child: Row(children: [
           CircleAvatar(
             radius: 13,
-            backgroundColor: done ? Colors.green.shade600 : (active ? AppColors.primary : AppColors.tertiaryLabel(context)),
+            backgroundColor: done
+                ? Colors.green.shade600
+                : (active
+                    ? AppColors.primary
+                    : AppColors.tertiaryLabel(context)),
             child: done
                 ? const Icon(Icons.check, size: 15, color: Colors.white)
-                : Text('${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                : Text('${i + 1}',
+                    style: const TextStyle(color: Colors.white, fontSize: 12)),
           ),
           const SizedBox(width: 6),
-          Flexible(child: Text(label, style: AppTypography.caption1, overflow: TextOverflow.ellipsis)),
+          Flexible(
+              child: Text(label,
+                  style: AppTypography.caption1,
+                  overflow: TextOverflow.ellipsis)),
         ]),
       );
     }
@@ -197,30 +234,41 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('${_t('ppm.wizard.name', 'Proje adı')} *', style: AppTypography.caption1),
+        Text('${_t('ppm.wizard.name', 'Proje adı')} *',
+            style: AppTypography.caption1),
         const SizedBox(height: AppSpacing.xs),
         TextField(
           controller: _name,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            isDense: true, border: const OutlineInputBorder(),
+            isDense: true,
+            border: const OutlineInputBorder(),
             hintText: _t('ppm.wizard.name_ph', 'ör. Mobil Uygulama Yenileme'),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        Text(_t('ppm.wizard.description', 'Açıklama'), style: AppTypography.caption1),
+        Text(_t('ppm.wizard.description', 'Açıklama'),
+            style: AppTypography.caption1),
         const SizedBox(height: AppSpacing.xs),
         TextField(
-          controller: _desc, maxLines: 2,
-          decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+          controller: _desc,
+          maxLines: 2,
+          decoration: const InputDecoration(
+              isDense: true, border: OutlineInputBorder()),
         ),
         const SizedBox(height: AppSpacing.md),
-        Text(_t('ppm.wizard.methodology', 'Metodoloji'), style: AppTypography.caption1),
+        Text(_t('ppm.wizard.methodology', 'Metodoloji'),
+            style: AppTypography.caption1),
         const SizedBox(height: 6),
         Row(children: [
-          _methodCard('scrum', Icons.autorenew, _t('ppm.wizard.scrum', 'Scrum'), _t('ppm.wizard.scrum_desc', 'Sprint, backlog, hız')),
+          _methodCard('scrum', Icons.autorenew, _t('ppm.wizard.scrum', 'Scrum'),
+              _t('ppm.wizard.scrum_desc', 'Sprint, backlog, hız')),
           const SizedBox(width: 10),
-          _methodCard('kanban', Icons.view_kanban_outlined, _t('ppm.wizard.kanban', 'Kanban'), _t('ppm.wizard.kanban_desc', 'Sürekli akış, WIP')),
+          _methodCard(
+              'kanban',
+              Icons.view_kanban_outlined,
+              _t('ppm.wizard.kanban', 'Kanban'),
+              _t('ppm.wizard.kanban_desc', 'Sürekli akış, WIP')),
         ]),
       ],
     );
@@ -236,15 +284,21 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: sel ? AppColors.primary : AppColors.separator(context), width: sel ? 1.6 : 1),
+            border: Border.all(
+                color: sel ? AppColors.primary : AppColors.separator(context),
+                width: sel ? 1.6 : 1),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(icon, color: AppColors.primary, size: 22),
               const SizedBox(height: AppSpacing.xs),
-              Text(title, style: AppTypography.withWeight(AppTypography.body, FontWeight.w600)),
-              Text(desc, style: AppTypography.caption2.copyWith(color: AppColors.secondaryLabel(context))),
+              Text(title,
+                  style: AppTypography.withWeight(
+                      AppTypography.body, FontWeight.w600)),
+              Text(desc,
+                  style: AppTypography.caption2
+                      .copyWith(color: AppColors.secondaryLabel(context))),
             ],
           ),
         ),
@@ -254,23 +308,34 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
 
   Widget _plannerStep() {
     if (_loadingPlanner) {
-      return const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: AppLoadingIndicator()));
+      return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 24),
+          child: Center(child: AppLoadingIndicator()));
     }
     if (!_connected) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Text(
-          _t('ppm.wizard.planner_not_connected', 'Planner ile eşitlemek için Microsoft hesabınızı bağlayın.'),
-          style: AppTypography.footnote.copyWith(color: AppColors.tertiaryLabel(context)),
+          _t('ppm.wizard.planner_not_connected',
+              'Planner ile eşitlemek için Microsoft hesabınızı bağlayın.'),
+          style: AppTypography.footnote
+              .copyWith(color: AppColors.tertiaryLabel(context)),
         ),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _radioRow('off', _t('ppm.wizard.planner_off', 'Planner senkronu yok'), true),
-        _radioRow('create', _t('ppm.wizard.planner_create', 'Yeni Planner planı oluştur'), true),
-        _radioRow('existing', _t('ppm.wizard.planner_existing', 'Mevcut planı bağla'), _plans.isNotEmpty),
+        _radioRow(
+            'off', _t('ppm.wizard.planner_off', 'Planner senkronu yok'), true),
+        _radioRow(
+            'create',
+            _t('ppm.wizard.planner_create', 'Yeni Planner planı oluştur'),
+            true),
+        _radioRow(
+            'existing',
+            _t('ppm.wizard.planner_existing', 'Mevcut planı bağla'),
+            _plans.isNotEmpty),
         if (_plannerMode == 'existing')
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -278,23 +343,29 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
               initialValue: _selectedPlanId,
               isExpanded: true,
               decoration: InputDecoration(
-                isDense: true, border: const OutlineInputBorder(),
+                isDense: true,
+                border: const OutlineInputBorder(),
                 labelText: _t('ppm.planner.pick_plan', 'Planner planı'),
               ),
               items: [
                 for (final p in _plans)
-                  DropdownMenuItem(value: p.id, child: Text(p.title, overflow: TextOverflow.ellipsis)),
+                  DropdownMenuItem(
+                      value: p.id,
+                      child: Text(p.title, overflow: TextOverflow.ellipsis)),
               ],
               onChanged: (v) => setState(() => _selectedPlanId = v),
             ),
           ),
         if (_plansProblem != null)
-          MsProblemView(problem: _plansProblem!, onRetry: _goPlanner, compact: true)
+          MsProblemView(
+              problem: _plansProblem!, onRetry: _goPlanner, compact: true)
         else if (_plans.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(_t('ppm.wizard.planner_no_existing', 'Mevcut plan bulunamadı.'),
-                style: AppTypography.caption1.copyWith(color: AppColors.tertiaryLabel(context))),
+            child: Text(
+                _t('ppm.wizard.planner_no_existing', 'Mevcut plan bulunamadı.'),
+                style: AppTypography.caption1
+                    .copyWith(color: AppColors.tertiaryLabel(context))),
           ),
       ],
     );
@@ -308,10 +379,18 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(children: [
           Icon(sel ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-              size: 20, color: enabled ? (sel ? AppColors.primary : AppColors.secondaryLabel(context)) : AppColors.tertiaryLabel(context)),
+              size: 20,
+              color: enabled
+                  ? (sel
+                      ? AppColors.primary
+                      : AppColors.secondaryLabel(context))
+                  : AppColors.tertiaryLabel(context)),
           const SizedBox(width: 10),
-          Expanded(child: Text(label,
-              style: AppTypography.body.copyWith(color: enabled ? null : AppColors.tertiaryLabel(context)))),
+          Expanded(
+              child: Text(label,
+                  style: AppTypography.body.copyWith(
+                      color:
+                          enabled ? null : AppColors.tertiaryLabel(context)))),
         ]),
       ),
     );
@@ -339,9 +418,14 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
             FilledButton.icon(
               onPressed: (_busy || !_canCreate) ? null : _create,
               icon: _busy
-                  ? const SizedBox(height: AppSpacing.md, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      height: AppSpacing.md,
+                      width: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.check, size: 18),
-              label: Text(_busy ? _t('ppm.wizard.creating', 'Oluşturuluyor…') : _t('ppm.wizard.create', 'Projeyi oluştur')),
+              label: Text(_busy
+                  ? _t('ppm.wizard.creating', 'Oluşturuluyor…')
+                  : _t('ppm.wizard.create', 'Projeyi oluştur')),
             ),
         ],
       ),

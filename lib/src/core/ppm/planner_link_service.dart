@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../errors/access_errors.dart';
 import '../integration/graph_problem.dart';
 import '../integration/microsoft_integration_service.dart';
 import '../utils/logger.dart';
@@ -49,8 +50,18 @@ class PlannerSyncResult {
   /// that holds `Tasks.ReadWrite` — nothing was synchronised (not a success).
   final bool noEligibleConnection;
 
+  /// Planner changes NOT applied because the caller lacks the PPM right on
+  /// that work item (`connections[].forbidden`, user mode of the next
+  /// ppm-planner-sync deploy). Not an error: the rest was synchronised.
+  final int forbidden;
+
+  /// The whole call was refused (403 `ERR_FORBIDDEN` / `42501`).
+  final bool denied;
+
   const PlannerSyncResult(this.pushed, this.pulled, this.errors,
-      {this.noEligibleConnection = false});
+      {this.noEligibleConnection = false,
+      this.forbidden = 0,
+      this.denied = false});
 }
 
 /// Outcome of listing the user's Planner plans: the [plans], or the classified
@@ -72,12 +83,15 @@ class PlannerLinkService {
   final SupabaseClient _supabase;
   final MicrosoftIntegrationService _ms;
 
-  PlannerLinkService({required SupabaseClient supabase, required MicrosoftIntegrationService ms})
+  PlannerLinkService(
+      {required SupabaseClient supabase,
+      required MicrosoftIntegrationService ms})
       : _supabase = supabase,
         _ms = ms;
 
   /// The classic Planner web deep-link for a plan (opens the board in the browser).
-  String plannerUrl(String planId) => 'https://planner.cloud.microsoft/webui/plan/$planId/view/board';
+  String plannerUrl(String planId) =>
+      'https://planner.cloud.microsoft/webui/plan/$planId/view/board';
 
   /// The caller's connected Microsoft account (or null). Used to gate the panel.
   Future<IntegrationConnection?> getConnection() => _ms.getConnected();
@@ -89,7 +103,8 @@ class PlannerLinkService {
   static final RegExp planIdPattern = RegExp(r'^[A-Za-z0-9_-]{8,64}$');
 
   /// Is [id] a Planner plan id the server will accept?
-  static bool isValidPlanId(String? id) => id != null && planIdPattern.hasMatch(id);
+  static bool isValidPlanId(String? id) =>
+      id != null && planIdPattern.hasMatch(id);
 
   /// List the Planner plans the connected user can see (member of). A failed
   /// read is reported as [PlannerPlansResult.problem], not as "no plans".
@@ -97,7 +112,8 @@ class PlannerLinkService {
     final res = await _ms.graphCall('GET', '/me/planner/plans');
     if (!res.ok) {
       return PlannerPlansResult(const <PlannerPlan>[],
-          problem: res.problem ?? const GraphProblem(kind: GraphProblemKind.failed));
+          problem:
+              res.problem ?? const GraphProblem(kind: GraphProblemKind.failed));
     }
     final value = (res.data is Map ? res.data['value'] : null);
     if (value is! List) return const PlannerPlansResult(<PlannerPlan>[]);
@@ -105,7 +121,8 @@ class PlannerLinkService {
         .whereType<Map>()
         // Only ids the link table accepts (defensive: Graph ids always match).
         .where((p) => isValidPlanId(p['id'] as String?))
-        .map((p) => PlannerPlan(id: p['id'] as String, title: (p['title'] ?? '') as String))
+        .map((p) => PlannerPlan(
+            id: p['id'] as String, title: (p['title'] ?? '') as String))
         .toList());
   }
 
@@ -115,19 +132,28 @@ class PlannerLinkService {
   Future<PlannerPlan?> createPlan(String title) async {
     final roster = await _ms.graphCall('POST', '/planner/rosters',
         body: {'@odata.type': '#microsoft.graph.plannerRoster'}, beta: true);
-    final rosterId = (roster.ok && roster.data is Map) ? roster.data['id'] as String? : null;
+    final rosterId =
+        (roster.ok && roster.data is Map) ? roster.data['id'] as String? : null;
     if (rosterId == null) {
-      Logger.error('[planner] createPlan roster failed', roster.problem ?? roster.data);
+      Logger.error(
+          '[planner] createPlan roster failed', roster.problem ?? roster.data);
       return null;
     }
     final plan = await _ms.graphCall('POST', '/planner/plans',
-        body: {'container': {'containerId': rosterId, 'type': 'roster'}, 'title': title}, beta: true);
-    final planId = (plan.ok && plan.data is Map) ? plan.data['id'] as String? : null;
+        body: {
+          'container': {'containerId': rosterId, 'type': 'roster'},
+          'title': title
+        },
+        beta: true);
+    final planId =
+        (plan.ok && plan.data is Map) ? plan.data['id'] as String? : null;
     if (planId == null || !isValidPlanId(planId)) {
-      Logger.error('[planner] createPlan plan failed', plan.problem ?? plan.data);
+      Logger.error(
+          '[planner] createPlan plan failed', plan.problem ?? plan.data);
       return null;
     }
-    return PlannerPlan(id: planId, title: (plan.data['title'] ?? title) as String);
+    return PlannerPlan(
+        id: planId, title: (plan.data['title'] ?? title) as String);
   }
 
   /// The active Planner link for a project, or null.
@@ -135,7 +161,8 @@ class PlannerLinkService {
     try {
       final row = await _supabase
           .from('planner_plan_links')
-          .select('id,project_entity_id,plan_id,plan_title,bucket_by,connection_id,active')
+          .select(
+              'id,project_entity_id,plan_id,plan_title,bucket_by,connection_id,active')
           .eq('project_entity_id', projectEntityId)
           .eq('active', true)
           .maybeSingle();
@@ -172,7 +199,8 @@ class PlannerLinkService {
             'active': true,
             if (uid != null) 'created_by': uid,
           })
-          .select('id,project_entity_id,plan_id,plan_title,bucket_by,connection_id,active')
+          .select(
+              'id,project_entity_id,plan_id,plan_title,bucket_by,connection_id,active')
           .single();
       return PlannerLink.fromMap(Map<String, dynamic>.from(row as Map));
     } catch (e) {
@@ -184,7 +212,9 @@ class PlannerLinkService {
   /// Deactivate a project's Planner link (soft-remove; keeps sync history).
   Future<bool> unlink(String linkId) async {
     try {
-      await _supabase.from('planner_plan_links').update(<String, dynamic>{'active': false}).eq('id', linkId);
+      await _supabase
+          .from('planner_plan_links')
+          .update(<String, dynamic>{'active': false}).eq('id', linkId);
       return true;
     } catch (e) {
       Logger.error('[planner] unlink failed', e);
@@ -211,22 +241,28 @@ class PlannerLinkService {
   /// Trigger a "sync now" for the caller's connection (ppm-planner-sync user mode).
   Future<PlannerSyncResult?> syncNow() async {
     try {
-      final res = await _supabase.functions.invoke('ppm-planner-sync', body: const <String, dynamic>{});
+      final res = await _supabase.functions
+          .invoke('ppm-planner-sync', body: const <String, dynamic>{});
       final body = res.data;
       if (body is! Map) return null;
       final conns = (body['connections'] as List?) ?? const [];
-      int pushed = 0, pulled = 0, errors = 0;
+      int pushed = 0, pulled = 0, errors = 0, forbidden = 0;
       for (final c in conns.whereType<Map>()) {
         pushed += (c['pushed'] as num?)?.toInt() ?? 0;
         pulled += (c['pulled'] as num?)?.toInt() ?? 0;
         errors += (c['errors'] as num?)?.toInt() ?? 0;
+        forbidden += (c['forbidden'] as num?)?.toInt() ?? 0;
       }
       // User mode answers 200 with `connections: []` + a `note` when the caller
       // has no connected account holding Tasks.ReadWrite — nothing was synced.
       return PlannerSyncResult(pushed, pulled, errors,
-          noEligibleConnection: conns.isEmpty && body['note'] != null);
+          noEligibleConnection: conns.isEmpty && body['note'] != null,
+          forbidden: forbidden);
     } catch (e) {
       Logger.error('[planner] syncNow failed', e);
+      if (AccessErrors.isDenied(e)) {
+        return const PlannerSyncResult(0, 0, 0, denied: true);
+      }
       return null;
     }
   }

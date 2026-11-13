@@ -1216,6 +1216,7 @@ class AppLocalizations {
     'settings.notifications.category.reports_documents.title': 'Raporlar ve belgeler',
     'settings.notifications.category.announcements.title': 'Duyurular',
     'settings.notifications.category.general.title': 'Diğer bildirimler',
+    'ppm.planner.toast_sync_forbidden': 'Senkronize edildi; {{count}} değişiklik yetkiniz olmadığı için uygulanmadı',
   };
 
   // ============================================
@@ -2410,6 +2411,7 @@ class AppLocalizations {
     'settings.notifications.category.reports_documents.title': 'Reports and documents',
     'settings.notifications.category.announcements.title': 'Announcements',
     'settings.notifications.category.general.title': 'Other notifications',
+    'ppm.planner.toast_sync_forbidden': 'Synchronised; {{count}} changes were not applied because you lack the permission',
   };
 
   // ============================================
@@ -3607,5 +3609,6 @@ class AppLocalizations {
     'settings.notifications.category.reports_documents.title': 'Berichte und Dokumente',
     'settings.notifications.category.announcements.title': 'Ankündigungen',
     'settings.notifications.category.general.title': 'Sonstige Benachrichtigungen',
+    'ppm.planner.toast_sync_forbidden': 'Synchronisiert; {{count}} Änderungen wurden mangels Berechtigung nicht übernommen',
   };
 }
