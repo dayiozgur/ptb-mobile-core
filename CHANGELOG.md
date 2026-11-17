@@ -16,6 +16,22 @@ released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
 ### Security
+- **Publishable Supabase key only (2026-11-18).** The legacy `anon` JWT key
+  was disabled on the project on 2026-11-17; every build that ships it gets
+  401. Apps now carry the publishable key (`sb_publishable_…`) in the bundled
+  `.env` (variable name `SUPABASE_ANON_KEY` kept). New public API
+  `classifySupabaseClientKey` / `ensureUsableSupabaseClientKey`
+  (`UnusableSupabaseKeyException`): `setupServiceLocator` refuses a legacy JWT,
+  a secret key (`sb_secret_…`) or an empty key before any network call, and
+  `scripts/check-env-key.sh` (run by `build-testflight.sh` and
+  `build-release-android.sh`) refuses to build with anything but a
+  publishable key. `supabase_flutter >= 2.18.3` is required in every app:
+  from that version Edge Function calls send the key only as `apikey`, never
+  as `Authorization: Bearer` (pinned by a wire-format test against the real
+  client). `ErrorReportingService` no longer calls `log-client-error` without
+  a user session (the function needs one; the call could only be refused) —
+  the capped buffer is kept and sent after sign-in. `.env.example` for every
+  app; owner checklist `docs/RELEASE-PUBLISHABLE-KEY.md`.
 - **Second factor for administrators, as on the web (2026-11-14).** `MfaGate`
   reads `fn_my_mfa_requirement()` (new `AuthService.getMyMfaRequirement`,
   `MfaRequirement`) instead of only the tenant's `mfa_policy`: platform
