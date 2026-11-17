@@ -213,7 +213,7 @@ mkdir -p assets/icons
 ```env
 # Supabase
 SUPABASE_URL=https://xxxxx.supabase.co
-SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_ANON_KEY=sb_publishable_your-project-key   # publishable key only (legacy anon JWT disabled)
 
 # API
 API_BASE_URL=https://api.example.com

@@ -9,7 +9,7 @@ kapısı, push ve markalama çekirdekten gelir. PEM'e özgü ekranlar
 
 ## Yapılandırma (kullanıcı sağlar, gitignore'da)
 
-- `.env` — `SUPABASE_URL`, `SUPABASE_ANON_KEY`, isteğe bağlı `API_BASE_URL`,
+- `.env` — `SUPABASE_URL`, `SUPABASE_ANON_KEY` (yayımlanabilir anahtar `sb_publishable_…`), isteğe bağlı `API_BASE_URL`,
   `APP_NAME`, `DEBUG_MODE`.
 - `android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist` — push
   (Firebase) yapılandırması.

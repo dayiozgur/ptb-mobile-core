@@ -237,6 +237,7 @@ export 'src/core/entity/entity_status_labels.dart';
 export 'src/core/entity/status_transition_rules.dart';
 export 'src/core/entity/status_transition_roles.dart';
 export 'src/core/config/app_version_gate.dart';
+export 'src/core/config/supabase_client_key.dart';
 
 // Core - Dynamic Form Engine (low-code builder data layer)
 export 'src/core/form/models/form_field.dart';

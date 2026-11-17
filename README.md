@@ -146,7 +146,7 @@ void main() async {
   // Core servislerini başlat
   await CoreInitializer.initialize(
     supabaseUrl: 'YOUR_SUPABASE_URL',
-    supabaseAnonKey: 'YOUR_SUPABASE_ANON_KEY',
+    supabaseAnonKey: 'sb_publishable_...', // publishable key (legacy anon JWT disabled)
   );
   
   runApp(MyApp());

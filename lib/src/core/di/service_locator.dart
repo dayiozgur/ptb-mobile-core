@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/supabase_client_key.dart';
 
 import '../activity/activity_service.dart';
 import '../api/api_client.dart';
@@ -126,10 +127,16 @@ Future<void> setupServiceLocator({
   // Supabase — oturum (access+refresh JWT) ve PKCE verifier güvenli depoda
   // (iOS Keychain / Android Keystore); varsayılan düz-metin SharedPreferences
   // deposu KULLANILMAZ. Eski düz-metin oturum ilk açılışta göç edilir.
+  //
+  // Anahtar = yayımlanabilir anahtar (`sb_publishable_…`). Legacy anon JWT
+  // 2026-11-17'de projede kapatıldı (her istek 401); gizli anahtar pakete
+  // asla girmez → ikisi de burada, ağa çıkmadan, açık mesajla reddedilir.
+  ensureUsableSupabaseClientKey(supabaseAnonKey);
   await Supabase.initialize(
     url: supabaseUrl,
-    // anonKey parametresi kullanımdan kalktı; aynı değer publishableKey ile
-    // geçilir (legacy anon JWT de kabul edilir — supabase_flutter 2.18).
+    // `supabaseAnonKey` adı geriye uyum için kaldı; değer yayımlanabilir
+    // anahtardır. supabase_flutter >= 2.18.3 bu anahtarı EF çağrılarında
+    // `Authorization: Bearer` olarak göndermez, yalnız `apikey` olarak.
     publishableKey: supabaseAnonKey,
     authOptions: FlutterAuthClientOptions(
       authFlowType: AuthFlowType.pkce,

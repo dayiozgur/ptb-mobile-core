@@ -50,5 +50,6 @@ app.*.map.json
 # Kullanıcı-sağlanan sırlar / platform yapılandırması (ASLA commit edilmez)
 .env
 .env.*
+!.env.example
 google-services.json
 GoogleService-Info.plist

@@ -16,7 +16,8 @@ dependencies:
     path: ../
 
   # Supabase (PEM özel ekranları RPC/tabloları doğrudan okur)
-  supabase_flutter: ^2.5.6
+  # >= 2.18.3: Edge Function calls never send the publishable key as Bearer.
+  supabase_flutter: ^2.18.3
 
   # State Management
   flutter_riverpod: ^2.5.1

@@ -33,7 +33,8 @@ dependencies:
   # Image Picker
   image_picker: ^1.0.7
 
-  supabase_flutter: any
+  # >= 2.18.3: Edge Function calls never send the publishable key as Bearer.
+  supabase_flutter: ^2.18.3
   fl_chart: any
 dev_dependencies:
   flutter_test:

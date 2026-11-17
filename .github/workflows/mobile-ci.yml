@@ -29,7 +29,7 @@ jobs:
           for app in example_pms example_phr example_crm example_ppm example_fixflow example_pem; do
             cat > "$app/.env" <<'ENV'
           SUPABASE_URL=https://placeholder.supabase.co
-          SUPABASE_ANON_KEY=placeholder-anon-key
+          SUPABASE_ANON_KEY=sb_publishable_ci_placeholder
           API_BASE_URL=https://placeholder.example.com
           APP_NAME=CI
           DEBUG_MODE=false
@@ -90,7 +90,7 @@ jobs:
           cd example_phr
           cat > .env <<'ENV'
           SUPABASE_URL=https://placeholder.supabase.co
-          SUPABASE_ANON_KEY=placeholder-anon-key
+          SUPABASE_ANON_KEY=sb_publishable_ci_placeholder
           API_BASE_URL=https://placeholder.example.com
           APP_NAME=PHR CI
           DEBUG_MODE=false
@@ -115,7 +115,7 @@ jobs:
           cd example_phr
           cat > .env <<'ENV'
           SUPABASE_URL=https://placeholder.supabase.co
-          SUPABASE_ANON_KEY=placeholder-anon-key
+          SUPABASE_ANON_KEY=sb_publishable_ci_placeholder
           API_BASE_URL=https://placeholder.example.com
           APP_NAME=PHR CI
           DEBUG_MODE=false

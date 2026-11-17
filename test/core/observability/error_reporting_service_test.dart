@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
 import '../../helpers/supabase_fakes.dart';
@@ -55,6 +56,9 @@ void main() {
   });
 
   group('flush', () {
+    // log-client-error is verify_jwt = true: flush only with a user session.
+    setUp(() => h.stubCurrentUser(id: 'u-1'));
+
     test('enabled + dolu tampon → log-client-error EF çağrılır, doğru gövde', () async {
       h.stubFunction('log-client-error', data: {'ok': true, 'inserted': 1});
       final s = make(release: '1.3.0');
@@ -97,6 +101,37 @@ void main() {
       s.capture(Exception('boom'), contextRef: '/x');
       await s.flush(); // fırlatmamalı
       expect(s.bufferLength, 0); // batch tampondan alındı
+    });
+  });
+
+  group('flush without a session (publishable key, no anon JWT)', () {
+    test('no session → EF is NOT called and the buffer is kept', () async {
+      h.stubCurrentUser(id: null);
+      final s = make();
+      s.capture(Exception('boom'), contextRef: '/login');
+
+      await s.flush();
+
+      // invoke was never stubbed → a call would throw inside mocktail and the
+      // batch would have left the buffer; both prove no request was made.
+      verifyNever(() => h.functions.invoke(any(), body: any(named: 'body')));
+      expect(s.bufferLength, 1);
+    });
+
+    test('after sign-in the kept buffer is sent', () async {
+      h.stubCurrentUser(id: null);
+      final s = make();
+      s.capture(Exception('boom'), contextRef: '/login');
+      await s.flush();
+      expect(s.bufferLength, 1);
+
+      h.stubCurrentUser(id: 'u-1');
+      h.stubFunction('log-client-error', data: {'ok': true, 'inserted': 1});
+      await s.flush();
+
+      final body = h.capturedFunctionBody('log-client-error')!;
+      expect(body['events'] as List, hasLength(1));
+      expect(s.bufferLength, 0);
     });
   });
 }

@@ -30,6 +30,8 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_DIR="$REPO_ROOT/example_$APP"
 [ -d "$APP_DIR" ] || { echo "error: $APP_DIR not found" >&2; exit 1; }
 [ -f "$APP_DIR/.env" ] || { echo "error: $APP_DIR/.env missing (bundled asset; see .env.example)" >&2; exit 1; }
+# Publishable key only — a legacy JWT build gets 401 on every call (disabled 2026-11-17).
+"$REPO_ROOT/scripts/check-env-key.sh" "$APP_DIR"
 
 cd "$APP_DIR"
 flutter pub get

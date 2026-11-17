@@ -29,14 +29,14 @@ class CoreInitializer {
 
 **Parameters:**
 - `supabaseUrl`: Supabase project URL
-- `supabaseAnonKey`: Supabase anonymous key
+- `supabaseAnonKey`: Supabase **publishable** key (`sb_publishable_…`). The legacy anon JWT is disabled on the project (2026-11-17) and a secret key must never ship; both are refused at start-up (`ensureUsableSupabaseClientKey`).
 - `environment`: Environment name (dev/staging/prod)
 
 **Example:**
 ```dart
 await CoreInitializer.initialize(
   supabaseUrl: 'https://xxx.supabase.co',
-  supabaseAnonKey: 'eyJxxx...',
+  supabaseAnonKey: 'sb_publishable_...',
   environment: 'production',
 );
 ```

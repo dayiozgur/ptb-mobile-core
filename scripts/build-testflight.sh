@@ -42,6 +42,8 @@ API_KEY_FILE="$REPO_ROOT/.secrets/AuthKey_${API_KEY_ID}.p8"
 
 [ -d "$APP_DIR" ] || { echo "error: $APP_DIR not found" >&2; exit 1; }
 [ -f "$API_KEY_FILE" ] || { echo "error: API key missing at $API_KEY_FILE" >&2; exit 1; }
+# Publishable key only — a legacy JWT build gets 401 on every call (disabled 2026-11-17).
+"$REPO_ROOT/scripts/check-env-key.sh" "$APP_DIR"
 
 # altool looks up the key by id under these dirs; stage it so we don't depend on ~/.appstoreconnect.
 export API_PRIVATE_KEYS_DIR="$REPO_ROOT/.secrets"

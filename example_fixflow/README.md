@@ -36,7 +36,7 @@ Bu dosyalar repoya **girmez** (kök `.gitignore`: `.env`, `.env.local`,
 
    ```dotenv
    SUPABASE_URL=            # zorunlu — Supabase proje URL'i
-   SUPABASE_ANON_KEY=       # zorunlu — publishable/anon key
+   SUPABASE_ANON_KEY=       # zorunlu — yayımlanabilir anahtar (sb_publishable_…); legacy anon JWT kapalı
    API_BASE_URL=            # opsiyonel
    APP_NAME=Protoolbag FixFlow   # opsiyonel (varsayılan budur)
    DEBUG_MODE=false         # opsiyonel

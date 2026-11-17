@@ -136,6 +136,11 @@ class ErrorReportingService {
       _buffer.clear(); // debug: asla gönderme
       return;
     }
+    // `log-client-error` is `verify_jwt = true` and attributes events to the
+    // caller's JWT. With the publishable key there is no anon JWT any more, so
+    // a call without a user session can only be refused (401). Keep the
+    // buffer (it is capped) and send it once someone signs in.
+    if (!_hasSession()) return;
     _flushing = true;
     final batch = _buffer.take(_batch).toList();
     _buffer.removeRange(0, batch.length);
@@ -149,6 +154,14 @@ class ErrorReportingService {
       /* ağ hatasında düş — loglama uygulamayı kırmaz */
     } finally {
       _flushing = false;
+    }
+  }
+
+  bool _hasSession() {
+    try {
+      return _supabase.auth.currentUser != null;
+    } catch (_) {
+      return false;
     }
   }
 
