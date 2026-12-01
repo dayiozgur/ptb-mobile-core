@@ -1,0 +1,8 @@
+# Dependency licence allowlist for tool/ci/licenses.dart
+#
+# One pub package NAME per line (no version). A package listed here may carry a GPL / AGPL /
+# SSPL licence without failing the "licenses" job. Every entry needs a dated reason comment
+# and an owner decision; the default is an EMPTY list (nothing allowed).
+#
+# Example (do not uncomment without a decision):
+#   some_package   # 2026-12-02 - reason, approved by <owner>

@@ -7,7 +7,8 @@
 .dart_tool/
 .packages
 build/
-pubspec.lock
+# pubspec.lock is TRACKED (CI reproducibility + osv-scanner/licence/SBOM input);
+# package consumers of protoolbag_core ignore the root lock. See docs/security/MOBILE-SECURITY-CI.md
 
 # IDE
 .idea/
@@ -44,3 +45,4 @@ logs/security/
 # APNs push keys — ASLA commit edilmez
 .secrets/
 *.p8
+coverage/

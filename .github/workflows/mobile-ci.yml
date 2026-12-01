@@ -14,6 +14,7 @@ on:
     branches: [main, 'lane/**', 'release/**', 'feat/**', 'cloud/**']
   pull_request:
     branches: [main]
+  workflow_dispatch: # manual run, also the only way to run the iOS build-check without PTB_MAC_RUNNER
 
 # Aynı dalda üst üste itmelerde eskisini iptal et (CI ucuz kalsın).
 concurrency:
@@ -23,10 +24,10 @@ concurrency:
 jobs:
   analyze-test:
     name: Analyze + Test (core + apps)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.PTB_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: '3.47.5' # yalnız kararlı; yerel sürümle aynı sabit
@@ -81,17 +82,17 @@ jobs:
 
   build-android:
     name: Build check (Android, imzasız)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.PTB_RUNNER || '"ubuntu-latest"') }}
     needs: analyze-test
     # Pahalı derleme-doğrulaması yalnız main ve release/** üzerinde
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: '3.47.5' # yalnız kararlı; yerel sürümle aynı sabit
@@ -114,13 +115,20 @@ jobs:
 
   build-ios:
     name: Build check (iOS, imzasız)
-    runs-on: macos-latest
+    # Self-hosted macOS runner label comes from the repo variable PTB_MAC_RUNNER (owner sets it,
+    # see docs/security/MOBILE-SECURITY-CI.md). Without it the job is skipped (it used to sit
+    # queued/cancelled forever on a hosted macOS runner); a manual dispatch still runs it on
+    # GitHub-hosted macos-latest.
+    runs-on: ${{ vars.PTB_MAC_RUNNER || 'macos-latest' }}
     needs: analyze-test
     # Pahalı derleme-doğrulaması yalnız main ve release/** üzerinde
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.PTB_MAC_RUNNER != '' &&
+       (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')))
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: '3.47.5' # yalnız kararlı; yerel sürümle aynı sabit

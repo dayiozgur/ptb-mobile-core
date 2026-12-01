@@ -1,0 +1,19 @@
+# Gitleaks config for the mobile repo (used by .github/workflows/mobile-security.yml).
+# Extends the default ruleset; only STRUCTURAL false positives are allowlisted here.
+# Individual reviewed findings go to .gitleaksignore (fingerprint per line + dated reason).
+title = "ptb-mobile-core gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Structural false positives (reviewed 2026-12-02)"
+paths = [
+  # i18n keyword seed SQL: dotted translation keys look like generic API keys.
+  '''docs/proposed-sql/.*\.sql''',
+  # CocoaPods lock files: pod SPEC CHECKSUMS (sha1 hex) match generic-api-key.
+  '''(^|/)Podfile\.lock$''',
+  # Build output (never tracked; present in local working copies).
+  '''(^|/)build/''',
+  '''(^|/)\.dart_tool/''',
+]

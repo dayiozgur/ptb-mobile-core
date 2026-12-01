@@ -1,0 +1,361 @@
+name: Mobile Security
+
+# Security pipeline of the Flutter repo, mirroring the platform's security-*.yml / sbom.yml:
+#   secrets   gitleaks (diff on push/PR, FULL history on schedule/dispatch)      BLOCKING
+#   deps      osv-scanner over every pubspec.lock                                 BLOCKING on CRITICAL/HIGH
+#   sast      semgrep p/secrets + .semgrep/mobile-rules.yml                       BLOCKING on ERROR
+#   sbom      CycloneDX SBOM per app (syft)                                       artifacts only
+#   licenses  dart script tool/ci/licenses.dart over the pub cache                BLOCKING on GPL/AGPL/SSPL
+#   mobsf     MobSF static scan of the example_phr debug APK (main/release/schedule)  NON-BLOCKING (baseline)
+#
+# No GitHub Advanced Security here: SARIF is NEVER uploaded to code scanning - it goes to
+# artifacts (90 days) and the job summary. Overview: docs/security/MOBILE-SECURITY-CI.md
+#
+# Runner switch (same as the platform): repository variable PTB_RUNNER holds a JSON value,
+# e.g. '"app-core"' or '["self-hosted","linux"]'; unset -> ubuntu-latest.
+
+on:
+  push:
+    branches: [main, 'lane/**', 'release/**', 'feat/**', 'cloud/**']
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly full-history scan, Monday 03:41 UTC (off the :00 rush)
+    - cron: '41 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: 8.24.3
+  # sha256 of gitleaks_8.24.3_linux_x64.tar.gz (from the release's checksums.txt; same as the platform)
+  GITLEAKS_SHA256: 9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c
+  OSV_IMAGE: ghcr.io/google/osv-scanner:v2.7.1
+  SEMGREP_IMAGE: semgrep/semgrep:1.179.0
+  MOBSF_IMAGE: opensecurity/mobile-security-framework-mobsf:v4.6.9
+  FLUTTER_VERSION: '3.47.5'
+
+jobs:
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ${{ fromJSON(vars.PTB_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for the scheduled scan + both PR endpoints
+          persist-credentials: false
+
+      - name: Install gitleaks (pinned + checksum-verified, no sudo)
+        run: |
+          BIN="${RUNNER_TEMP}/bin"
+          mkdir -p "$BIN"
+          curl -sSfL --retry 6 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$BIN" gitleaks
+          echo "$BIN" >> "$GITHUB_PATH"
+          "$BIN/gitleaks" version
+
+      - name: Run gitleaks
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE_SHA: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event_name == 'push' && github.sha || github.event.pull_request.head.sha }}
+        run: |
+          # --redact keeps secret values out of logs and reports. The gate is applied below so
+          # the SARIF is always written first.
+          ARGS=(detect --source . --report-format sarif --report-path gitleaks.sarif --redact --exit-code 0)
+          if [ -f .gitleaks.toml ]; then ARGS+=(--config .gitleaks.toml); fi
+          ZERO=0000000000000000000000000000000000000000
+          SCOPE="full"
+          if [ "$EVENT" = "push" ] && [ "$REF" != "refs/heads/main" ] \
+             && git rev-parse --verify --quiet origin/main >/dev/null; then
+            # Feature/lane branch: everything that is not on main yet.
+            ARGS+=(--log-opts="--no-merges origin/main..${HEAD_SHA}")
+            SCOPE="diff"
+          elif { [ "$EVENT" = "pull_request" ] || [ "$EVENT" = "push" ]; } \
+             && [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "$ZERO" ] \
+             && git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            ARGS+=(--log-opts="--no-merges --first-parent ${BASE_SHA}..${HEAD_SHA}")
+            SCOPE="diff"
+          fi
+          echo "SCAN_SCOPE=$SCOPE" >> "$GITHUB_ENV"
+          gitleaks "${ARGS[@]}"
+
+      - name: Report + gate
+        if: ${{ always() }}
+        run: |
+          if [ ! -s gitleaks.sarif ]; then
+            echo "::error::gitleaks produced no report"; exit 1
+          fi
+          n="$(jq '[.runs[].results[]?] | length' gitleaks.sarif)"
+          {
+            echo "### Gitleaks (secrets) - scope: ${SCAN_SCOPE:-unknown}"
+            echo
+            echo "Findings: **${n}** (every finding counts as CRITICAL; values are redacted)."
+            if [ "$n" -gt 0 ]; then
+              echo
+              echo "| Rule | File | Line |"
+              echo "|---|---|---|"
+              jq -r '.runs[].results[]? | "| \(.ruleId) | \(.locations[0].physicalLocation.artifactLocation.uri) | \(.locations[0].physicalLocation.region.startLine) |"' gitleaks.sarif
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$n" -gt 0 ]; then
+            echo "::error::gitleaks found ${n} potential secret(s) - rotate them, then add a reviewed fingerprint to .gitleaksignore"
+            exit 1
+          fi
+
+      - name: Upload gitleaks SARIF
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-security-gitleaks
+          path: gitleaks.sarif
+          retention-days: 90
+          if-no-files-found: warn
+
+  deps:
+    name: Dependencies (osv-scanner)
+    runs-on: ${{ fromJSON(vars.PTB_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: osv-scanner (all pubspec.lock files)
+        run: |
+          LOCKS=()
+          while IFS= read -r f; do LOCKS+=(-L "${f#./}"); done < <(find . -name pubspec.lock -not -path '*/.dart_tool/*' -not -path '*/build/*' | sort)
+          if [ "${#LOCKS[@]}" -eq 0 ]; then
+            echo "::error::no pubspec.lock found - the lock files must be tracked"; exit 1
+          fi
+          # osv-scanner exits 1 when it finds vulnerabilities; the gate script decides.
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src" -w /src "$OSV_IMAGE" scan source "${LOCKS[@]}" \
+            --format json --output-file /src/osv.json || echo "osv-scanner exited $? (findings are evaluated by the gate)"
+          test -s osv.json
+
+      - name: Gate (CRITICAL/HIGH fail, rest reported)
+        run: |
+          set +e
+          tool/ci/osv-gate.sh osv.json osv-summary.md
+          rc=$?
+          cat osv-summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: Upload osv report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-security-osv
+          path: |
+            osv.json
+            osv-summary.md
+          retention-days: 90
+          if-no-files-found: warn
+
+  sast:
+    name: SAST (semgrep)
+    runs-on: ${{ fromJSON(vars.PTB_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Semgrep (p/secrets + mobile rules)
+        run: |
+          # Dart has no maintained registry ruleset: .semgrep/mobile-rules.yml carries the
+          # Dart/AndroidManifest/Info.plist rules. Run as the runner user (no root-owned files).
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" semgrep scan \
+            --config p/secrets --config .semgrep/mobile-rules.yml \
+            --metrics off --sarif --output semgrep.sarif \
+            --exclude build --exclude .dart_tool --exclude coverage --exclude pubspec.lock \
+            || echo "semgrep exited $? (findings are evaluated by the gate)"
+          test -s semgrep.sarif
+
+      - name: Gate (ERROR fails, WARNING reported)
+        run: |
+          err="$(jq '[.runs[].results[]? | select(.level=="error")] | length' semgrep.sarif)"
+          warn="$(jq '[.runs[].results[]? | select(.level=="warning")] | length' semgrep.sarif)"
+          note="$(jq '[.runs[].results[]? | select(.level!="error" and .level!="warning")] | length' semgrep.sarif)"
+          {
+            echo "### Semgrep (SAST)"
+            echo
+            echo "| ERROR | WARNING | other |"
+            echo "|---|---|---|"
+            echo "| ${err} | ${warn} | ${note} |"
+            if [ $((err + warn + note)) -gt 0 ]; then
+              echo
+              echo "| Level | Rule | File | Line |"
+              echo "|---|---|---|---|"
+              jq -r '.runs[].results[]? | "| \(.level) | \(.ruleId) | \(.locations[0].physicalLocation.artifactLocation.uri) | \(.locations[0].physicalLocation.region.startLine) |"' semgrep.sarif | head -100
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$err" -gt 0 ]; then
+            echo "::error::semgrep reported ${err} ERROR-severity finding(s)"; exit 1
+          fi
+
+      - name: Upload semgrep SARIF
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-security-semgrep
+          path: semgrep.sarif
+          retention-days: 90
+          if-no-files-found: warn
+
+  sbom:
+    name: SBOM (${{ matrix.name }})
+    runs-on: ${{ fromJSON(vars.PTB_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: core, dir: . }
+          - { name: example_pms, dir: example_pms }
+          - { name: example_phr, dir: example_phr }
+          - { name: example_crm, dir: example_crm }
+          - { name: example_ppm, dir: example_ppm }
+          - { name: example_fixflow, dir: example_fixflow }
+          - { name: example_pem, dir: example_pem }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: CycloneDX SBOM from pubspec.lock
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          file: ${{ matrix.dir }}/pubspec.lock
+          format: cyclonedx-json
+          output-file: sbom-${{ matrix.name }}.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Summary
+        run: |
+          n="$(jq '[.components[]?] | length' sbom-${{ matrix.name }}.cdx.json)"
+          echo "SBOM \`${{ matrix.name }}\`: ${n} components (CycloneDX JSON, artifact mobile-sbom-${{ matrix.name }})." >> "$GITHUB_STEP_SUMMARY"
+          test "$n" -gt 0
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-sbom-${{ matrix.name }}
+          path: sbom-${{ matrix.name }}.cdx.json
+          retention-days: 90
+          if-no-files-found: error
+
+  licenses:
+    name: Licences (GPL/AGPL/SSPL gate)
+    runs-on: ${{ fromJSON(vars.PTB_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Fill the pub cache (flutter pub get, core + apps)
+        run: |
+          flutter pub get
+          for app in example_pms example_phr example_crm example_ppm example_fixflow example_pem; do
+            (cd "$app" && flutter pub get)
+          done
+
+      - name: Licence scan
+        run: |
+          set -o pipefail
+          LOCKS=$(find . -name pubspec.lock -not -path '*/.dart_tool/*' -not -path '*/build/*' | sort)
+          # shellcheck disable=SC2086
+          dart run tool/ci/licenses.dart --allowlist docs/security/license-allowlist.txt \
+            --md licenses.md --csv licenses.csv $LOCKS
+
+      - name: Summary
+        if: ${{ always() }}
+        run: |
+          if [ -f licenses.md ]; then cat licenses.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: mobile-security-licenses
+          path: |
+            licenses.md
+            licenses.csv
+          retention-days: 90
+          if-no-files-found: warn
+
+  mobsf:
+    name: MobSF static scan (example_phr, non-blocking)
+    # Expensive (APK build + MobSF image): main, release/** and the weekly schedule only.
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') || github.event_name == 'schedule'
+    runs-on: ${{ fromJSON(vars.PTB_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 60
+    # TODO(mobile-security): NON-BLOCKING until a baseline of MobSF findings is triaged.
+    # After triage: remove `continue-on-error`, add an allowlist of accepted rule ids and fail on
+    # any new HIGH finding (see docs/security/MOBILE-SECURITY-CI.md, "Making MobSF blocking").
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Placeholder .env (asset bundling - no real secret needed)
+        run: |
+          cd example_phr
+          cat > .env <<'ENV'
+          SUPABASE_URL=https://placeholder.supabase.co
+          SUPABASE_ANON_KEY=sb_publishable_ci_placeholder
+          API_BASE_URL=https://placeholder.example.com
+          APP_NAME=PHR CI
+          DEBUG_MODE=false
+          ENV
+
+      - name: PHR debug APK
+        run: |
+          cd example_phr
+          flutter pub get
+          flutter build apk --debug
+
+      - name: MobSF scan
+        run: tool/ci/mobsf-scan.sh example_phr/build/app/outputs/flutter-apk/app-debug.apk mobsf-out
+
+      - name: Summary
+        if: ${{ always() }}
+        run: |
+          if [ -f mobsf-out/mobsf-summary.md ]; then cat mobsf-out/mobsf-summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: mobile-security-mobsf
+          path: mobsf-out/
+          retention-days: 90
+          if-no-files-found: warn

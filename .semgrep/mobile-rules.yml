@@ -1,0 +1,67 @@
+# Mobile-specific Semgrep rules (Dart has no maintained registry ruleset, so these are
+# language-agnostic regex rules). Run by .github/workflows/mobile-security.yml `sast` job.
+# ERROR findings fail the job; WARNING findings are only reported.
+rules:
+  - id: ptb-mobile-dart-bad-certificate-callback
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      TLS certificate validation is disabled (badCertificateCallback returns true).
+      Never accept every certificate; pin or fix the trust chain instead (MASVS-NETWORK-1).
+    pattern-regex: 'badCertificateCallback\s*=\s*\([^)]*\)\s*(=>\s*true|\{\s*return\s+true)'
+    paths:
+      include: ['*.dart']
+      exclude: ['**/test/**']
+
+  - id: ptb-mobile-android-cleartext-traffic
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      android:usesCleartextTraffic="true" in a main/release manifest allows plain HTTP
+      (MASVS-NETWORK-1). Debug-only overrides belong in src/debug/.
+    pattern-regex: 'usesCleartextTraffic="true"'
+    paths:
+      include: ['**/src/main/AndroidManifest.xml', '**/src/profile/AndroidManifest.xml']
+
+  - id: ptb-mobile-ios-ats-arbitrary-loads
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      NSAllowsArbitraryLoads=true disables App Transport Security for the whole app
+      (MASVS-NETWORK-1).
+    pattern-regex: 'NSAllowsArbitraryLoads</key>\s*<true\s*/>'
+    paths:
+      include: ['**/Info.plist']
+
+  - id: ptb-mobile-dart-sensitive-in-shared-preferences
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      A credential-like value is written to SharedPreferences (plaintext on disk).
+      Use flutter_secure_storage / SecureStorage (MASVS-STORAGE-1).
+    pattern-regex: '(setString|setStringList)\(\s*[''"][^''"]*(token|password|passwd|secret|api_?key|refresh)[^''"]*[''"]'
+    paths:
+      include: ['*.dart']
+      exclude: ['**/test/**']
+
+  - id: ptb-mobile-dart-http-url-literal
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      Plain http:// URL literal. Backends must use HTTPS (MASVS-NETWORK-1); local-dev hosts
+      are excluded.
+    pattern-regex: '[''"]http://(?!localhost|127\.0\.0\.1|10\.0\.2\.2|www\.w3\.org|schemas\.)[A-Za-z0-9]'
+    paths:
+      include: ['*.dart']
+      exclude: ['**/test/**']
+
+  - id: ptb-mobile-dart-print-sensitive
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      print/debugPrint of a credential-like name. Logs are readable on-device and in crash
+      reports (MASVS-STORAGE-2).
+    pattern-regex: '(print|debugPrint)\([^;]*\b(token|password|secret|apiKey|accessToken|refreshToken)\b'
+    paths:
+      include: ['*.dart']
+      exclude: ['**/test/**']
