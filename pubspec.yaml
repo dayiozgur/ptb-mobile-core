@@ -53,7 +53,9 @@ dependencies:
   fl_chart: ^0.69.0
 
   # Map
-  flutter_map: ^8.3.2
+  # flutter_map 8.4.0 added Marker.useDimensionsInMeters, which
+  # flutter_map_marker_cluster 8.2.2 does not implement (compile error) — stay below 8.4.0.
+  flutter_map: '>=8.3.2 <8.4.0'
   latlong2: ^0.9.1
   flutter_map_marker_cluster: ^8.2.2
   geolocator: ^14.0.2
