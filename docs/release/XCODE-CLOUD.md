@@ -40,6 +40,25 @@ Uygulamalar: `example`, `example_pms`, `example_phr`, `example_crm`, `example_pp
 - App Store Connect > Xcode Cloud > Usage'dan kullanımı izle; %80'de dosya filtrelerini sıkılaştır.
 - Betik Flutter SDK'yı her koşuda klonlar (önbellek yok); süre buradan gelir.
 
+## iOS 27 SDK: UIScene zorunlu
+
+Xcode 27 (iOS 27 SDK) ile derlenen UIKit uygulaması sahne yaşam döngüsünü (UIScene)
+benimsemezse AÇILMAZ (ilk TestFlight derlemesi, Xcode 27.2, dokununca çöktü). Yedi uygulamanın
+hepsi artık şunu taşır: `Info.plist` içinde `UIApplicationSceneManifest` + `FlutterSceneDelegate`,
+`AppDelegate` `FlutterImplicitEngineDelegate` uygular; eklenti kaydı ve `ptb/apns` kanalı
+`didInitializeImplicitFlutterEngine` içindedir (`didFinishLaunching` sırasında pencere/motor
+henüz yoktur; `window?.rootViewController` orada KULLANILMAZ). Yeni uygulama eklerken aynı kalıbı
+kopyala; sahne bildirimini silme.
+
+Cihazda doğrulanacaklar (yerelde Xcode 26.6 var, kural yalnız iOS 27 SDK'da uygulanır):
+
+- Uygulama açılıyor mu (Xcode Cloud derlemesi, TestFlight).
+- `ptbpms://oauth-callback` dönüşü (Microsoft bağlama akışı; URL şeması olan her uygulamada):
+  sahne geçişinden sonra UIKit `application:openURL:` çağırmaz, `app_links` 6.4.1'de sahne
+  temsilcisi kodu yoktur. Dönüş gelmezse `app_links` yükseltilir.
+- Push: izin penceresi, `user_devices` satırı (token), ön planda banner, bildirime dokununca
+  yönlendirme.
+
 ## GitHub iOS işi ile birlikte yaşama
 
 `mobile-ci.yml` içindeki `build-ios` işi yalnız elle `workflow_dispatch` ile çalışır (imzasız
