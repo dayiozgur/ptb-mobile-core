@@ -1,6 +1,6 @@
 # Protoolbag HR — store listing draft
 
-App: `example_phr` · draft for the owner, not entered in any console. Rules and limits: [README](README.md).
+App: `example_phr` · draft for the owner, not entered in any console. Rules and limits: [README](../README.md).
 
 ## Türkçe
 
@@ -11,7 +11,9 @@ App: `example_phr` · draft for the owner, not entered in any console. Rules and
 | Short description (Google Play) | İzin, bordro, mesai ve performans — çalışan ve İK için tek uygulama. |
 | Promotional text (App Store) | İzin talebinizi gönderin, bordronuza bakın, iş yerinde giriş-çıkış kaydınızı yapın. |
 | Keywords (App Store) | `ik,insan kaynakları,izin,bordro,mesai,puantaj,performans,çalışan,masraf,onay` |
-| What's new | İlk sürüm. |
+| Category (App Store) | Business (secondary: Productivity) |
+| Category (Google Play) | Business (Uygulama; not a game) |
+| What's new | Protoolbag HR ilk sürümü: kuruluşunuzun çalışma alanı artık telefonunuzda. |
 
 ### Açıklama
 
@@ -59,7 +61,9 @@ Protoolbag, kuruluşunuzun web üzerinde kullandığı çalışma alanının mob
 | Short description (Google Play) | Leave, payslips, attendance and performance — one app for staff and HR. |
 | Promotional text (App Store) | Send your leave request, look at your payslip, clock in and out at your workplace. |
 | Keywords (App Store) | `hr,human resources,leave,payslip,attendance,timesheet,performance,employee,expenses,approval` |
-| What's new | First release. |
+| Category (App Store) | Business (secondary: Productivity) |
+| Category (Google Play) | Business |
+| What's new | First release of Protoolbag HR: your organisation's workspace, now on your phone. |
 
 ### Description
 
@@ -97,3 +101,9 @@ Account and security
 
 Protoolbag is the mobile side of the workspace your organisation uses on the web: the same data, the same permissions. It is offered as a cloud service; a different hosting arrangement is handled per project.
 ```
+
+## Notes
+
+- The AI assistant line stays only if the owner accepts the consent decision in [privacy.md](privacy.md) (third-party language-model providers). If the assistant is switched off for the store build, delete that line in both languages.
+- No prices, hosting-location, supplier or code names are used; "beta" does not appear.
+- Limits checked on 2026-12-02: name <= 30, subtitle <= 30, short description <= 80, keywords <= 100, promotional text <= 170, description <= 4000 (all texts above comply).

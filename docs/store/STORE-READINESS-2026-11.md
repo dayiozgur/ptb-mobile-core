@@ -9,7 +9,7 @@ submission.
 
 Related files
 
-- Listing texts (tr / en): [`listings/`](listings/)
+- Per-app submission packs (listing tr / en, privacy answers, review notes, screenshot plan): [`listings/<app>/`](listings/) — `listing.md`, `privacy.md`, `review-notes.md`, `screenshots.md` (2026-12-02)
 - Deep-link association files (templates with placeholders): [`well-known/`](well-known/)
 - New UI keywords (not applied): [`../proposed-sql/20261113_mobile_store_prep_keywords.sql`](../proposed-sql/20261113_mobile_store_prep_keywords.sql)
 - TestFlight upload procedure (existing): [`../testflight-release.md`](../testflight-release.md)
@@ -543,3 +543,59 @@ Before any of them: B1, B2, B3. A sensible first step that needs none of the thr
 TestFlight build** of FixFlow and CRM (internal testers do not go through App Review) to verify the
 items marked "to verify" on a device, followed by a Play internal-testing track once the upload key
 exists.
+
+---
+
+## 14. Submission pack status (2026-12-02, lane `mobile-store-1202`)
+
+Text side prepared for all six apps in `listings/<app>/`. Nothing was entered in a console, built or
+uploaded. Re-verified in this lane: all six `Info.plist` files carry the four purpose strings
+(camera, photo library, location when in use, Face ID) non-empty, with English in `Info.plist` and
+English + Turkish in `Runner/{en,tr}.lproj/InfoPlist.strings` (4 keys each, none empty) — **no gaps, no
+Info.plist change needed**. No microphone, contacts, Bluetooth, background-location or tracking keys.
+Android manifests declare `INTERNET`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`; the notification
+and biometric plugins merge in `POST_NOTIFICATIONS`, `VIBRATE`, `USE_BIOMETRIC`, `ACCESS_NETWORK_STATE`
+(read the merged manifest of the first AAB to confirm the final list: **to verify**). No `CAMERA`
+permission is needed (system camera intent).
+
+Changes since section 1 was written (from the repository, 2026-12-02)
+- **B2 (signing):** release signing now reads `android/key.properties` and fails clearly when it is
+  missing (commit `844bb88`, `docs/security/RELEASE-SIGNING.md`). Remaining owner step: create the upload
+  keystore and enrol in Play App Signing.
+- **B1 (deletion):** the in-app entry exists; the public page `/legal/account-deletion` on each host
+  must be live (owner check, web side).
+- **Accounts:** apps do not create accounts from scratch (no open sign-up; invitation, then password
+  set in `AcceptInviteScreen`; a request-access form only files a request). Apple 5.1.1(v) is treated
+  as applying because account setup completes in the app; the Settings entry leads to the web request
+  flow, which must be stated in the review notes.
+- **Tracking / ads:** `pubspec.lock` has no ad, analytics, attribution or crash SDK: Apple "Data Used to
+  Track You: none".
+- **Open risk (unchanged):** the AI assistant sends text to third-party model providers with no
+  in-app consent step (Apple 5.1.2(i)): add consent or hide it in store builds.
+- **iPad:** all six declare iPhone + iPad, so 13" iPad screenshots are required unless the device
+  family is reduced to iPhone before first submission.
+- Association templates (`well-known/`): all six hosts have both files with placeholders only
+  (`<PLAY_APP_SIGNING_SHA256_FINGERPRINT>`, `<UPLOAD_KEY_SHA256_FINGERPRINT_OPTIONAL>`, `<APPLE_TEAM_ID>`).
+  Only CRM, FixFlow and PEM declare their domain in the app today; PMS, PHR and PPM files are inert.
+
+### Per-app checklist
+
+Legend: done = prepared in the repository; owner = needs the owner / a console / a device.
+
+| Item | PMS | CRM | PHR | PPM | FixFlow | PEM |
+|---|---|---|---|---|---|---|
+| Listing tr + en (limits checked), category, what's new | done | done | done | done | done | done |
+| App Privacy + Data safety answers (`privacy.md`) | done; owner enters | done; owner enters, Contacts type to verify | done; DPO on financial / health labels | done | done | done |
+| Review notes, export compliance, age rating (`review-notes.md`) | done | done | done | done | done | done |
+| Screenshot plan (`screenshots.md`) | done; owner captures | owner captures | owner captures | owner captures | owner captures | owner captures |
+| Info.plist purpose strings tr + en | done | done | done | done | done | done |
+| Deep-link templates (`well-known/`) | done (inert) | done; owner fills 3 placeholders, host serves | done (inert) | done (inert) | done; same | done; same |
+| Demo tenant + `ROLE_USER` login in the console | owner | owner | owner | owner | owner | owner |
+| Account-deletion page live on `app.<code>.protoolbag.com/legal/account-deletion` | owner (web) | owner (web) | owner (web) | owner (web) | owner (web) | owner (web) |
+| Upload keystore + Play App Signing | owner | owner | owner | owner | owner | owner |
+| Android application id decision (before first upload) | owner | owner | owner (`example_phr` worst) | owner | owner | owner |
+| iPad decision / iPad screenshots | owner | owner | owner | owner | owner | owner |
+| AI assistant consent or hide | owner | owner | owner | owner | owner | owner |
+| Support URL, privacy policy URL (public) | owner | owner | owner | owner | owner | owner |
+| Play 512 px icon + feature graphic | owner (design) | owner | owner | owner | owner (own icon needed, uses CRM's) | owner |
+| iOS build readiness (archive, privacy report, deployment target) | owner (to verify) | owner | owner | owner | owner (no Podfile.lock) | owner (team id, ExportOptions, package resolution: blocker) |

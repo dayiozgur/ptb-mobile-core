@@ -1,6 +1,6 @@
 # Protoolbag CRM — store listing draft
 
-App: `example_crm` · draft for the owner, not entered in any console. Rules and limits: [README](README.md).
+App: `example_crm` · draft for the owner, not entered in any console. Rules and limits: [README](../README.md).
 
 ## Türkçe
 
@@ -11,7 +11,9 @@ App: `example_crm` · draft for the owner, not entered in any console. Rules and
 | Short description (Google Play) | Potansiyeller, Fırsatlar ve Satış Hattı her an yanınızda. |
 | Promotional text (App Store) | Kartviziti tarayın, kişiyi kaydedin, Fırsatı Satış Hattında ilerletin — toplantıdan çıkmadan. |
 | Keywords (App Store) | `crm,satış,potansiyel,fırsat,satış hattı,firma,kişi,kartvizit,teklif,müşteri` |
-| What's new | İlk sürüm. |
+| Category (App Store) | Business (secondary: Productivity) |
+| Category (Google Play) | Business (Uygulama; not a game) |
+| What's new | Protoolbag CRM ilk sürümü: kuruluşunuzun çalışma alanı artık telefonunuzda. |
 
 ### Açıklama
 
@@ -58,7 +60,9 @@ Protoolbag, kuruluşunuzun web üzerinde kullandığı çalışma alanının mob
 | Short description (Google Play) | Leads, opportunities and your pipeline, always with you. |
 | Promotional text (App Store) | Scan the business card, save the contact, move the opportunity along the pipeline — before you leave the meeting. |
 | Keywords (App Store) | `crm,sales,lead,opportunity,pipeline,company,contact,business card,forecast,customer` |
-| What's new | First release. |
+| Category (App Store) | Business (secondary: Productivity) |
+| Category (Google Play) | Business |
+| What's new | First release of Protoolbag CRM: your organisation's workspace, now on your phone. |
 
 ### Description
 
@@ -95,3 +99,9 @@ Account and security
 
 Protoolbag is the mobile side of the workspace your organisation uses on the web: the same data, the same permissions. It is offered as a cloud service; a different hosting arrangement is handled per project.
 ```
+
+## Notes
+
+- The AI assistant line stays only if the owner accepts the consent decision in [privacy.md](privacy.md) (third-party language-model providers). If the assistant is switched off for the store build, delete that line in both languages.
+- No prices, hosting-location, supplier or code names are used; "beta" does not appear.
+- Limits checked on 2026-12-02: name <= 30, subtitle <= 30, short description <= 80, keywords <= 100, promotional text <= 170, description <= 4000 (all texts above comply).
