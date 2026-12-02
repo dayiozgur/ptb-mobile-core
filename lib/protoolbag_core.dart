@@ -426,6 +426,8 @@ export 'src/presentation/fixflow/fixflow_maintenance_list_screen.dart';
 export 'src/presentation/fixflow/fixflow_screens.dart';
 export 'src/core/ai/ai_models.dart';
 export 'src/core/ai/ai_assistant_service.dart';
+export 'src/core/ai/ai_consent_service.dart';
+export 'src/presentation/shell/ai/ai_consent_sheet.dart';
 export 'src/presentation/shell/ai/ai_assistant_screen.dart';
 export 'src/core/admin/admin_user_service.dart';
 export 'src/core/admin/admin_staff_service.dart';

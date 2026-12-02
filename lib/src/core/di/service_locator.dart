@@ -33,6 +33,7 @@ import '../reporting/page_service.dart';
 import '../reporting/report_service.dart';
 import '../search/search_service.dart';
 import '../ai/ai_assistant_service.dart';
+import '../ai/ai_consent_service.dart';
 import '../admin/admin_user_service.dart';
 import '../admin/admin_staff_service.dart';
 import '../admin/admin_rbac_service.dart';
@@ -380,8 +381,18 @@ Future<void> setupServiceLocator({
   );
 
   // AI asistan (web `ai-assistant` EF — provider-agnostik, streaming yok)
+  sl.registerLazySingleton<AiConsentService>(
+    () => AiConsentService(
+      storage: sl<SecureStorage>(),
+      userId: () => sl<AuthService>().currentUser?.id,
+      tenantId: () => sl<TenantService>().currentTenantId,
+    ),
+  );
   sl.registerLazySingleton<AiAssistantService>(
-    () => AiAssistantService(supabase: sl<SupabaseClient>()),
+    () => AiAssistantService(
+      supabase: sl<SupabaseClient>(),
+      consent: sl<AiConsentService>(),
+    ),
   );
 
   // Admin (kullanıcı-yönetimi + personel/org roster)

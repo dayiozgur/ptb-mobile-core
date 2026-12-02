@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../di/service_locator.dart';
 import '../platform/platform_context.dart';
 import '../utils/logger.dart';
+import '../localization/localization_service.dart';
+import 'ai_consent_service.dart';
 import 'ai_models.dart';
 
 /// Web portalındaki AI asistanının mobil istemcisi.
@@ -44,7 +46,13 @@ class AiAssistantService {
   /// Sağlayıcı yapılandırılmadığında EF'in döndürdüğü kod.
   static const String _noLlmKeyCode = 'ERR_NO_LLM_KEY';
 
-  AiAssistantService({required SupabaseClient supabase}) : _supabase = supabase;
+  /// When set, [send] refuses until the user has accepted the AI consent
+  /// (Apple 5.1.2(i)); null keeps the old behaviour (tests, headless use).
+  final AiConsentService? _consent;
+
+  AiAssistantService({required SupabaseClient supabase, AiConsentService? consent})
+      : _supabase = supabase,
+        _consent = consent;
 
   /// Kullanıcının geçmiş AI konuşmaları (RLS tenant+user kapsamlı), en yeni önce.
   /// Web `AiAssistantService.listConversations` ile birebir (`ai_conversations`).
@@ -102,6 +110,10 @@ class AiAssistantService {
     bool useRag = true,
     String? platformCode,
   }) async {
+    if (_consent != null && !await _consent.hasConsent()) {
+      return AiAnswer.error(sl<LocalizationService>().translate('ai.consent.required'),
+          conversationId: conversationId);
+    }
     final resolvedPlatform = platformCode ?? _resolvePlatformCode();
 
     try {

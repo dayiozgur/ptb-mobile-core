@@ -41,6 +41,16 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     final text = _inputController.text.trim();
     if (text.isEmpty || _sending) return;
 
+    // Apple 5.1.2(i): nothing is sent before the user has accepted.
+    final consent = sl<AiConsentService>();
+    if (!await consent.hasConsent()) {
+      if (!mounted) return;
+      final accepted = await showAiConsentSheet(context);
+      if (!accepted) return;
+      await consent.accept();
+      if (!mounted) return;
+    }
+
     setState(() {
       _messages.add(_ChatMessage.user(text));
       _sending = true;

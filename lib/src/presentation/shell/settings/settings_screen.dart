@@ -98,6 +98,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (go == true && mounted) await _openLegal(url);
   }
 
+  Future<void> _revokeAiConsent() async {
+    await sl<AiConsentService>().revoke();
+    if (!mounted) return;
+    AppSnackbar.showSuccess(context,
+        message: sl<LocalizationService>().translate('ai.consent.revoked'));
+  }
+
   Future<void> _openLegal(Uri url) async {
     final ok = await ComingSoonScreen.openOnWeb(url);
     if (!ok && mounted) {
@@ -409,6 +416,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         );
                       }
                     },
+                  ),
+                  Divider(height: 1, color: AppColors.separator(context)),
+                  AppListTile(
+                    key: const ValueKey('settings.ai_consent.revoke'),
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(Icons.auto_awesome_outlined,
+                          color: AppColors.primary),
+                    ),
+                    title: sl<LocalizationService>()
+                        .translate('ai.consent.revoke'),
+                    subtitle: sl<LocalizationService>()
+                        .translate('ai.consent.revoke_sub'),
+                    onTap: _revokeAiConsent,
                   ),
                   // Account deletion (Apple 5.1.1(v), Google Play account
                   // deletion policy): explained here, requested on the public
