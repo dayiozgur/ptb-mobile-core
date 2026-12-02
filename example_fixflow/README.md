@@ -15,6 +15,50 @@ modülü (`lib/src/core/fixflow/**`, `lib/src/presentation/fixflow/**`) paylaş�
 | Universal link host | `app.fixflow.protoolbag.com` |
 | OAuth dönüş şeması | `ptbfixflow://oauth-callback` |
 
+## Teknisyen MVP — kapsam
+
+Uygulama FixFlow **teknisyen** akışıdır; web FixFlow ile aynı tablolar/RPC'ler,
+RLS'e saygılı sorgular (tenant + org izolasyonu sunucuda). Durum adları/renkleri
+`status_definitions`, öncelik `priorities`, metinler `keywords` (`fixflow.mobile.*`)
+üzerinden gelir; hiçbiri sabit kodlanmaz.
+
+### Ekranlar
+
+| Ekran | Yol | Ne yapar |
+|---|---|---|
+| Panel | `/fixflow` | Atanan / geciken / ekip özeti |
+| İşlerim (biletler) | `/fixflow/tickets` | Bana atanan / ekibim / tümü; durum filtresi katalogdan |
+| SLA | `/fixflow/sla` | Açık biletler `due_date` sıralı, gecikenler vurgulu |
+| İş detayı | `/fixflow/tickets/<id>` | Konu, site, konum, öncelik, durum, **durum geçmişi** (`workflow_histories`) |
+| Eylemler | detay içinde | Durum değiştir / kapat (`status-transition` Edge Function; başlat/duraklat/tamamla = katalogdaki izinli geçişler), efor kaydı (not), fotoğraf (kamera/galeri → `platform-private` + imzalı URL), yorumlar |
+| Talepler / Bakım / Onaylar | `/fixflow/work-requests`, `/maintenance`, `/approvals` | Çekirdek ekranlar |
+
+Giriş, tenant/organizasyon seçimi, biyometrik kilit, güvenli ekran (FLAG_SECURE),
+sertifika sabitleme ve DB-menü (`menu_source='db'`) çekirdekten gelir; bu app
+yalnız FIXFLOW platformunu etkinleştirir. Mobilde karşılığı olmayan menü
+satırları (`ScreenResolver.hasScreen` false) **gizlenir**; DB menüsüne dokunulmaz.
+
+### Çevrimdışı
+
+- **Okuma**: son başarılı bilet listesi, bilet detayı ve durum kataloğu şifreli
+  yerel önbelleğe (Hive AES, anahtar Keychain/Keystore) yazılır (7 gün, kullanıcı+
+  tenant anahtarlı, çıkışta temizlenir). Ağ hatasında "kayıtlı veri" bandıyla
+  salt-okunur gösterilir.
+- **Yazma**: MVP'de **çevrimdışı yazma kuyruğu YOK**. Durum geçişi, efor, fotoğraf
+  bağlantı gerektirir; çevrimdışıyken açık bir mesajla durdurulur
+  (`fixflow.mobile.offline_write`). Kuyruk sonraki sürümde.
+
+### MVP dışı
+
+Çevrimdışı yazma kuyruğu, iş emri oluşturma/atama, form gerektiren geçişler
+(sunulmaz), parça/envanter, imza yakalama, harita/rota, arka plan senkronu.
+
+### Yeni çeviri anahtarları
+
+`fixflow.mobile.offline_write`, `fixflow.mobile.offline_cached` (`{time}`),
+`fixflow.mobile.site`, `fixflow.mobile.history` — `keywords` tablosuna eklenmeli
+(tr-TR/en-US/it/de); eklenene dek İngilizce yedek metin görünür.
+
 ## Kurulum
 
 Repo kökünde değil, bu klasörde çalışın:

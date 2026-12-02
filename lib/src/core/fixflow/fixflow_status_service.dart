@@ -4,6 +4,7 @@ import '../di/service_locator.dart';
 import '../entity/status_transition_rules.dart';
 import '../localization/localization_service.dart';
 import '../platform/builder_platform_filter.dart';
+import '../storage/cache_manager.dart';
 import '../utils/logger.dart';
 import 'fixflow_models.dart';
 import 'fixflow_session.dart';
@@ -23,14 +24,25 @@ class FixflowStatusService {
   final SupabaseClient _supabase;
   final FixflowSession _session;
   final String Function(String key)? _translate;
+  final CacheManager? _cache;
 
   FixflowStatusService({
     required SupabaseClient supabase,
     FixflowSession? session,
     String Function(String key)? translate,
-  })  : _supabase = supabase,
-        _session = session ?? AppFixflowSession(supabase),
-        _translate = translate;
+    CacheManager? cache,
+  }) : _supabase = supabase,
+       _session = session ?? AppFixflowSession(supabase),
+       _translate = translate,
+       _cache = cache;
+
+  CacheManager? get _cacheOrNull {
+    if (_cache != null) return _cache;
+    return sl.isRegistered<CacheManager>() ? sl<CacheManager>() : null;
+  }
+
+  String _catalogKey(String entityType) =>
+      'fixflow.statuses.${_session.tenantId ?? '-'}.$entityType';
 
   final Map<String, Future<FixflowStatusCatalog>> _memo = {};
 
@@ -72,9 +84,29 @@ class FixflowStatusService {
       query = BuilderPlatformFilter.apply(query, FixflowConstants.platformId);
       final res = await query.order('sort_order', ascending: true);
       final rows = (res as List).cast<Map<String, dynamic>>();
+      // Çevrimdışı okuma için son başarılı katalog (şifreli önbellek, 7 gün).
+      try {
+        await _cacheOrNull?.set<List<dynamic>>(
+          _catalogKey(entityType),
+          rows,
+          ttl: const Duration(days: 7),
+        );
+      } catch (_) {}
       return FixflowStatusCatalog(_dedupAndMap(rows));
     } catch (e) {
       Logger.error('FixFlow status definitions ($entityType) failed', e);
+      try {
+        final cached = await _cacheOrNull?.get<List<dynamic>>(
+          _catalogKey(entityType),
+        );
+        if (cached != null && cached.isNotEmpty) {
+          return FixflowStatusCatalog(
+            _dedupAndMap([
+              for (final r in cached) Map<String, dynamic>.from(r as Map),
+            ]),
+          );
+        }
+      } catch (_) {}
       return FixflowStatusCatalog.empty;
     }
   }
@@ -146,7 +178,10 @@ class FixflowStatusService {
       ];
       return out;
     } catch (e) {
-      Logger.error('FixFlow transitions ($entityType/$currentStatus) failed', e);
+      Logger.error(
+        'FixFlow transitions ($entityType/$currentStatus) failed',
+        e,
+      );
       return const [];
     }
   }
@@ -169,7 +204,10 @@ class FixflowStatusService {
     };
     dynamic data;
     try {
-      final res = await _supabase.functions.invoke('status-transition', body: body);
+      final res = await _supabase.functions.invoke(
+        'status-transition',
+        body: body,
+      );
       data = res.data;
     } on FunctionException catch (e) {
       throw _fromBody(e.details) ??
@@ -179,9 +217,13 @@ class FixflowStatusService {
           );
     }
     if (data is Map) {
-      if (data['success'] == false || (data['error'] != null && data['success'] != true)) {
+      if (data['success'] == false ||
+          (data['error'] != null && data['success'] != true)) {
         throw _fromBody(data) ??
-            const FixflowTransitionException('ERR_UNKNOWN', 'status-transition failed');
+            const FixflowTransitionException(
+              'ERR_UNKNOWN',
+              'status-transition failed',
+            );
       }
     }
     clearCache();

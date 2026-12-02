@@ -221,6 +221,7 @@ export 'src/core/team/team_service.dart';
 
 // Core - Map
 export 'src/core/map/map_models.dart';
+export 'src/core/map/map_tile_source.dart';
 export 'src/core/map/map_service.dart';
 
 // Core - Menu (M1 — Windows-OS DB menu)

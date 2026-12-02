@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../di/service_locator.dart';
+import '../storage/cache_manager.dart';
 import '../storage/file_storage_service.dart';
 import '../utils/logger.dart';
 import 'fixflow_models.dart';
@@ -21,31 +22,48 @@ import 'fixflow_session.dart';
 /// - Ek: dosya `platform-private`'a [FileStorageService.uploadBytes]
 ///   (`{PLATFORM}/{tenant}/{org}/document/{uuid}-{ad}` — web `uploadPrivate`
 ///   ile aynı yol + `storage_objects` kaydı), ardından `attachments` satırı.
+/// - Geçmiş: `workflow_histories` (`work_request_id` = bilet id; web
+///   `loadHistory` ile aynı tablo; RLS kaydı okuyabilene açar).
+/// - Çevrimdışı: son başarılı liste/detay yanıtı şifreli [CacheManager]'a
+///   yazılır (7 gün) ve YALNIZ ağ hatasında okunur ([cachedTickets],
+///   [cachedTicket]). Yazma kuyruğu YOK.
 /// - Durum değişikliği BURADA YOK → [FixflowStatusService.executeTransition].
 class FixflowTicketService {
   final SupabaseClient _supabase;
   final FixflowSession _session;
   final FileStorageService? _storage;
+  final CacheManager? _cache;
 
   FixflowTicketService({
     required SupabaseClient supabase,
     FixflowSession? session,
     FileStorageService? storage,
-  })  : _supabase = supabase,
-        _session = session ?? AppFixflowSession(supabase),
-        _storage = storage;
+    CacheManager? cache,
+  }) : _supabase = supabase,
+       _session = session ?? AppFixflowSession(supabase),
+       _storage = storage,
+       _cache = cache;
+
+  /// Önbellek ömrü — saha çalışanı uzun süre çevrimdışı kalabilir.
+  static const Duration cacheTtl = Duration(days: 7);
+
+  CacheManager? get _cacheOrNull {
+    if (_cache != null) return _cache;
+    return sl.isRegistered<CacheManager>() ? sl<CacheManager>() : null;
+  }
 
   static const String _listSelect =
       '*, priorities!priority_id(code, name, color), '
-      'locations!location_id(name), categories!category_id(name)';
+      'locations!location_id(name), categories!category_id(name), '
+      'sites!site_id(name)';
 
   static const String _detailSelect =
       '*, priorities!priority_id(code, name, color), '
       'categories!category_id(id, name), locations!location_id(id, name), '
+      'sites!site_id(name), '
       'assignedTo:profiles!assigned_to(id, full_name, username)';
 
-  FileStorageService get _files =>
-      _storage ?? sl<FileStorageService>();
+  FileStorageService get _files => _storage ?? sl<FileStorageService>();
 
   /// Kullanıcının üyesi olduğu ekipler (`team_staffs` ⋈ kendi `staffs`
   /// satırları). Hata/boş → [].
@@ -100,7 +118,10 @@ class FixflowTicketService {
       if (teams.isEmpty) return const [];
     }
 
-    var query = _supabase.from('tickets').select(_listSelect).eq('active', true);
+    var query = _supabase
+        .from('tickets')
+        .select(_listSelect)
+        .eq('active', true);
     final tenantId = _session.tenantId;
     if (tenantId != null) query = query.eq('tenant_id', tenantId);
     switch (scope) {
@@ -126,12 +147,86 @@ class FixflowTicketService {
 
     final res = orderByDue
         ? await query
-            .order('due_date', ascending: true, nullsFirst: false)
-            .limit(limit)
+              .order('due_date', ascending: true, nullsFirst: false)
+              .limit(limit)
         : await query.order('created_at', ascending: false).limit(limit);
-    return (res as List)
-        .map((r) => FixflowTicket.fromJson(Map<String, dynamic>.from(r as Map)))
+    final rows = (res as List)
+        .map((r) => Map<String, dynamic>.from(r as Map))
         .toList();
+    await _cachePut(_listKey(scope, statuses, orderByDue), rows);
+    return rows.map(FixflowTicket.fromJson).toList();
+  }
+
+  /// Son başarılı [listTickets] yanıtı (aynı kapsam/filtre) — yalnız ağ
+  /// hatasında çağrılır. Yok/süresi dolmuş/bozuk → null.
+  Future<FixflowCached<List<FixflowTicket>>?> cachedTickets({
+    FixflowTicketScope scope = FixflowTicketScope.mine,
+    List<String>? statuses,
+    bool orderByDue = false,
+  }) async {
+    final hit = await _cacheGet(_listKey(scope, statuses, orderByDue));
+    if (hit == null) return null;
+    try {
+      final rows = (hit.$1 as List)
+          .map(
+            (r) => FixflowTicket.fromJson(Map<String, dynamic>.from(r as Map)),
+          )
+          .toList();
+      return FixflowCached(rows, hit.$2);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Son başarılı [getTicket] yanıtı (yalnız ağ hatasında).
+  Future<FixflowCached<FixflowTicket>?> cachedTicket(String id) async {
+    final hit = await _cacheGet(_detailKey(id));
+    if (hit == null) return null;
+    try {
+      return FixflowCached(
+        FixflowTicket.fromJson(Map<String, dynamic>.from(hit.$1 as Map)),
+        hit.$2,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _scopeKey() => '${_session.tenantId ?? '-'}.${_session.userId ?? '-'}';
+
+  String _listKey(FixflowTicketScope scope, List<String>? statuses, bool due) {
+    final st = (statuses == null ? <String>[] : ([...statuses]..sort())).join(
+      ',',
+    );
+    return 'fixflow.tickets.${_scopeKey()}.${scope.name}.$st.${due ? 'due' : 'new'}';
+  }
+
+  String _detailKey(String id) => 'fixflow.ticket.${_scopeKey()}.$id';
+
+  Future<void> _cachePut(String key, Object value) async {
+    final c = _cacheOrNull;
+    if (c == null) return;
+    try {
+      await c.set<Map<String, dynamic>>(key, {
+        'v': value,
+        't': DateTime.now().toUtc().toIso8601String(),
+      }, ttl: cacheTtl);
+    } catch (e) {
+      Logger.warning('FixFlow cache write failed', e);
+    }
+  }
+
+  Future<(Object, DateTime)?> _cacheGet(String key) async {
+    final c = _cacheOrNull;
+    if (c == null) return null;
+    try {
+      final m = await c.get<Map<String, dynamic>>(key);
+      if (m == null || m['v'] == null) return null;
+      final t = DateTime.tryParse('${m['t']}') ?? DateTime.now();
+      return (m['v'] as Object, t);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Tek bilet (id ya da `TKT-0001` kodu). Görünmüyor/yok → null.
@@ -140,12 +235,41 @@ class FixflowTicketService {
       r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
       caseSensitive: false,
     ).hasMatch(idOrCode);
-    final base =
-        _supabase.from('tickets').select(_detailSelect).eq('active', true);
-    final row = await (isUuid ? base.eq('id', idOrCode) : base.eq('code', idOrCode))
-        .maybeSingle();
+    final base = _supabase
+        .from('tickets')
+        .select(_detailSelect)
+        .eq('active', true);
+    final row =
+        await (isUuid ? base.eq('id', idOrCode) : base.eq('code', idOrCode))
+            .maybeSingle();
     if (row == null) return null;
-    return FixflowTicket.fromJson(Map<String, dynamic>.from(row));
+    final map = Map<String, dynamic>.from(row);
+    final t = FixflowTicket.fromJson(map);
+    await _cachePut(_detailKey(t.id), map);
+    return t;
+  }
+
+  /// Biletin durum geçmişi (eski → yeni). Hata → [].
+  Future<List<FixflowStatusChange>> listStatusHistory(String ticketId) async {
+    try {
+      final res = await _supabase
+          .from('workflow_histories')
+          .select('id, from_status, to_status, change_reason, created_at')
+          .eq('work_request_id', ticketId)
+          .order('created_at', ascending: true)
+          .limit(200);
+      return (res as List)
+          .map(
+            (r) => FixflowStatusChange.tryParse(
+              Map<String, dynamic>.from(r as Map),
+            ),
+          )
+          .whereType<FixflowStatusChange>()
+          .toList();
+    } catch (e) {
+      Logger.error('FixFlow status history ($ticketId) failed', e);
+      return const [];
+    }
   }
 
   /// Açık bilet sayısı (head count). Hata → 0.
@@ -192,13 +316,16 @@ class FixflowTicketService {
     try {
       final res = await _supabase
           .from('worklogs')
-          .select('id, description, time_spent, work_date, created_by, created_at')
+          .select(
+            'id, description, time_spent, work_date, created_by, created_at',
+          )
           .eq('entity_type', entityType)
           .eq('entity_id', entityId)
           .order('work_date', ascending: false);
       return (res as List)
-          .map((r) =>
-              FixflowWorklog.fromJson(Map<String, dynamic>.from(r as Map)))
+          .map(
+            (r) => FixflowWorklog.fromJson(Map<String, dynamic>.from(r as Map)),
+          )
           .toList();
     } catch (e) {
       Logger.error('FixFlow worklogs ($entityId) failed', e);
@@ -232,7 +359,9 @@ class FixflowTicketService {
           'tenant_id': _session.tenantId,
           'created_at': DateTime.now().toUtc().toIso8601String(),
         })
-        .select('id, description, time_spent, work_date, created_by, created_at')
+        .select(
+          'id, description, time_spent, work_date, created_by, created_at',
+        )
         .single();
     return FixflowWorklog.fromJson(Map<String, dynamic>.from(row));
   }
@@ -247,14 +376,18 @@ class FixflowTicketService {
     try {
       final res = await _supabase
           .from('attachments')
-          .select('id, filename, original_filename, file_size, mime_type, file_path, created_by, created_at')
+          .select(
+            'id, filename, original_filename, file_size, mime_type, file_path, created_by, created_at',
+          )
           .eq('entity_type', entityType)
           .eq('entity_id', entityId)
           .eq('active', true)
           .order('created_at', ascending: false);
       return (res as List)
-          .map((r) =>
-              FixflowAttachment.fromJson(Map<String, dynamic>.from(r as Map)))
+          .map(
+            (r) =>
+                FixflowAttachment.fromJson(Map<String, dynamic>.from(r as Map)),
+          )
           .toList();
     } catch (e) {
       Logger.error('FixFlow attachments ($entityId) failed', e);
@@ -306,14 +439,16 @@ class FixflowTicketService {
           'active': true,
           'created_at': DateTime.now().toUtc().toIso8601String(),
         })
-        .select('id, filename, original_filename, file_size, mime_type, file_path, created_by, created_at')
+        .select(
+          'id, filename, original_filename, file_size, mime_type, file_path, created_by, created_at',
+        )
         .single();
     return FixflowAttachment.fromJson(Map<String, dynamic>.from(row));
   }
 
   /// Ekin imzalı URL'i (private bucket; registry + tenant-path RLS).
   Future<String?> attachmentUrl(FixflowAttachment a) => _files.getSignedUrl(
-        bucket: StorageBuckets.platformPrivate,
-        path: a.filePath,
-      );
+    bucket: StorageBuckets.platformPrivate,
+    path: a.filePath,
+  );
 }

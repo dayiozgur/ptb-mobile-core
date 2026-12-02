@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,30 @@ import '../../helpers/supabase_fakes.dart';
 import 'fixflow_test_utils.dart';
 
 class _MockFiles extends Mock implements FileStorageService {}
+
+/// Bellek-içi önbellek (JSON gidiş-dönüşü gerçek CacheManager gibi).
+class _MemCache extends Mock implements CacheManager {
+  final store = <String, Object?>{};
+
+  @override
+  Future<void> set<T>(String key, T value,
+      {Duration ttl = const Duration(hours: 1)}) async {
+    store[key] = jsonDecode(jsonEncode(value));
+  }
+
+  @override
+  Future<T?> get<T>(String key) async => store[key] as T?;
+}
+
+class _BrokenCache extends _MemCache {
+  @override
+  Future<void> set<T>(String key, T value,
+          {Duration ttl = const Duration(hours: 1)}) async =>
+      throw StateError('not init');
+
+  @override
+  Future<T?> get<T>(String key) async => throw StateError('not init');
+}
 
 void main() {
   late SupabaseHarness h;
@@ -127,6 +152,82 @@ void main() {
           supabase: h.client, session: FixflowSession.fixed(), storage: files);
       h.stubFrom('tickets', result: [ticketRow]);
       expect(await anon.listTickets(), isEmpty);
+    });
+  });
+
+  group('çevrimdışı önbellek + geçmiş', () {
+    test('listTickets başarısı önbelleğe yazar; cachedTickets aynı filtreyle okur',
+        () async {
+      final cache = _MemCache();
+      final c = FixflowTicketService(
+        supabase: h.client,
+        session: FixflowSession.fixed(userId: 'u1', tenantId: 't1'),
+        cache: cache,
+      );
+      h.stubFrom('tickets', result: [
+        {...ticketRow, 'sites': {'name': 'Depo 3'}}
+      ]);
+      await c.listTickets(statuses: ['open', 'assigned']);
+
+      final hit = await c.cachedTickets(statuses: ['assigned', 'open']);
+      expect(hit!.value.single.subject, 'Chiller arızası');
+      expect(hit.value.single.siteName, 'Depo 3');
+      // Farklı kapsam/filtre/kullanıcı → isabet yok.
+      expect(await c.cachedTickets(scope: FixflowTicketScope.team), isNull);
+      expect(await c.cachedTickets(statuses: ['resolved']), isNull);
+    });
+
+    test('önbellek başlatılmamış/hatalıysa liste yine döner, cachedTickets null',
+        () async {
+      final broken = _BrokenCache();
+      final c = FixflowTicketService(
+        supabase: h.client,
+        session: FixflowSession.fixed(userId: 'u1', tenantId: 't1'),
+        cache: broken,
+      );
+      h.stubFrom('tickets', result: [ticketRow]);
+      expect((await c.listTickets()).length, 1);
+      expect(await c.cachedTickets(), isNull);
+    });
+
+    test('getTicket başarısı detayı önbelleğe yazar', () async {
+      final cache = _MemCache();
+      final c = FixflowTicketService(
+        supabase: h.client,
+        session: FixflowSession.fixed(userId: 'u1', tenantId: 't1'),
+        cache: cache,
+      );
+      h.stubFrom('tickets', result: ticketRow);
+      await c.getTicket('TKT-0007');
+      final hit = await c.cachedTicket('11111111-1111-4111-8111-111111111111');
+      expect(hit!.value.displayCode, 'TKT-0007');
+    });
+
+    test('listStatusHistory: workflow_histories, bilet id ile, eski→yeni',
+        () async {
+      h.stubFrom('workflow_histories', result: [
+        {
+          'from_status': null,
+          'to_status': 'open',
+          'created_at': '2026-11-01T08:00:00Z'
+        },
+        {
+          'from_status': 'open',
+          'to_status': 'in_progress',
+          'change_reason': 'Başladım',
+          'created_at': '2026-11-02T08:00:00Z'
+        },
+        {'from_status': 'x', 'to_status': null},
+      ]);
+      final list = await svc.listStatusHistory('tk1');
+      expect(list.length, 2); // to_status'u boş satır atlanır
+      expect(list.last.reason, 'Başladım');
+      expect(hasEq(h, 'workflow_histories', 'work_request_id', 'tk1'), isTrue);
+    });
+
+    test('listStatusHistory hata → boş liste', () async {
+      h.stubFrom('workflow_histories', error: Exception('x'));
+      expect(await svc.listStatusHistory('tk1'), isEmpty);
     });
   });
 

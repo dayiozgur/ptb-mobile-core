@@ -65,6 +65,7 @@ import '../utils/logger.dart';
 import '../alarm/alarm_service.dart';
 import '../controller/controller_service.dart';
 import '../iot_log/iot_log_service.dart';
+import '../map/map_tile_source.dart';
 import '../priority/priority_service.dart';
 import '../provider/provider_service.dart';
 import '../variable/variable_service.dart';
@@ -554,6 +555,9 @@ Future<void> setupServiceLocator({
     ),
   );
 
+  sl.registerLazySingleton<MapTileSettingsService>(
+    () => MapTileSettingsService(sl<SupabaseClient>()),
+  );
   sl.registerLazySingleton<PriorityService>(
     () => PriorityService(
       supabase: sl<SupabaseClient>(),

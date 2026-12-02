@@ -1,9 +1,25 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../helpers/supabase_fakes.dart';
 import 'fixflow_test_utils.dart';
+
+class _MemCache extends Mock implements CacheManager {
+  final store = <String, Object?>{};
+
+  @override
+  Future<void> set<T>(String key, T value,
+      {Duration ttl = const Duration(hours: 1)}) async {
+    store[key] = jsonDecode(jsonEncode(value));
+  }
+
+  @override
+  Future<T?> get<T>(String key) async => store[key] as T?;
+}
 
 void main() {
   late SupabaseHarness h;
@@ -25,6 +41,36 @@ void main() {
       ),
       translate: (k) => translations[k] ?? k,
     );
+  });
+
+  group('catalog çevrimdışı', () {
+    test('ağ hatasında son başarılı katalog önbellekten (ad çevirisi korunur)',
+        () async {
+      final cache = _MemCache();
+      FixflowStatusService mk(SupabaseHarness hh) => FixflowStatusService(
+            supabase: hh.client,
+            session: FixflowSession.fixed(userId: 'u1', tenantId: 't1'),
+            translate: (k) => translations[k] ?? k,
+            cache: cache,
+          );
+      h.stubFrom('status_definitions', result: [
+        {
+          'code': 'open',
+          'name': 'Açık',
+          'is_initial': true,
+          'sort_order': 0,
+          'is_system': true,
+          'metadata': null,
+        },
+      ]);
+      expect((await mk(h).catalog('ticket')).nameOf('open'), 'Open (tr)');
+
+      final down = SupabaseHarness();
+      down.stubFrom('status_definitions', error: Exception('offline'));
+      final c = await mk(down).catalog('ticket');
+      expect(c.nameOf('open'), 'Open (tr)');
+      expect(c.initialCode, 'open');
+    });
   });
 
   group('catalog', () {

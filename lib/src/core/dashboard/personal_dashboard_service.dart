@@ -87,7 +87,12 @@ class DashboardWidgetDescriptor {
     switch (type) {
       case 'chart_widget':
       case 'data_table':
+      case 'calendar':
+      case 'geo_map':
+      case 'timeline':
         return true;
+      case 'gauge':
+      case 'progress':
       case 'stat_card':
         return config['value'] == null;
       default:

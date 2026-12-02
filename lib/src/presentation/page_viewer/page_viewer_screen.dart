@@ -94,7 +94,12 @@ class _PageViewerScreenState extends State<PageViewerScreen> {
     switch (w.widgetType) {
       case 'chart_widget':
       case 'data_table':
+      case 'calendar':
+      case 'geo_map':
+      case 'timeline':
         return true;
+      case 'gauge':
+      case 'progress':
       case 'stat_card':
         // Inline değer varsa fetch gerekmez.
         return w.config['value'] == null;
@@ -254,6 +259,12 @@ class _PageViewerScreenState extends State<PageViewerScreen> {
         return _buildChart(w);
       case 'data_table':
         return _buildTable(w);
+      case 'calendar':
+      case 'geo_map':
+      case 'timeline':
+      case 'gauge':
+      case 'progress':
+        return _buildKitWidget(w);
       case 'heading':
         return _buildHeading(w);
       case 'text_block':
@@ -343,6 +354,28 @@ class _PageViewerScreenState extends State<PageViewerScreen> {
       future,
       (rows) => DynDataTableWidget(rows, w.config),
     );
+  }
+
+  /// Widget-kit türleri (takvim, harita, zaman çizelgesi, gösterge, ilerleme):
+  /// veri kaynağına bağlıysa satırlarla, değilse sabit `config` ile çizilir.
+  Widget _buildKitWidget(PageWidget w) {
+    final future = _widgetData[w.code];
+    final title = _tn(w.title);
+    Widget body(List<Map<String, dynamic>> rows) => DynKitWidget.build(
+          type: w.widgetType,
+          rows: rows,
+          config: w.config,
+          hasSource: future != null,
+          label: title,
+        );
+    if (future == null) {
+      return DynWidgetCard(
+        title: title,
+        subtitle: _tn(w.subtitle),
+        child: body(const <Map<String, dynamic>>[]),
+      );
+    }
+    return _dataCard(w, future, body);
   }
 
   /// Data-backed widget'ı [DynWidgetCard] + [FutureBuilder] ile sarar.

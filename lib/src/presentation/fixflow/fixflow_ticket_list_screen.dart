@@ -36,13 +36,15 @@ class FixflowTicketListScreen extends StatefulWidget {
 }
 
 class _FixflowTicketListScreenState extends State<FixflowTicketListScreen> {
-  late FixflowTicketScope _scope =
-      widget.slaMode ? FixflowTicketScope.all : widget.initialScope;
+  late FixflowTicketScope _scope = widget.slaMode
+      ? FixflowTicketScope.all
+      : widget.initialScope;
   String _statusFilter = _kOpen;
   FixflowStatusCatalog _catalog = FixflowStatusCatalog.empty;
   List<FixflowTicket> _tickets = const [];
   bool _loading = true;
   Object? _error;
+  DateTime? _cachedAt; // != null → liste önbellekten (çevrimdışı)
 
   DateTime get _now => (widget.clock ?? DateTime.now)();
 
@@ -67,8 +69,9 @@ class _FixflowTicketListScreenState extends State<FixflowTicketListScreen> {
       _error = null;
     });
     try {
-      _catalog = await FixflowServices.status
-          .catalog(FixflowConstants.ticketEntity);
+      _catalog = await FixflowServices.status.catalog(
+        FixflowConstants.ticketEntity,
+      );
       final list = await FixflowServices.tickets.listTickets(
         scope: _scope,
         statuses: _statusArg(),
@@ -77,21 +80,39 @@ class _FixflowTicketListScreenState extends State<FixflowTicketListScreen> {
       if (!mounted) return;
       setState(() {
         _tickets = list;
+        _cachedAt = null;
         _loading = false;
       });
     } catch (e) {
+      // Ağ hatası: son başarılı liste varsa salt-okunur göster.
+      FixflowCached<List<FixflowTicket>>? cached;
+      try {
+        cached = await FixflowServices.tickets.cachedTickets(
+          scope: _scope,
+          statuses: _statusArg(),
+          orderByDue: widget.slaMode,
+        );
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
-        _error = e;
+        if (cached != null) {
+          _tickets = cached.value;
+          _cachedAt = cached.savedAt;
+          _error = null;
+        } else {
+          _error = e;
+        }
         _loading = false;
       });
     }
   }
 
   Future<void> _open(FixflowTicket t) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => FixflowTicketDetailScreen(ticketId: t.id),
-    ));
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FixflowTicketDetailScreen(ticketId: t.id),
+      ),
+    );
     if (mounted) _load();
   }
 
@@ -129,11 +150,15 @@ class _FixflowTicketListScreenState extends State<FixflowTicketListScreen> {
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: SegmentedButton<FixflowTicketScope>(
                 segments: FixflowTicketScope.values
-                    .map((s) => ButtonSegment(
-                          value: s,
-                          label: Text(_scopeLabel(s),
-                              overflow: TextOverflow.ellipsis),
-                        ))
+                    .map(
+                      (s) => ButtonSegment(
+                        value: s,
+                        label: Text(
+                          _scopeLabel(s),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
                     .toList(),
                 selected: {_scope},
                 showSelectedIcon: false,
@@ -144,6 +169,7 @@ class _FixflowTicketListScreenState extends State<FixflowTicketListScreen> {
               ),
             ),
           if (!widget.slaMode) _statusChips(),
+          if (_cachedAt != null) FixflowOfflineBanner(savedAt: _cachedAt),
           Expanded(child: _body()),
         ],
       ),
@@ -187,8 +213,10 @@ class _FixflowTicketListScreenState extends State<FixflowTicketListScreen> {
         child: AppEmptyState(
           icon: Icons.error_outline,
           title: ffT('fixflow.mobile.load_failed', 'Could not load'),
-          message: ffT('fixflow.mobile.try_again_hint',
-              'Check your connection and try again.'),
+          message: ffT(
+            'fixflow.mobile.try_again_hint',
+            'Check your connection and try again.',
+          ),
           actionLabel: ffT('fixflow.mobile.retry', 'Retry'),
           onAction: _load,
         ),
@@ -199,8 +227,10 @@ class _FixflowTicketListScreenState extends State<FixflowTicketListScreen> {
         child: AppEmptyState(
           icon: Icons.assignment_turned_in_outlined,
           title: ffT('fixflow.mobile.no_tickets', 'No tickets'),
-          message: ffT('fixflow.mobile.no_tickets_hint',
-              'There are no tickets for this filter.'),
+          message: ffT(
+            'fixflow.mobile.no_tickets_hint',
+            'There are no tickets for this filter.',
+          ),
         ),
       );
     }
@@ -251,18 +281,23 @@ class _TicketCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(t.displayCode,
-                      style: theme.textTheme.labelMedium
-                          ?.copyWith(color: theme.colorScheme.outline)),
+                  Text(
+                    t.displayCode,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
                   const Spacer(),
                   FixflowStatusChip(status: t.status, catalog: catalog),
                 ],
               ),
               const SizedBox(height: 4),
-              Text(t.subject,
-                  style: theme.textTheme.titleSmall,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis),
+              Text(
+                t.subject,
+                style: theme.textTheme.titleSmall,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
@@ -281,9 +316,11 @@ class _TicketCard extends StatelessWidget {
                       context,
                       Icons.schedule,
                       overdue
-                          ? ffT('fixflow.mobile.overdue_since',
+                          ? ffT(
+                              'fixflow.mobile.overdue_since',
                               'Overdue · {date}',
-                              params: {'date': fixflowDate(t.dueDate)})
+                              params: {'date': fixflowDate(t.dueDate)},
+                            )
                           : fixflowDate(t.dueDate),
                       color: overdue ? theme.colorScheme.error : null,
                     ),
@@ -296,16 +333,22 @@ class _TicketCard extends StatelessWidget {
     );
   }
 
-  Widget _meta(BuildContext context, IconData icon, String text,
-      {Color? color}) {
+  Widget _meta(
+    BuildContext context,
+    IconData icon,
+    String text, {
+    Color? color,
+  }) {
     final c = color ?? Theme.of(context).colorScheme.outline;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 14, color: c),
         const SizedBox(width: 2),
-        Text(text,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c)),
+        Text(
+          text,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c),
+        ),
       ],
     );
   }

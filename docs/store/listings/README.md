@@ -1,6 +1,6 @@
 # Store listing drafts (tr / en)
 
-One file per app. Drafts for the owner to edit — nothing here has been entered in a console.
+One folder per app (`<app>/listing.md`, `privacy.md`, `review-notes.md`, `screenshots.md`). Drafts for the owner to edit — nothing here has been entered in a console.
 
 Rules applied (the website copy rules)
 

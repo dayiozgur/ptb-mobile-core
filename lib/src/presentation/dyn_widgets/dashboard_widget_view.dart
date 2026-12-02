@@ -55,6 +55,12 @@ class DashboardWidgetView extends StatelessWidget {
         return const Divider();
       case 'weather':
         return WeatherTile(descriptor: descriptor);
+      case 'calendar':
+      case 'geo_map':
+      case 'timeline':
+      case 'gauge':
+      case 'progress':
+        return _kit(context);
       // ── PHR (İK) veri-bağlı widget'lar (gri kutu yerine gerçek veri) ──
       case 'profile_card':
         return ProfileCardTile(descriptor: descriptor);
@@ -119,6 +125,26 @@ class DashboardWidgetView extends StatelessWidget {
     if (future == null) return _staticBox(context);
     return _dataCard(context, future,
         (rows) => DynDataTableWidget(rows, descriptor.config));
+  }
+
+  Widget _kit(BuildContext context) {
+    final w = descriptor;
+    final future = dataFuture;
+    Widget body(List<Map<String, dynamic>> rows) => DynKitWidget.build(
+          type: w.type,
+          rows: rows,
+          config: w.config,
+          hasSource: future != null,
+          label: w.title,
+        );
+    if (future == null) {
+      return DynWidgetCard(
+        title: w.title,
+        subtitle: w.subtitle,
+        child: body(const <Map<String, dynamic>>[]),
+      );
+    }
+    return _dataCard(context, future, body);
   }
 
   Widget _dataCard(

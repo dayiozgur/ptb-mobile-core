@@ -1,6 +1,6 @@
 # Protoolbag FixFlow — store listing draft
 
-App: `example_fixflow` · draft for the owner, not entered in any console. Rules and limits: [README](README.md).
+App: `example_fixflow` · draft for the owner, not entered in any console. Rules and limits: [README](../README.md).
 
 ## Türkçe
 
@@ -11,7 +11,9 @@ App: `example_fixflow` · draft for the owner, not entered in any console. Rules
 | Short description (Google Play) | Talepler, iş emirleri ve saha çalışması tek uygulamada. |
 | Promotional text (App Store) | Talebi açın, fotoğrafını ekleyin, işi başlatın ve bitirin — durum herkes için güncel kalsın. |
 | Keywords (App Store) | `talep,arıza,bakım,saha servis,iş emri,teknisyen,sla,servis,onarım,tesis` |
-| What's new | İlk sürüm. |
+| Category (App Store) | Business (secondary: Productivity) |
+| Category (Google Play) | Business (Uygulama; not a game) |
+| What's new | Protoolbag FixFlow ilk sürümü: kuruluşunuzun çalışma alanı artık telefonunuzda. |
 
 ### Açıklama
 
@@ -55,7 +57,9 @@ Protoolbag, kuruluşunuzun web üzerinde kullandığı çalışma alanının mob
 | Short description (Google Play) | Requests, work orders and field work in one app. |
 | Promotional text (App Store) | Open the request, add the photo, start and finish the job — the status stays current for everyone. |
 | Keywords (App Store) | `request,fault,maintenance,field service,work order,technician,sla,service,repair,facility` |
-| What's new | First release. |
+| Category (App Store) | Business (secondary: Productivity) |
+| Category (Google Play) | Business |
+| What's new | First release of Protoolbag FixFlow: your organisation's workspace, now on your phone. |
 
 ### Description
 
@@ -89,3 +93,9 @@ Account and security
 
 Protoolbag is the mobile side of the workspace your organisation uses on the web: the same data, the same permissions. It is offered as a cloud service; a different hosting arrangement is handled per project.
 ```
+
+## Notes
+
+- The AI assistant line stays only if the owner accepts the consent decision in [privacy.md](privacy.md) (third-party language-model providers). If the assistant is switched off for the store build, delete that line in both languages.
+- No prices, hosting-location, supplier or code names are used; "beta" does not appear.
+- Limits checked on 2026-12-02: name <= 30, subtitle <= 30, short description <= 80, keywords <= 100, promotional text <= 170, description <= 4000 (all texts above comply).
