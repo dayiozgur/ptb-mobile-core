@@ -425,6 +425,16 @@ export 'src/presentation/fixflow/fixflow_ticket_detail_screen.dart';
 export 'src/presentation/fixflow/fixflow_work_request_screens.dart';
 export 'src/presentation/fixflow/fixflow_maintenance_list_screen.dart';
 export 'src/presentation/fixflow/fixflow_screens.dart';
+// Protoolbag Ofis — approvals inbox (agents' proposals, results to review,
+// hand-overs); the app binds `/office/approvals` + `/office/review` with
+// `registerOfficeScreens()`.
+export 'src/core/office/office_models.dart';
+export 'src/core/office/office_approval_repository.dart';
+export 'src/core/office/office_approval_service.dart';
+export 'src/core/office/office_services.dart';
+export 'src/presentation/office/office_common.dart';
+export 'src/presentation/office/office_approvals_inbox_screen.dart';
+export 'src/presentation/office/office_screens.dart';
 export 'src/core/ai/ai_models.dart';
 export 'src/core/ai/ai_assistant_service.dart';
 export 'src/core/ai/ai_consent_service.dart';
