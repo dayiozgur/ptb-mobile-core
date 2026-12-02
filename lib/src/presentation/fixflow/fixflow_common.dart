@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/connectivity/connectivity_service.dart';
 import '../../core/di/service_locator.dart';
 import '../../core/fixflow/fixflow_models.dart';
 import '../../core/localization/localization_service.dart';
@@ -107,6 +108,59 @@ class FixflowPriorityChip extends StatelessWidget {
         variant: AppBadgeVariant.neutral,
         color: colorHex == null ? null : p.displayColor,
         size: AppBadgeSize.small,
+      ),
+    );
+  }
+}
+
+/// Cihaz çevrimdışı mı? (yalnız açıkça "offline" ise true — bilinmiyor/kayıtsız
+/// → false, böylece yazma denenir ve gerçek ağ hatası gösterilir.)
+bool fixflowIsOffline() =>
+    sl.isRegistered<ConnectivityService>() &&
+    sl<ConnectivityService>().isOffline;
+
+/// MVP'de çevrimdışı yazma kuyruğu YOK: yazma işlemleri bağlantı gerektirir.
+String fixflowOfflineWriteMessage() => ffT(
+  'fixflow.mobile.offline_write',
+  'You are offline. Changes cannot be saved without a connection — try again when you are back online.',
+);
+
+/// Önbellekten gösterilen salt-okunur veri uyarısı.
+class FixflowOfflineBanner extends StatelessWidget {
+  final DateTime? savedAt;
+
+  const FixflowOfflineBanner({super.key, this.savedAt});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final when = savedAt == null ? '' : fixflowDateTime(savedAt);
+    return Container(
+      key: const Key('fixflow_offline_banner'),
+      width: double.infinity,
+      color: theme.colorScheme.secondaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Icon(
+            Icons.cloud_off_outlined,
+            size: 18,
+            color: theme.colorScheme.onSecondaryContainer,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              ffT(
+                'fixflow.mobile.offline_cached',
+                'Showing saved data ({time}). Read-only until you are back online.',
+                params: {'time': when},
+              ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSecondaryContainer,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

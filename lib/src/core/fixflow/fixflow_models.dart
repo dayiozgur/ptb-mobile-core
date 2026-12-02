@@ -56,7 +56,7 @@ class FixflowStatusCatalog {
   final List<FixflowStatus> statuses;
 
   FixflowStatusCatalog(List<FixflowStatus> statuses)
-      : statuses = List.unmodifiable(statuses);
+    : statuses = List.unmodifiable(statuses);
 
   static final FixflowStatusCatalog empty = FixflowStatusCatalog(const []);
 
@@ -166,6 +166,7 @@ class FixflowTicket {
   final String? assignedTeamId;
   final String? reportedBy;
   final String? siteId;
+  final String? siteName;
   final String? organizationId;
   final DateTime? dueDate;
   final DateTime? resolutionDate;
@@ -192,6 +193,7 @@ class FixflowTicket {
     this.assignedTeamId,
     this.reportedBy,
     this.siteId,
+    this.siteName,
     this.organizationId,
     this.dueDate,
     this.resolutionDate,
@@ -208,14 +210,14 @@ class FixflowTicket {
 
   /// Due date geçmiş mi? (yalnız açık biletler için anlamlı — çağıran
   /// final durumu kendisi kontrol eder).
-  bool isOverdueAt(DateTime now) =>
-      dueDate != null && dueDate!.isBefore(now);
+  bool isOverdueAt(DateTime now) => dueDate != null && dueDate!.isBefore(now);
 
   factory FixflowTicket.fromJson(Map<String, dynamic> j) {
     final pr = _map(j['priorities']);
     final cat = _map(j['categories']);
     final loc = _map(j['locations']);
     final assignee = _map(j['assignedTo']);
+    final site = _map(j['sites']);
     String? assigneeName;
     if (assignee != null) {
       final full = _str(assignee['full_name'])?.trim();
@@ -240,6 +242,7 @@ class FixflowTicket {
       assignedTeamId: _str(j['assigned_team_id']),
       reportedBy: _str(j['reported_by']),
       siteId: _str(j['site_id']),
+      siteName: _str(site?['name']),
       organizationId: _str(j['organization_id']),
       dueDate: _date(j['due_date']),
       resolutionDate: _date(j['resolution_date']),
@@ -361,7 +364,8 @@ class FixflowMaintenance {
         scheduledDate: _date(j['scheduled_date']),
         dueDate: _date(j['due_date']),
         completedDate: _date(j['completed_date']),
-        estimatedDurationHours: (j['estimated_duration_hours'] as num?)?.toInt(),
+        estimatedDurationHours: (j['estimated_duration_hours'] as num?)
+            ?.toInt(),
       );
 }
 
@@ -384,13 +388,13 @@ class FixflowWorklog {
   });
 
   factory FixflowWorklog.fromJson(Map<String, dynamic> j) => FixflowWorklog(
-        id: j['id'].toString(),
-        description: _str(j['description']),
-        minutes: (j['time_spent'] as num?)?.toInt() ?? 0,
-        workDate: _date(j['work_date']),
-        createdBy: _str(j['created_by']),
-        createdAt: _date(j['created_at']),
-      );
+    id: j['id'].toString(),
+    description: _str(j['description']),
+    minutes: (j['time_spent'] as num?)?.toInt() ?? 0,
+    workDate: _date(j['work_date']),
+    createdBy: _str(j['created_by']),
+    createdAt: _date(j['created_at']),
+  );
 }
 
 /// `attachments` satırı (dosya `platform-private` bucket'ında).
@@ -442,4 +446,40 @@ class FixflowDashboardCounts {
     this.openWorkRequests = 0,
     this.upcomingMaintenance = 0,
   });
+}
+
+/// Bir kaydın durum değişikliği (`workflow_histories`, web
+/// `toStageHistory` ile aynı kolonlar). Durum adları katalogdan çözülür.
+class FixflowStatusChange {
+  final String? fromStatus;
+  final String toStatus;
+  final String? reason;
+  final DateTime? at;
+
+  const FixflowStatusChange({
+    required this.toStatus,
+    this.fromStatus,
+    this.reason,
+    this.at,
+  });
+
+  /// `to_status` boş satırlar atlanır (web ile aynı) — çağıran null'ı eler.
+  static FixflowStatusChange? tryParse(Map<String, dynamic> j) {
+    final to = _str(j['to_status']);
+    if (to == null) return null;
+    return FixflowStatusChange(
+      fromStatus: _str(j['from_status']),
+      toStatus: to,
+      reason: _str(j['change_reason']),
+      at: _date(j['created_at']),
+    );
+  }
+}
+
+/// Çevrimdışı önbellekten gelen değer + kaydedildiği an.
+class FixflowCached<T> {
+  final T value;
+  final DateTime savedAt;
+
+  const FixflowCached(this.value, this.savedAt);
 }

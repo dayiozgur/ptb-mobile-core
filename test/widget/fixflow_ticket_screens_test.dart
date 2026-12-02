@@ -10,6 +10,8 @@ class _MockStatus extends Mock implements FixflowStatusService {}
 
 class _MockTickets extends Mock implements FixflowTicketService {}
 
+class _MockConnectivity extends Mock implements ConnectivityService {}
+
 /// Widget tests for the FixFlow technician ticket list + detail screens.
 /// Services are swapped through [FixflowServices.override]; the locator is
 /// empty so `ffT` falls back to the English literals.
@@ -51,6 +53,15 @@ void main() {
     tickets = _MockTickets();
     FixflowServices.override(status: status, tickets: tickets);
     when(() => status.catalog(any())).thenAnswer((_) async => catalog);
+    // Önbellek/geçmiş varsayılanları: önbellek yok, geçmiş boş.
+    when(() => tickets.cachedTickets(
+          scope: any(named: 'scope'),
+          statuses: any(named: 'statuses'),
+          orderByDue: any(named: 'orderByDue'),
+        )).thenAnswer((_) async => null);
+    when(() => tickets.cachedTicket(any())).thenAnswer((_) async => null);
+    when(() => tickets.listStatusHistory(any()))
+        .thenAnswer((_) async => const <FixflowStatusChange>[]);
   });
 
   tearDown(() async {
@@ -146,7 +157,126 @@ void main() {
     });
   });
 
+  group('çevrimdışı (önbellek, yazma yok)', () {
+    final savedAt = DateTime.utc(2026, 11, 8, 9, 30);
+
+    testWidgets('liste: ağ hatası → önbellekteki liste + uyarı bandı',
+        (tester) async {
+      when(() => tickets.listTickets(
+            scope: any(named: 'scope'),
+            statuses: any(named: 'statuses'),
+            orderByDue: any(named: 'orderByDue'),
+          )).thenThrow(Exception('no network'));
+      when(() => tickets.cachedTickets(
+            scope: any(named: 'scope'),
+            statuses: any(named: 'statuses'),
+            orderByDue: any(named: 'orderByDue'),
+          )).thenAnswer((_) async => FixflowCached([ticket()], savedAt));
+
+      await tester.pumpWidget(const MaterialApp(home: FixflowTicketListScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('fixflow_offline_banner')), findsOneWidget);
+      expect(find.text('Chiller arızası'), findsOneWidget);
+      expect(find.text('Could not load'), findsNothing);
+    });
+
+    testWidgets('detay: ağ hatası → önbellek; yazma "çevrimdışı" mesajıyla durur',
+        (tester) async {
+      when(() => tickets.getTicket('tk1')).thenThrow(Exception('no network'));
+      when(() => tickets.cachedTicket('tk1'))
+          .thenAnswer((_) async => FixflowCached(ticket(), savedAt));
+
+      await tester.pumpWidget(const MaterialApp(
+          home: FixflowTicketDetailScreen(ticketId: 'tk1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('fixflow_offline_banner')), findsOneWidget);
+      expect(find.text('Chiller arızası'), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('fixflow_log_work')));
+      await tester.tap(find.byKey(const Key('fixflow_log_work')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('You are offline'), findsOneWidget);
+      verifyNever(() => tickets.addWorklog(
+            entityId: any(named: 'entityId'),
+            minutes: any(named: 'minutes'),
+            description: any(named: 'description'),
+          ));
+    });
+
+    testWidgets('çevrimiçi görünen ekranda bağlantı yoksa geçiş yazılmaz',
+        (tester) async {
+      final conn = _MockConnectivity();
+      when(() => conn.isOffline).thenReturn(false);
+      sl.registerSingleton<ConnectivityService>(conn);
+      when(() => tickets.getTicket('tk1')).thenAnswer((_) async => ticket());
+      when(() => status.availableTransitions('ticket', 'assigned')).thenAnswer(
+          (_) async => const [
+                FixflowTransition(
+                  id: 'tr1',
+                  toStatus: FixflowStatus(code: 'in_progress', name: 'Devam Ediyor'),
+                ),
+              ]);
+      when(() => tickets.listWorklogs('tk1'))
+          .thenAnswer((_) async => const <FixflowWorklog>[]);
+      when(() => tickets.listAttachments('tk1'))
+          .thenAnswer((_) async => const <FixflowAttachment>[]);
+
+      await tester.pumpWidget(const MaterialApp(
+          home: FixflowTicketDetailScreen(ticketId: 'tk1')));
+      await tester.pumpAndSettle();
+      // Yükleme sonrası bağlantı koptu.
+      when(() => conn.isOffline).thenReturn(true);
+      await tester.tap(find.byKey(const Key('fixflow_change_status')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Devam Ediyor'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('You are offline'), findsOneWidget);
+      verifyNever(() => status.executeTransition(
+            entityType: any(named: 'entityType'),
+            entityId: any(named: 'entityId'),
+            toStatus: any(named: 'toStatus'),
+            comment: any(named: 'comment'),
+          ));
+    });
+  });
+
   group('FixflowTicketDetailScreen', () {
+    testWidgets('durum zaman çizelgesi (katalogdan ad) + site', (tester) async {
+      when(() => tickets.getTicket('tk1')).thenAnswer((_) async =>
+          const FixflowTicket(
+              id: 'tk1',
+              subject: 'Chiller arızası',
+              status: 'in_progress',
+              siteName: 'Depo 3'));
+      when(() => status.availableTransitions('ticket', 'in_progress'))
+          .thenAnswer((_) async => const <FixflowTransition>[]);
+      when(() => tickets.listWorklogs('tk1'))
+          .thenAnswer((_) async => const <FixflowWorklog>[]);
+      when(() => tickets.listAttachments('tk1'))
+          .thenAnswer((_) async => const <FixflowAttachment>[]);
+      when(() => tickets.listStatusHistory('tk1')).thenAnswer((_) async => [
+            FixflowStatusChange(toStatus: 'open', at: DateTime.utc(2026, 11, 1)),
+            FixflowStatusChange(
+                fromStatus: 'open',
+                toStatus: 'in_progress',
+                reason: 'Yoldayım',
+                at: DateTime.utc(2026, 11, 2)),
+          ]);
+
+      await tester.pumpWidget(const MaterialApp(
+          home: FixflowTicketDetailScreen(ticketId: 'tk1')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+          find.byKey(const Key('fixflow_history_row')).first, 200);
+
+      expect(find.text('Depo 3'), findsOneWidget);
+      expect(find.byKey(const Key('fixflow_history_row')), findsNWidgets(2));
+      expect(find.text('Açık → Devam Ediyor'), findsOneWidget);
+      expect(find.textContaining('Yoldayım'), findsOneWidget);
+    });
+
     void stubDetail({
       required FixflowTicket t,
       List<FixflowTransition> transitions = const [],
