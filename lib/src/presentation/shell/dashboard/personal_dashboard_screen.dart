@@ -368,6 +368,14 @@ class _PersonalDashboardScreenState extends State<PersonalDashboardScreen> {
         return DynI18n.t('page_builder.widget.gauge.label', 'Gauge');
       case 'progress':
         return DynI18n.t('page_builder.widget.progress.label', 'Progress');
+      case 'kanban':
+        return DynI18n.t('page_builder.widget.kanban.label', 'Board');
+      case 'record_tree':
+        return DynI18n.t('page_builder.widget.record_tree.label', 'Hierarchy');
+      case 'step_indicator':
+        return DynI18n.t('page_builder.widget.step_indicator.label', 'Steps');
+      case 'qr_code':
+        return DynI18n.t('page_builder.widget.qr_code.label', 'QR code');
       default:
         return type;
     }
@@ -502,6 +510,14 @@ class DashboardCatalogSheet extends StatelessWidget {
         return Icons.speed_outlined;
       case 'progress':
         return Icons.linear_scale;
+      case 'kanban':
+        return Icons.view_kanban_outlined;
+      case 'record_tree':
+        return Icons.account_tree_outlined;
+      case 'step_indicator':
+        return Icons.format_list_numbered;
+      case 'qr_code':
+        return Icons.qr_code_2;
       default:
         return Icons.widgets_outlined;
     }

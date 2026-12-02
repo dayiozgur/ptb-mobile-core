@@ -80,6 +80,8 @@ class DashboardWidgetDescriptor {
     this.source = DashboardWidgetSource.added,
   });
 
+  static bool _hasText(dynamic v) => v is String && v.trim().isNotEmpty;
+
   /// `report-query` ile veri çekilmesi gereken bir widget mı?
   bool get isDataBacked {
     final ds = dataSourceId;
@@ -90,7 +92,13 @@ class DashboardWidgetDescriptor {
       case 'calendar':
       case 'geo_map':
       case 'timeline':
+      case 'kanban':
+      case 'record_tree':
         return true;
+      case 'step_indicator':
+        return _hasText(config['currentField']);
+      case 'qr_code':
+        return _hasText(config['textField']);
       case 'gauge':
       case 'progress':
       case 'stat_card':

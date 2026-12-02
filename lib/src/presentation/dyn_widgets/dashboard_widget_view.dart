@@ -60,6 +60,10 @@ class DashboardWidgetView extends StatelessWidget {
       case 'timeline':
       case 'gauge':
       case 'progress':
+      case 'kanban':
+      case 'record_tree':
+      case 'step_indicator':
+      case 'qr_code':
         return _kit(context);
       // ── PHR (İK) veri-bağlı widget'lar (gri kutu yerine gerçek veri) ──
       case 'profile_card':

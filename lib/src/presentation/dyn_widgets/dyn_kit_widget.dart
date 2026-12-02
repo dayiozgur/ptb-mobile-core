@@ -1,12 +1,14 @@
 import 'package:flutter/widgets.dart';
 
+import 'dyn_board_tree_widgets.dart';
 import 'dyn_calendar_widget.dart';
 import 'dyn_geo_map_widget.dart';
 import 'dyn_measure_widgets.dart';
+import 'dyn_step_qr_widgets.dart';
 import 'dyn_timeline_widget.dart';
 
 /// Single entry point of the widget-kit renderers, so every surface (page
-/// viewer, personal dashboard) draws the same five types the same way.
+/// viewer, personal dashboard) draws the same nine types the same way.
 class DynKitWidget {
   DynKitWidget._();
 
@@ -17,6 +19,10 @@ class DynKitWidget {
     'timeline',
     'gauge',
     'progress',
+    'kanban',
+    'record_tree',
+    'step_indicator',
+    'qr_code',
   };
 
   static bool handles(String type) => types.contains(type);
@@ -43,6 +49,14 @@ class DynKitWidget {
         return DynGaugeWidget(rows, config, hasSource: hasSource, label: label);
       case 'progress':
         return DynProgressWidget(rows, config, hasSource: hasSource, label: label);
+      case 'kanban':
+        return DynKanbanWidget(rows, config, label: label, onOpenRecord: onOpenRecord);
+      case 'record_tree':
+        return DynRecordTreeWidget(rows, config, label: label, onOpenRecord: onOpenRecord);
+      case 'step_indicator':
+        return DynStepIndicatorWidget(rows, config, label: label);
+      case 'qr_code':
+        return DynQrCodeWidget(rows, config, label: label);
     }
     return const SizedBox.shrink();
   }

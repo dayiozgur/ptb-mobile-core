@@ -87,6 +87,8 @@ class _PageViewerScreenState extends State<PageViewerScreen> {
     }
   }
 
+  static bool _hasText(dynamic v) => v is String && v.trim().isNotEmpty;
+
   /// Widget'ın `report-query` ile veri çekmesi gerekiyor mu?
   bool _isDataBacked(PageWidget w) {
     final ds = w.dataSourceId;
@@ -97,7 +99,13 @@ class _PageViewerScreenState extends State<PageViewerScreen> {
       case 'calendar':
       case 'geo_map':
       case 'timeline':
+      case 'kanban':
+      case 'record_tree':
         return true;
+      case 'step_indicator':
+        return _hasText(w.config['currentField']);
+      case 'qr_code':
+        return _hasText(w.config['textField']);
       case 'gauge':
       case 'progress':
       case 'stat_card':
@@ -264,6 +272,10 @@ class _PageViewerScreenState extends State<PageViewerScreen> {
       case 'timeline':
       case 'gauge':
       case 'progress':
+      case 'kanban':
+      case 'record_tree':
+      case 'step_indicator':
+      case 'qr_code':
         return _buildKitWidget(w);
       case 'heading':
         return _buildHeading(w);
