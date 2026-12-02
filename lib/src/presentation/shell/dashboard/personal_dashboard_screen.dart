@@ -358,6 +358,16 @@ class _PersonalDashboardScreenState extends State<PersonalDashboardScreen> {
         return 'Ayraç';
       case 'link_card':
         return 'Bağlantı';
+      case 'calendar':
+        return DynI18n.t('page_builder.widget.calendar.label', 'Calendar');
+      case 'geo_map':
+        return DynI18n.t('page_builder.widget.geo_map.label', 'Map');
+      case 'timeline':
+        return DynI18n.t('page_builder.widget.timeline.label', 'Timeline');
+      case 'gauge':
+        return DynI18n.t('page_builder.widget.gauge.label', 'Gauge');
+      case 'progress':
+        return DynI18n.t('page_builder.widget.progress.label', 'Progress');
       default:
         return type;
     }
@@ -482,6 +492,16 @@ class DashboardCatalogSheet extends StatelessWidget {
         return Icons.horizontal_rule;
       case 'link_card':
         return Icons.link_outlined;
+      case 'calendar':
+        return Icons.calendar_month_outlined;
+      case 'geo_map':
+        return Icons.map_outlined;
+      case 'timeline':
+        return Icons.timeline;
+      case 'gauge':
+        return Icons.speed_outlined;
+      case 'progress':
+        return Icons.linear_scale;
       default:
         return Icons.widgets_outlined;
     }
