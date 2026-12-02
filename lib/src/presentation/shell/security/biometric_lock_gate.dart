@@ -98,7 +98,8 @@ class _BiometricLockGateState extends State<BiometricLockGate>
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        widget.child,
+        // Rooted / jailbroken warning (advisory, dismissible, never blocks).
+        DeviceIntegrityBanner(child: widget.child),
         if (_locked)
           Positioned.fill(
             child: _LockOverlay(

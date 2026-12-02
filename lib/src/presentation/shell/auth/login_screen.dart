@@ -229,8 +229,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // MASVS-STORAGE: credentials are typed here -> no screenshots / recents thumbnail.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      SecureScreenGuard(child: _buildScaffold(context));
+
+  Widget _buildScaffold(BuildContext context) {
     return AppScaffold(
       // App-bar başlığı = marka LOGOSU (metin yerine). DB-driven: branding
       // logoUrl (http) → network, yoksa paketlenmiş Protoolbag logosu.

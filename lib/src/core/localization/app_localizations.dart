@@ -1003,6 +1003,9 @@ class AppLocalizations {
     'security.lock.message': 'Devam etmek için kimliğinizi doğrulayın',
     'security.lock.verifying': 'Doğrulanıyor…',
     'security.lock.unlock': 'Kilidi aç',
+    'security.integrity.warning':
+        'Bu cihaz root/jailbreak yapılmış görünüyor. Uygulama çalışmaya devam eder, ancak kişisel verileriniz daha az korunur.',
+    'security.integrity.dismiss': 'Kapat',
     'work_inbox.group.overdue': 'GECİKMİŞ',
     'work_inbox.group.today': 'BUGÜN',
     'work_inbox.group.stale': 'DURGUN',
@@ -2251,6 +2254,9 @@ class AppLocalizations {
     'security.lock.message': 'Verify your identity to continue',
     'security.lock.verifying': 'Verifying…',
     'security.lock.unlock': 'Unlock',
+    'security.integrity.warning':
+        'This device appears to be rooted or jailbroken. The app keeps working, but your personal data is less protected.',
+    'security.integrity.dismiss': 'Dismiss',
     'work_inbox.group.overdue': 'OVERDUE',
     'work_inbox.group.today': 'TODAY',
     'work_inbox.group.stale': 'STALE',
@@ -3502,6 +3508,9 @@ class AppLocalizations {
     'security.lock.message': 'Bestätigen Sie Ihre Identität, um fortzufahren',
     'security.lock.verifying': 'Wird überprüft…',
     'security.lock.unlock': 'Entsperren',
+    'security.integrity.warning':
+        'Dieses Gerät scheint gerootet oder jailbroken zu sein. Die App funktioniert weiter, Ihre persönlichen Daten sind jedoch weniger geschützt.',
+    'security.integrity.dismiss': 'Schließen',
     'work_inbox.group.overdue': 'ÜBERFÄLLIG',
     'work_inbox.group.today': 'HEUTE',
     'work_inbox.group.stale': 'RUHEND',

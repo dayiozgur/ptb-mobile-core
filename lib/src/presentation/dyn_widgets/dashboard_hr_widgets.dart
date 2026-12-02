@@ -235,6 +235,11 @@ class _PayslipNetTileState extends State<PayslipNetTile> {
 
   @override
   Widget build(BuildContext context) {
+    // MASVS-STORAGE: a net-salary tile on screen -> screen is protected while it is shown.
+    return SecureScreenGuard(child: _buildTile(context));
+  }
+
+  Widget _buildTile(BuildContext context) {
     final title = widget.descriptor.title ?? 'Son Maaşım';
     final b = Theme.of(context).brightness;
     return FutureBuilder<List<Payslip>>(

@@ -648,7 +648,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) => Padding(
+        builder: (sheetContext, setSheetState) => SecureScreenGuard(
+          // MASVS-STORAGE: the change-password sheet is protected while it is open.
+          child: Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
           ),
@@ -808,6 +810,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
             ),
+          ),
           ),
         ),
       ),

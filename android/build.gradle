@@ -1,0 +1,29 @@
+// Native half of protoolbag_core (MASVS: certificate-chain probe for pinning, root heuristics,
+// FLAG_SECURE). Pure Java on purpose: the apps build with android.builtInKotlin=false, so a
+// Kotlin plugin would need Kotlin Gradle Plugin wiring in every app.
+plugins {
+    id 'com.android.library'
+}
+
+group 'com.protoolbag.core'
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+android {
+    namespace 'com.protoolbag.core'
+    compileSdk 36
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        minSdk 21
+    }
+}

@@ -2,6 +2,7 @@ name: Mobile Security
 
 # Security pipeline of the Flutter repo, mirroring the platform's security-*.yml / sbom.yml:
 #   secrets   gitleaks (diff on push/PR, FULL history on schedule/dispatch)      BLOCKING
+#   envassets bundled .env / .env.example may hold only allow-listed public keys  BLOCKING
 #   deps      osv-scanner over every pubspec.lock                                 BLOCKING on CRITICAL/HIGH
 #   sast      semgrep p/secrets + .semgrep/mobile-rules.yml                       BLOCKING on ERROR
 #   sbom      CycloneDX SBOM per app (syft)                                       artifacts only
@@ -120,6 +121,21 @@ jobs:
           path: gitleaks.sarif
           retention-days: 90
           if-no-files-found: warn
+
+  envassets:
+    name: .env asset gate
+    runs-on: ${{ fromJSON(vars.PTB_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The apps bundle `.env` as a Flutter asset (readable in the APK/IPA): only allow-listed
+      # public keys may be in it. The real file is gitignored, so CI checks a placeholder plus
+      # every committed `.env.example`. Values are never printed.
+      - name: Check bundled .env files
+        run: tool/ci/env-asset-check.sh --placeholder --summary "$GITHUB_STEP_SUMMARY"
 
   deps:
     name: Dependencies (osv-scanner)

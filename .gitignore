@@ -26,6 +26,9 @@ build/
 **/android/.gradle/
 **/android/local.properties
 **/android/key.properties
+**/key.properties
+*.jks
+*.keystore
 
 # Flutter
 .flutter-plugins

@@ -101,6 +101,12 @@ export 'src/core/notification/local_notification_service.dart';
 export 'src/core/time/app_clock.dart';
 export 'src/core/collaboration/comments_service.dart';
 export 'src/core/observability/error_reporting_service.dart';
+// MASVS: pinning, device integrity, screenshot / app-switcher protection
+export 'src/core/security/pinning/pin_policy.dart';
+export 'src/core/security/pinning/certificate_pin_guard.dart';
+export 'src/core/security/pinning/pinned_http_client.dart';
+export 'src/core/security/device_integrity.dart';
+export 'src/core/security/secure_screen.dart';
 export 'src/core/work/work_inbox_service.dart';
 export 'src/core/ppm/worklog_service.dart';
 export 'src/core/ppm/sprint_service.dart';
@@ -497,6 +503,7 @@ export 'src/presentation/widgets/display/app_storage_avatar.dart';
 export 'src/presentation/widgets/display/app_progress_bar.dart';
 export 'src/presentation/widgets/display/app_chip.dart';
 export 'src/presentation/shell/security/biometric_lock_gate.dart';
+export 'src/presentation/shell/security/device_integrity_banner.dart';
 export 'src/presentation/shell/branding/branded_splash.dart';
 
 // Core - Announcements (Duyurular)

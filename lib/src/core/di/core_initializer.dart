@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -5,6 +7,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import '../alarm/alarm_service.dart';
 import '../auth/auth_service.dart';
 import '../auth/mfa_gate.dart';
+import '../security/device_integrity.dart';
+import '../security/secure_screen.dart';
 import '../connectivity/connectivity_service.dart';
 import '../connectivity/offline_sync_service.dart';
 import '../controller/controller_service.dart';
@@ -259,6 +263,19 @@ class CoreInitializer {
         sl<ErrorReportingService>().installGlobalHandlers();
       } catch (e) {
         Logger.warning('Error reporting handlers install failed: $e');
+      }
+
+      // Step 2c: MASVS - iOS app-switcher blur for ALL apps, and the advisory root /
+      // jailbreak check (once per session, never blocks, never throws).
+      onProgress?.call('Device security');
+      try {
+        unawaited(SecureScreen.installAppSwitcherBlur());
+        if (!sl.isRegistered<DeviceIntegrity>()) {
+          sl.registerSingleton<DeviceIntegrity>(DeviceIntegrity());
+        }
+        unawaited(sl<DeviceIntegrity>().run());
+      } catch (e) {
+        Logger.warning('Device security setup failed: $e');
       }
 
       // Step 3: Cache Manager başlat

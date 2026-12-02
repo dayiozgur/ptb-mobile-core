@@ -13,10 +13,10 @@ evidence), **Partial**, **Gap**, **Unknown** (not checked / needs a runtime or o
 | Secrets and tokens in secure storage | Met | `lib/src/core/storage/secure_storage.dart`: `flutter_secure_storage` with Android `encryptedSharedPreferences`, iOS Keychain `first_unlock_this_device` (not synced to iCloud). Supabase session via `supabase_secure_local_storage.dart`. |
 | Local cache / offline queue encrypted | Met | `hive_encryption.dart`: Hive boxes AES-256, key held in secure storage; migration path for old plaintext boxes. |
 | Credentials not written to SharedPreferences | Met (rule-checked) | Semgrep rule `ptb-mobile-dart-sensitive-in-shared-preferences` is blocking in CI; 0 findings. Other SharedPreferences use is not audited. |
-| Android backup | Gap | `android:allowBackup` is not set in `example_phr` manifest (default `true`): app data can be backed up via adb / cloud backup. Secure-storage keys are device-bound, but Hive files and prefs are backed up. Set `allowBackup="false"` or explicit `dataExtractionRules`. |
+| Android backup | Met (2026-12-02, static) | All seven Android manifests: `android:allowBackup="false"`, `android:fullBackupContent="false"`, `android:dataExtractionRules="@xml/data_extraction_rules"` (res/xml in every app excludes every domain for cloud backup and device transfer). Not verified with `adb backup` on a device. |
 | No sensitive data in logs | Partial | Lint `avoid_print` is on; semgrep warns on printing credential-named values. A log review of the logger (`utils/logger.dart`) was not done. |
-| App-switcher / screenshot protection | Gap | No `FLAG_SECURE` / iOS snapshot blur found. Biometric lock gate hides content only while locked. |
-| `.env` bundled as an asset | Partial | The example apps ship `.env` as a Flutter asset (`example_phr/pubspec.yaml`), readable from the APK/IPA. It must contain only public client config (Supabase URL, publishable key); `supabase_client_key.dart` documents that the legacy anon/service_role JWT keys are disabled. Never put a service key there. |
+| App-switcher / screenshot protection | Met (code), not device-verified | Core `SecureScreen` / `SecureScreenGuard` (`lib/src/core/security/secure_screen.dart`): Android `FLAG_SECURE` (reference counted), iOS blur overlay when the app goes inactive, installed for **all** apps by `CoreInitializer` (iOS) . PHR: whole app protected (`example_phr/lib/app.dart`). Other apps: core login screen, accept-invite (password set), security screen and the change-password sheet, and any dashboard that shows the net-salary tile (`PayslipNetTile`). No payroll screens exist outside PHR (grep). iOS cannot block screenshots without private API; the blur is the control. Unit tested with a fake backend. |
+| `.env` bundled as an asset | Met (gated) | `tool/ci/env-asset-check.sh` (job `envassets` in `mobile-security.yml`): every app's `.env` / `.env.example` (and other `.env*` assets) may hold only the allow-listed public keys (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ANON_KEY`, `API_BASE_URL`, `APP_NAME`, `DEBUG_MODE`); secret-looking names (SERVICE_ROLE, SECRET, PASSWORD, PRIVATE, TOKEN, JWT) and secret-shaped values fail; values are never printed. CI runs it on a placeholder `.env`. The real `.env` is checked only when the script runs locally on a machine that has it. |
 
 ## MASVS-CRYPTO
 
@@ -41,7 +41,7 @@ evidence), **Partial**, **Gap**, **Unknown** (not checked / needs a runtime or o
 |---|---|---|
 | TLS only, cleartext off in release | Met | Android: `usesCleartextTraffic="false"` in all six apps; main `network_security_config.xml` base-config `cleartextTrafficPermitted="false"`; debug override allows only localhost / 127.0.0.1 / 10.0.2.2. iOS: `NSAllowsArbitraryLoads=false` (also for web content). Semgrep rules fail the build if this regresses. |
 | Only system CAs trusted | Met | `<certificates src="system"/>`, no user CAs. |
-| Certificate pinning | Gap | No pinning found (no `SecurityContext`, no pinning package, no `pin-set` in the network security config). Decision needed: Supabase/Cloudflare rotate certs, so pin the public key with a backup pin or accept the risk. |
+| Certificate pinning | Partial: implemented, **report-only** (2026-12-02) | CA-level SPKI SHA-256 pins (intermediates + roots + same-family backups) for `*.supabase.co` and `*.protoolbag.com`, expiring 2027-12-01 (fail-open after). Dart: `CertificatePinGuard` + native chain probe, wired into Supabase (`httpClient:`) and the Dio `ApiClient`; mismatch = one no-PII event, connection continues. Android `network_security_config.xml` carries the same pin-set with `expiration`. Enforcement planned for the next release. Pins, sources and rotation runbook: `docs/security/CERT-PINNING.md`. Unit tested (match, mismatch in both modes, expiry, fail-open); no device run. Gaps: realtime WebSocket and tile/image downloads are outside the Dart guard. |
 | TLS validation never disabled | Met | Semgrep rule `ptb-mobile-dart-bad-certificate-callback` (blocking), 0 findings. |
 
 ## MASVS-PLATFORM
@@ -69,10 +69,10 @@ evidence), **Partial**, **Gap**, **Unknown** (not checked / needs a runtime or o
 
 | Item | Status | Evidence / note |
 |---|---|---|
-| Release obfuscation | Partial | `scripts/build-release-android.sh` and `scripts/build-testflight.sh` use `--obfuscate --split-debug-info`; a manual `flutter build` without the flags is not obfuscated and CI build checks are debug builds. No R8 `minifyEnabled` / ProGuard rules are set in the app `build.gradle.kts` (Flutter's default release shrinking applies). |
-| Release signing | Gap | `example_phr/android/app/build.gradle.kts` signs release with the **debug key** (template TODO). A real upload/app-signing key flow is required before Play distribution; the key must never enter the repo. |
-| Root / jailbreak detection | Gap | None found (no detection plugin or native check). Decide whether this is a requirement (it is optional in MASVS-RESILIENCE and easily bypassed). |
-| Anti-debug / tamper / integrity attestation | Gap | No Play Integrity / App Attest usage found. |
+| Release obfuscation | Partial (R8 build-verified, not device-verified) | `scripts/build-release-android.sh` and `scripts/build-testflight.sh` use `--obfuscate --split-debug-info`; a manual `flutter build` without the flags is not obfuscated and CI build checks are debug builds. R8 is now on for release in all seven apps (`isMinifyEnabled`, `isShrinkResources`, `proguard-rules.pro`); `minifyReleaseWithR8` ran successfully for `example_phr`; a signed release build was never run on a device. |
+| Release signing | Met in code; keys are an owner step | Debug-key signing removed. Release reads `key.properties` (`PTB_ANDROID_KEY_PROPERTIES`, default `android/key.properties`) and **fails with a clear message when it is missing** (verified for `example_phr`). `key.properties`, `*.jks`, `*.keystore` are gitignored. The Play upload key / Play App Signing enrolment does not exist yet: `docs/security/RELEASE-SIGNING.md`. |
+| Root / jailbreak detection | Met (advisory) | `DeviceIntegrity` + native heuristics in the core plugin; one dismissible warning banner per session (tr/en/de) and one no-PII event (platform + check names); **never blocks**. Easily bypassed by design; the real control is attestation below. |
+| Anti-debug / tamper / integrity attestation | Gap (designed) | Design only: `docs/security/INTEGRITY-ATTESTATION-DESIGN.md` (Play Integrity / App Attest, verified in a Supabase Edge Function). No code. |
 | Symbols handled safely | Met | Debug symbols are split out to `build/debug-info/...` (not shipped). |
 
 ## MASVS-PRIVACY
@@ -84,10 +84,27 @@ evidence), **Partial**, **Gap**, **Unknown** (not checked / needs a runtime or o
 | Erasure / consent flows | Unknown | KVKK / consent gates are implemented on the platform side (see the platform repo); the mobile flows were not reviewed here. |
 | Crash/error reporting content | Partial | `error_reporting_service.dart` sends events to the platform's `error_events` table; the payload content (PII) was not reviewed. |
 
-## Open decisions for the owner
+## Decisions (PM, 2026-12-02) and what is still open
 
-1. Certificate pinning: yes/no, and the rotation plan.
-2. `allowBackup="false"` (or data-extraction rules) for all apps.
-3. Release signing (Play upload key, Apple distribution) and obfuscated-release build in CI.
-4. Root/jailbreak and integrity attestation: required for any product (e.g. payroll data in PHR)?
-5. `FLAG_SECURE` / snapshot blur for screens with payroll or personal data.
+Decided and implemented in this change (M1 store-release prerequisites):
+
+1. Certificate pinning: yes, CA-level SPKI, 12-month expiry, fail-open, report-only now,
+   enforce in the next release (`CERT-PINNING.md`).
+2. `allowBackup="false"` + `fullBackupContent="false"` + `dataExtractionRules` in all apps.
+3. Release signing from `key.properties`, R8 on (`RELEASE-SIGNING.md`).
+4. Root/jailbreak: advisory banner + event, never blocks; attestation designed, not built.
+5. Screenshot / app-switcher protection: PHR whole app, login / password / payroll elsewhere,
+   iOS blur everywhere.
+6. `.env` asset gate in CI.
+
+Still open for the owner:
+
+* Create the Play upload key and enrol in Play App Signing; configure iOS distribution secrets.
+* Flip pinning to `enforce` after one release of clean `cert_pin_mismatch` data; add the
+  quarterly pin check and the 2027-12-01 expiry to the release checklist.
+* Build the attestation (Google Cloud / Play Integrity setup, App Attest entitlement) and decide
+  which actions to enforce on.
+* Run all of this on real devices (R8 smoke test, FLAG_SECURE, iOS blur, root banner on a rooted
+  device, `adb backup`, a pin mismatch through a proxy): nothing above was device-verified.
+* Add the new `security.integrity.*` keywords to the platform `keywords` table if the DB layer
+  should own the texts (static tr/en/de fallbacks ship in the app).

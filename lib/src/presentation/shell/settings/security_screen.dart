@@ -576,8 +576,12 @@ class _SecurityScreenState extends State<SecurityScreen> {
 
   // ── Build ─────────────────────────────────────────────────────────────────
 
+  // MASVS-STORAGE: password change / MFA enrolment (secrets, QR) live on this screen.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      SecureScreenGuard(child: _buildScaffold(context));
+
+  Widget _buildScaffold(BuildContext context) {
     return AppScaffold(
       title: _t('account.security.title', 'Güvenlik'),
       showBackButton: true,

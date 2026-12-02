@@ -147,8 +147,12 @@ class _AcceptInviteScreenState extends State<AcceptInviteScreen> {
     }
   }
 
+  // MASVS-STORAGE: a new password is set here.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      SecureScreenGuard(child: _buildScaffold(context));
+
+  Widget _buildScaffold(BuildContext context) {
     return AppScaffold(
       title: _t('auth.accept_invite.title'),
       showBackButton: false,

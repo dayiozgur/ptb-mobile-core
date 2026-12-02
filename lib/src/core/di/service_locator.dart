@@ -1,6 +1,10 @@
 import 'package:get_it/get_it.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_client_key.dart';
+import '../security/pinning/certificate_pin_guard.dart';
+import '../security/pinning/pin_policy.dart';
+import '../security/pinning/pinned_http_client.dart';
+import '../security/pinning/pinning_setup.dart';
 
 import '../activity/activity_service.dart';
 import '../api/api_client.dart';
@@ -117,8 +121,18 @@ Future<void> setupServiceLocator({
   required String supabaseAnonKey,
   required String apiBaseUrl,
   bool enableLogging = true,
+  PinPolicy? pinPolicy,
 }) async {
   Logger.debug('Setting up Service Locator...');
+
+  // MASVS-NETWORK: certificate pinning (CA-level SPKI, report-only by default, expires on
+  // kPinsExpireAt). One guard shared by the Supabase http client and the Dio ApiClient.
+  // Replace on re-run (tests / hot restart) so the registration is idempotent.
+  if (sl.isRegistered<CertificatePinGuard>()) {
+    sl.unregister<CertificatePinGuard>();
+  }
+  final pinGuard = buildCertificatePinGuard(policy: pinPolicy);
+  sl.registerSingleton<CertificatePinGuard>(pinGuard);
 
   // ============================================
   // EXTERNAL SERVICES
@@ -138,6 +152,7 @@ Future<void> setupServiceLocator({
     // anahtardır. supabase_flutter >= 2.18.3 bu anahtarı EF çağrılarında
     // `Authorization: Bearer` olarak göndermez, yalnız `apikey` olarak.
     publishableKey: supabaseAnonKey,
+    httpClient: PinnedHttpClient(pinGuard),
     authOptions: FlutterAuthClientOptions(
       authFlowType: AuthFlowType.pkce,
       localStorage: SecureSessionLocalStorage(
@@ -183,6 +198,7 @@ Future<void> setupServiceLocator({
 
   sl.registerLazySingleton<ApiClient>(() {
     final interceptors = [
+      CertificatePinInterceptor(sl<CertificatePinGuard>()),
       sl<AuthInterceptor>(),
       sl<TenantInterceptor>(),
       if (enableLogging) sl<LoggerInterceptor>(),
