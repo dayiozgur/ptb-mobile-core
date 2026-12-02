@@ -14,7 +14,7 @@ on:
     branches: [main, 'lane/**', 'release/**', 'feat/**', 'cloud/**']
   pull_request:
     branches: [main]
-  workflow_dispatch: # manual run, also the only way to run the iOS build-check without PTB_MAC_RUNNER
+  workflow_dispatch: # manual run, the only trigger of the iOS build-check (Xcode Cloud does the real iOS builds)
 
 # Aynı dalda üst üste itmelerde eskisini iptal et (CI ucuz kalsın).
 concurrency:
@@ -115,17 +115,11 @@ jobs:
 
   build-ios:
     name: Build check (iOS, imzasız)
-    # Self-hosted macOS runner label comes from the repo variable PTB_MAC_RUNNER (owner sets it,
-    # see docs/security/MOBILE-SECURITY-CI.md). Without it the job is skipped (it used to sit
-    # queued/cancelled forever on a hosted macOS runner); a manual dispatch still runs it on
-    # GitHub-hosted macos-latest.
-    runs-on: ${{ vars.PTB_MAC_RUNNER || 'macos-latest' }}
+    # iOS build/sign/TestFlight now runs on Apple Xcode Cloud (docs/release/XCODE-CLOUD.md).
+    # This job is only a manual, unsigned build check on GitHub-hosted macOS (billed minutes).
+    runs-on: macos-latest
     needs: analyze-test
-    # Pahalı derleme-doğrulaması yalnız main ve release/** üzerinde
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (vars.PTB_MAC_RUNNER != '' &&
-       (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')))
+    if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0

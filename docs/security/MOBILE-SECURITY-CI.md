@@ -90,26 +90,13 @@ have docker (gitleaks does not; osv-scanner, semgrep and MobSF do) and `jq`. A s
 runner for this repo must be registered to **this repository** (or an org runner group that
 includes it) - the platform runner is not shared automatically.
 
-### iOS build check on a self-hosted macOS runner
+### iOS build check and Xcode Cloud
 
-The `build-ios` job in `mobile-ci.yml` uses
-`runs-on: ${{ vars.PTB_MAC_RUNNER || 'macos-latest' }}` and runs only if the repo variable
-`PTB_MAC_RUNNER` is non-empty (on `main` / `release/**`), or on a manual dispatch (which falls
-back to GitHub-hosted `macos-latest`). With the variable unset the job is skipped instead of
-sitting queued/cancelled.
-
-Owner steps (nothing here is automated, and no runner is registered by the repo or by an
-agent):
-
-1. On the Mac: Xcode with the iOS SDK, CocoaPods, and a user account that will run the runner.
-2. GitHub repo > Settings > Actions > Runners > New self-hosted runner > macOS. GitHub shows a
-   **registration token** that expires after about an hour. **The owner types it into
-   `./config.sh` on the Mac**; it is never stored in the repo, a variable, a secret or a chat.
-3. Give the runner a distinctive label (e.g. `ptb-mac`) and run it as a service
-   (`./svc.sh install && ./svc.sh start`).
-4. Set the variable: `gh variable set PTB_MAC_RUNNER --body 'ptb-mac' -R <owner>/ptb-mobile-core`
-   (a plain label, not JSON). Remove the variable to switch the job off again.
-5. First run: `gh workflow run mobile-ci.yml --ref main`, watch the `build-ios` job.
+The `build-ios` job in `mobile-ci.yml` runs **only on manual `workflow_dispatch`**, on
+GitHub-hosted `macos-latest` (unsigned, debug). The repo variable `PTB_MAC_RUNNER` is no longer
+used and can be deleted; no self-hosted Mac runner is needed. Real iOS builds, signing and
+TestFlight delivery run on Apple Xcode Cloud, see `docs/release/XCODE-CLOUD.md`. All security
+and quality gates stay in GitHub Actions (ubuntu).
 
 Signed iOS builds (TestFlight) are a separate, owner-driven process: see
 `docs/testflight-release.md`.
