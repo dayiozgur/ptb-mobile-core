@@ -1,10 +1,8 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../connectivity/connectivity_service.dart';
 import '../di/service_locator.dart';
 import '../storage/cache_manager.dart';
-import '../tenant/tenant_service.dart';
 import '../utils/logger.dart';
+import 'office_access_service.dart';
 import 'office_approval_repository.dart';
 import 'office_models.dart';
 
@@ -169,22 +167,8 @@ class OfficeApprovalService {
 
   // ── cache ──────────────────────────────────────────────────────────────
 
-  String get _key => 'office.inbox.${(_scope ?? _appScope)()}';
-
   /// tenant + person: one person's saved inbox is never shown to another.
-  static String _appScope() {
-    String? tenant;
-    String? user;
-    try {
-      if (sl.isRegistered<TenantService>()) {
-        tenant = sl<TenantService>().currentTenantId;
-      }
-      if (sl.isRegistered<SupabaseClient>()) {
-        user = sl<SupabaseClient>().auth.currentUser?.id;
-      }
-    } catch (_) {}
-    return '${tenant ?? '-'}.${user ?? '-'}';
-  }
+  String get _key => 'office.inbox.${(_scope ?? officeSessionScope)()}';
 
   Future<void> _cachePut(OfficeInbox box) async {
     final c = _cacheOrNull;

@@ -228,6 +228,7 @@ export 'src/core/map/map_service.dart';
 export 'src/core/menu/menu_item.dart';
 export 'src/core/menu/mobile_menu_service.dart';
 export 'src/core/menu/menu_capability.dart';
+export 'src/core/menu/menu_extras.dart';
 export 'src/core/menu/bootstrap_icon_map.dart';
 
 // Core - Platform (M1 — platform switch)
@@ -426,9 +427,11 @@ export 'src/presentation/fixflow/fixflow_work_request_screens.dart';
 export 'src/presentation/fixflow/fixflow_maintenance_list_screen.dart';
 export 'src/presentation/fixflow/fixflow_screens.dart';
 // Protoolbag Ofis — approvals inbox (agents' proposals, results to review,
-// hand-overs); the app binds `/office/approvals` + `/office/review` with
-// `registerOfficeScreens()`.
+// hand-overs); the app binds `/office/approvals` + `/office/review` and the
+// entitlement-gated "Ofis onayları" menu entry with `registerOfficeScreens()`.
 export 'src/core/office/office_models.dart';
+export 'src/core/office/office_access_service.dart';
+export 'src/core/office/office_menu.dart';
 export 'src/core/office/office_approval_repository.dart';
 export 'src/core/office/office_approval_service.dart';
 export 'src/core/office/office_services.dart';

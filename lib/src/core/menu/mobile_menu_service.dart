@@ -9,6 +9,7 @@ import '../platform/builder_platform_filter.dart';
 import '../storage/cache_manager.dart';
 import '../utils/logger.dart';
 import 'menu_capability.dart';
+import 'menu_extras.dart';
 import 'menu_item.dart';
 
 /// Mobil menü servisi — DB-tabanlı platform menüsü (Windows-OS modeli).
@@ -20,6 +21,8 @@ import 'menu_item.dart';
 ///   3. item_key / parent_item_key ile ağaç kur,
 ///   4. `requires_capability` yeteneği verilmeyen öğeleri düşür (web
 ///      `filterByCapabilitiesRecursive`; bkz. [MenuCapabilities]).
+///   5. modüllerin kaydettiği ek öğeleri ekle ([MenuExtras] — ör. yalnız
+///      sunucu "bu kiracıda Ofis var" derse görünen Ofis onayları).
 ///
 /// Platform: çağıran AKTİF platformu ([PlatformContext.activePlatformId])
 /// vermek ZORUNDADIR — servis artık sabit bir PMS varsayılanı taşımaz.
@@ -71,6 +74,12 @@ class MobileMenuService {
     required String? coarseRole,
     bool forceRefresh = false,
   }) async {
+    // Entries of other products (e.g. the office approvals inbox) are asked
+    // for alongside the menu's own reads, so they never add a round trip.
+    final extrasF = MenuExtras.collect(
+      platformId: platformId,
+      forceRefresh: forceRefresh,
+    );
     final flat = await _loadFlat(platformId, forceRefresh: forceRefresh);
 
     // 0) entity_type_configs (show_in_menu) → sentez menü öğeleri.
@@ -105,9 +114,13 @@ class MobileMenuService {
     // 3) yetenek filtresi (ağaç üzerinde — web ile aynı sıra: önce ağaç, sonra
     //    filtre; böylece yolsuz grup başlığı çocuksuz kalınca düşer).
     final required = MenuCapabilities.collect(built);
-    final tree = required.isEmpty
+    final filtered = required.isEmpty
         ? built
         : MenuCapabilities.filter(built, await _grantedCapabilities(required));
+
+    // 4) entries registered by modules ([MenuExtras]) — role-filtered, never
+    //    a duplicate of a DB item; a failed provider adds nothing.
+    final tree = MenuExtras.merge(filtered, await extrasF, coarseRole);
 
     _menuController.add(tree);
     return tree;

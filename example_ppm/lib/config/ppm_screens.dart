@@ -84,6 +84,7 @@ bool _done = false;
 void registerPpmScreens() {
   if (_done) return;
   ScreenResolver.addResolver(ppmResolve);
+  registerOfficeScreens(); // Ofis onayları: /office/approvals + menü girdisi (yalnız kiracıda Ofis varsa)
   registerPpmEntityActions(); // entity_detail'e PPM efor-kaydı aksiyonu
   registerMicrosoftFilesSection(); // OneDrive/SharePoint dosya kartı (tüm tipler)
   _done = true;

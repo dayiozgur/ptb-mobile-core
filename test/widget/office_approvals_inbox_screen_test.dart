@@ -96,7 +96,7 @@ void main() {
     testWidgets('three sections with counts; who the approver is', (tester) async {
       await pump(tester);
 
-      expect(find.text('Approvals'), findsOneWidget);
+      expect(find.text('Office approvals'), findsOneWidget);
       expect(find.text('Proposals (2)'), findsOneWidget);
       expect(find.text('Needs review (1)'), findsOneWidget);
       expect(find.text('Hand-over proposal (1)'), findsOneWidget);

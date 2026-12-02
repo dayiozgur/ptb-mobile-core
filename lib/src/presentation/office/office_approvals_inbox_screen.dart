@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/office/office_menu.dart';
 import '../../core/office/office_models.dart';
 import '../../core/office/office_services.dart';
 import '../widgets/feedback/app_badge.dart';
@@ -293,7 +294,7 @@ class _OfficeApprovalsInboxScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(officeT('office.nav.approvals', 'Approvals')),
+        title: Text(officeT(kOfficeApprovalsTitleKey, 'Office approvals')),
         actions: [
           IconButton(
             key: const Key('office_inbox_refresh'),

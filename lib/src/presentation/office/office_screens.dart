@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/menu/menu_extras.dart';
 import '../../core/menu/menu_item.dart';
+import '../../core/office/office_menu.dart';
 import '../shell/screen_resolver.dart';
 import 'office_approvals_inbox_screen.dart';
 
@@ -27,12 +29,17 @@ Widget? officeResolve(MenuItem item) {
 
 bool _registered = false;
 
-/// Registers the office screens with the core [ScreenResolver] (once,
-/// idempotent). Call it in `main()` BEFORE the first shell render. The paths
-/// carry the `/office/` prefix, so they never collide with another product's
-/// resolver.
+/// Registers the office screens with the core [ScreenResolver] and the
+/// "Ofis onayları" entry with [MenuExtras] (once, idempotent). Call it in
+/// `main()` BEFORE the first shell render. The paths carry the `/office/`
+/// prefix, so they never collide with another product's resolver.
+///
+/// The entry is added to the active platform's menu (drawer, modules, my
+/// space) only while the server says the tenant has Protoolbag Ofis
+/// ([officeMenuExtras]); otherwise the menu is exactly the DB menu.
 void registerOfficeScreens() {
   if (_registered) return;
   ScreenResolver.addResolver(officeResolve);
+  MenuExtras.addProvider(officeMenuExtras);
   _registered = true;
 }

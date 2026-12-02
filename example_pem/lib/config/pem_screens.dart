@@ -105,6 +105,7 @@ bool _done = false;
 void registerPemScreens() {
   if (_done) return;
   ScreenResolver.addResolver(pemResolve);
+  registerOfficeScreens(); // Ofis onayları: /office/approvals + menü girdisi (yalnız kiracıda Ofis varsa)
   ScreenResolver.hideOnMobile(kPemWebOnlyPaths);
   _done = true;
 }

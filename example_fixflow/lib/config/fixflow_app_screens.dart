@@ -25,6 +25,7 @@ bool _done = false;
 void registerFixflowAppScreens() {
   if (_done) return;
   registerFixflowScreens();
+  registerOfficeScreens(); // Ofis onayları: /office/approvals + menü girdisi (yalnız kiracıda Ofis varsa)
   registerMicrosoftFilesSection(); // OneDrive/SharePoint dosya kartı (tüm tipler)
   _done = true;
 }
