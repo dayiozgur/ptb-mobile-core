@@ -4,4 +4,5 @@
 "NSCameraUsageDescription" = "Kamera; kartvizit taramak, kayıtlara ve profilinize fotoğraf eklemek için kullanılır.";
 "NSPhotoLibraryUsageDescription" = "Fotoğraf arşiviniz; kartvizit görseli seçmek, kayıtlara ve profilinize görsel eklemek için kullanılır.";
 "NSLocationWhenInUseUsageDescription" = "Konumunuz; formlardaki konum alanlarını doldurmak ve panonuzda yerel hava durumunu göstermek için kullanılır.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Konumunuz; formlardaki konum alanlarını doldurmak ve panonuzda yerel hava durumunu göstermek için kullanılır.";
 "NSFaceIDUsageDescription" = "Uygulamaya hızlı ve güvenli giriş için Face ID kullanılır.";

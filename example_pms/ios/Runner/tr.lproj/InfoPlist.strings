@@ -4,4 +4,5 @@
 "NSCameraUsageDescription" = "Kamera; barkod ve QR kod okutmak, formlara ve profilinize fotoğraf eklemek için kullanılır.";
 "NSPhotoLibraryUsageDescription" = "Fotoğraf arşiviniz; barkod veya QR görseli seçmek, formlara ve profilinize görsel eklemek için kullanılır.";
 "NSLocationWhenInUseUsageDescription" = "Konumunuz; Site haritasında bulunduğunuz yeri ve yakındaki Siteleri göstermek, formlardaki konum alanlarını doldurmak için kullanılır.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Konumunuz; Site haritasında bulunduğunuz yeri ve yakındaki Siteleri göstermek, formlardaki konum alanlarını doldurmak için kullanılır.";
 "NSFaceIDUsageDescription" = "Uygulamaya hızlı ve güvenli giriş için Face ID kullanılır.";

@@ -88,6 +88,8 @@
 	<string>Your photo library is used to attach pictures to forms and to choose your profile photo.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location is used to fill location fields in forms and to show local weather on your dashboard.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Your location is used to fill location fields in forms and to show local weather on your dashboard.</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
