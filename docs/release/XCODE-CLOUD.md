@@ -111,9 +111,12 @@ cd <app>/ios && pod install                         # cihaz derlemesine dönmede
 Kapatırken `Podfile` cihaz etiketini geri yazar. Simülatörde ML Kit'in (OCR / barkod) doğru
 çalıştığı iddia edilmez; amaç bağlanma ve açılıştır. Gerçek tarama cihazda doğrulanır.
 
-PMS, FixFlow ve CRM'de `RunnerTests` bir açılış testi taşır (`testAppLaunchesWithFlutterView`:
-pencere sahnesi bağlandı ve kökü `FlutterViewController`). Diğer dört uygulamada şablon test
-durur; onlara Test eylemi eklenirse aynı test kopyalanır.
+Altı mağaza uygulamasının hepsinde (PMS, FixFlow, CRM, PHR, PPM, PEM) `RunnerTests` aynı açılış
+testini taşır (`testAppLaunchesWithFlutterView`: pencere sahnesi bağlandı ve kökü
+`FlutterViewController`) ve paylaşımlı `Runner` şemasının Test eylemine bağlıdır. Bu altı
+uygulamanın workflow'unda Test eylemi ilk günden **Required to Pass** yapılabilir (PHR, PPM, PEM:
+aşağıda "PHR, PPM ve PEM"). İskelet `example` uygulamasında şablon test durur (mağaza uygulaması
+değil, workflow'u yok); ona Test eylemi eklenirse aynı test kopyalanır.
 
 Yerel kanıt (2026-12-03, Xcode 26.6, iOS 26.5 simülatör, Apple Silicon, `example_pms`, Xcode
 Cloud ile aynı sıra: SPM kapalı `flutter pub get` -> `PTB_MLKIT_SIM_ARM64=1 pod install` ->
@@ -182,6 +185,63 @@ temsilcisi olarak kayıtlıdır, yani bağlantıyı bu yedek yoldan alır. Simü
 `xcrun simctl openurl ... ptbcrm://oauth-callback` sistemi "Open in Protoolbag CRM?" onayına
 getirdi (şema kayıtlı); onaya dokunulamadığı için Dart tarafına ulaştığı simülatörde
 GÖRÜLMEDİ. Cihazda doğrulanacaklar listesindeki madde geçerliliğini korur.
+
+## PHR, PPM ve PEM: Test eylemi ilk günden zorunlu (2026-12-03)
+
+Bu üç uygulamanın henüz workflow'u yok; sahip oluşturduğunda Test eylemi baştan **Required to
+Pass** işaretlenebilir. Repoda eksik kalan bir şey yok:
+
+- `RunnerTests/RunnerTests.swift` artık şablon değil, PMS / FixFlow / CRM ile aynı açılış testi
+  (`testAppLaunchesWithFlutterView`). Hedef, `TEST_HOST = Runner.app` ve paylaşımlı `Runner`
+  şemasının Test eylemindeki `RunnerTests` kaydı (atlanmıyor) üç projede zaten vardı; proje ve şema
+  dosyası değişmedi.
+- CocoaPods sabitlendi: üç `pubspec.yaml` dosyasında
+  `flutter: config: enable-swift-package-manager: false` (FixFlow / CRM ile aynı).
+- PHR `Podfile.lock` tam çözümleme olarak yeniden üretildi (bayraksız `pod install`, 37 pod;
+  önceki dosya yalnız Swift paketi olmayan pod'ları listeliyordu). Artık FixFlow, CRM, PPM ve
+  PEM'in dosyasıyla bayt bayt aynı: GoogleMLKit 9.0.0, iOS 15.5; `Podfile` değişmedi, pod sürümü
+  değişmedi.
+
+| | PHR | PPM | PEM |
+|---|---|---|---|
+| Workspace | `example_phr/ios/Runner.xcworkspace` | `example_ppm/ios/Runner.xcworkspace` | `example_pem/ios/Runner.xcworkspace` |
+| Şema | `Runner` (paylaşımlı, `RunnerTests` dahil) | `Runner` | `Runner` |
+| Bundle id | `com.protoolbag.phr` | `com.protoolbag.ppm` | `com.protoolbag.pem` |
+| Başlangıç koşulu dosya filtresi | `example_phr/**`, `lib/**`, `ios/**`, `tool/**` | `example_ppm/**`, `lib/**`, `ios/**`, `tool/**` | `example_pem/**`, `lib/**`, `ios/**`, `tool/**` |
+| App ID yetenekleri (`Runner.entitlements`) | Push Notifications | Push Notifications | Push Notifications, Associated Domains |
+
+Eylemler ve ortam değişkenleri "Sahibin yapacakları" ile aynıdır (Archive + Test, Test
+**Required to Pass**, hedef tek bir iPhone simülatörü).
+
+Yerel kanıt (Xcode 26.6, iOS 26.5 simülatör, iPhone 17 Pro, Apple Silicon; Xcode Cloud sırası:
+`flutter pub get` -> `PTB_MLKIT_SIM_ARM64=1 pod install` -> `xcodebuild build-for-testing` ->
+`xcodebuild test-without-building` -> bayraksız `pod install`):
+
+| | PHR | PPM | PEM |
+|---|---|---|---|
+| `PTB_MLKIT_SIM_ARM64=1 pod install` | 37 pod, yardımcı AÇIK | 37 pod, yardımcı AÇIK | 37 pod, yardımcı AÇIK |
+| `build-for-testing` | TEST BUILD SUCCEEDED (`relabeled 411 arm64 object(s) for iphonesimulator`) | TEST BUILD SUCCEEDED (aynı satır) | **KOŞULMADI** |
+| `test-without-building` | TEST EXECUTE SUCCEEDED, `testAppLaunchesWithFlutterView` geçti, ikili arm64 | TEST EXECUTE SUCCEEDED, aynı test geçti, ikili arm64 | **KOŞULMADI** |
+| Bayraksız `pod install` | `relabeled 411 arm64 object(s) for iphoneos`, etiket geri | aynı | etiket geri (derleme yapılmadığı için değişmemişti) |
+| `Podfile.lock` sonrası | değişmedi | değişmedi | değişmedi |
+
+PEM simülatörde derlenmedi ve test edilmedi: PPM koşusu sırasında makinenin boş diski 3 GiB
+eşiğinin altına indi (en düşük ~1,9 GiB), kural gereği durduruldu. PEM'in `RunnerTests.swift`,
+`Podfile`, `Podfile.lock`, şema kaydı ve `TEST_HOST` ayarı PPM ile aynıdır (sözleşme testi bunu
+denetler), ama bu bir derleme kanıtı değildir. **Doğrulanacak:** diskte yer açılınca yukarıdaki
+sıra `example_pem` için, ya da PEM workflow'unun ilk Test koşusu.
+
+Bu üç uygulamada Release cihaz derlemesi, imzalama, arşiv ve yükleme bu çalışmada denenmedi.
+PMS'in `pubspec.yaml` sabitlemesi ve kısa `Podfile.lock` dosyası değişmedi (çalışan workflow'a
+dokunulmadı; Xcode Cloud Swift paketlerini kendisi kapatır). İstenirse aynı iki adım PMS'e de
+uygulanır.
+
+Yerel disk notu: `xcodebuild test-without-building` her koşuda
+`~/Library/Developer/XCTestDevices` altında bir simülatör kopyası bırakır ("Clone 1 of iPhone 17
+Pro", `du` ile ~2,3 GiB görünür). Silmek için `xcrun simctl --set testing delete <UDID>` (tümü:
+`... delete all`). Simülatör derlemesi ayrıca uygulama başına ~1,3 GiB DerivedData üretir. Ölçüm:
+PPM koşusu sırasında boş alan 4,7 GiB'den ~1,9 GiB'ye indi (aynı anda başka işler de çalışıyor
+olabilir); bir uygulamayı eşiğin üstünde kalarak koşmak için ~6 GiB boş alanla başlamak gerekir.
 
 ## GitHub iOS işi ile birlikte yaşama
 

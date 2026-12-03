@@ -799,14 +799,15 @@ account-deletion page (B1), DPO review of the privacy answers.
 
 The findings of §15.2 come from the shared core, so they apply to every app. Lane
 `mobile-launch-1203` changed FixFlow and CRM only; the privacy manifest row was closed for the
-other four on the same day (§15.6). The rest is still open.
+other four on the same day (§15.6), and the CocoaPods and launch-test rows for PHR, PPM and PEM by
+lane `mobile-tests-1203` (§15.7). The rest is still open.
 
 | Gap | PMS | PHR | PPM | PEM |
 |---|---|---|---|---|
 | Privacy manifest lacks file timestamp / system boot time / disk space and ML Kit's data types | **fixed** (§15.6) | **fixed** | **fixed** | **fixed** |
-| CocoaPods not pinned in `pubspec.yaml` (depends on `flutter config`) | open | open | open | open |
-| `Podfile.lock` lists only pods without a Swift package | open (same file CRM had) | open (same short file as PMS) | ok (identical to FixFlow's) | ok (identical to FixFlow's) |
-| `RunnerTests` launch smoke test | done | open | open | open |
+| CocoaPods not pinned in `pubspec.yaml` (depends on `flutter config`) | open | **fixed** (§15.7) | **fixed** (§15.7) | **fixed** (§15.7) |
+| `Podfile.lock` lists only pods without a Swift package | open (same file CRM had) | **fixed** (§15.7; now identical to FixFlow's) | ok (identical to FixFlow's) | ok (identical to FixFlow's) |
+| `RunnerTests` launch smoke test | done | **added** (§15.7) | **added** (§15.7) | **added** (§15.7) |
 | Android adaptive icon | open | open | open | open |
 
 ### 15.6 Privacy manifest of PMS, PHR, PPM and PEM (2026-12-03, lane `mobile-privacy-1203`)
@@ -837,6 +838,34 @@ upload of each app (PMS Build 8 first: no ITMS-91053) and the archive's privacy 
 `example` (the scaffold app, bundle id `com.protoolbag.protoolbagExample`) has no privacy manifest,
 no store listing, no entitlements and no `ExportOptions.plist`: it is not a store app and was not
 changed. It links the same core; if it is ever uploaded, it needs the same manifest first.
+
+### 15.7 Launch smoke test and CocoaPods pin of PHR, PPM and PEM (2026-12-03, lane `mobile-tests-1203`)
+
+So that their future Xcode Cloud workflows can mark the Test action **Required to Pass** from the
+first run (`docs/release/XCODE-CLOUD.md`, "PHR, PPM ve PEM"):
+
+- `example_<app>/ios/RunnerTests/RunnerTests.swift` is the launch smoke test of PMS / FixFlow / CRM
+  (`testAppLaunchesWithFlutterView`), no longer the template. The `RunnerTests` target, its
+  `TEST_HOST` and the shared `Runner` scheme's Test action already existed in the three projects;
+  no project or scheme file changed.
+- `pubspec.yaml` of the three apps pins CocoaPods (`enable-swift-package-manager: false`).
+- PHR `Podfile.lock` regenerated with a plain `pod install`: the full resolution (37 pods), now
+  byte-identical to FixFlow's, CRM's, PPM's and PEM's. No `Podfile` change, no pod version change.
+- The contract test covers the Test action wiring of PMS, PHR, PPM and PEM and the pin / full
+  lock of PHR, PPM and PEM (38 tests).
+
+| Simulator, Xcode Cloud order (Xcode 26.6, iOS 26.5, iPhone 17 Pro, arm64) | PHR | PPM | PEM |
+|---|---|---|---|
+| `build-for-testing` | TEST BUILD SUCCEEDED | TEST BUILD SUCCEEDED | **not run** |
+| `test-without-building` | TEST EXECUTE SUCCEEDED, 1 test passed | TEST EXECUTE SUCCEEDED, 1 test passed | **not run** |
+| Plain `pod install` afterwards | device label restored, lock unchanged | device label restored, lock unchanged | device label restored, lock unchanged |
+
+**PEM was not built or tested**: free disk fell under the 3 GiB limit during the PPM run and the
+work stopped there. PEM has the same test file, `Podfile`, lock and scheme wiring as PPM, which is
+not build evidence. **To verify:** the same sequence for `example_pem` once disk is free, or the
+first Test run of its workflow. No Release device build, signing, archive or upload for the three
+apps in this lane. PMS keeps its unpinned `pubspec.yaml` and short `Podfile.lock` (§15.5): its
+running workflow was not touched.
 
 **Consequence for the privacy answers** (owner + DPO): the ML Kit question is now also in
 `listings/pms|phr|ppm|pem/privacy.md` (last item of section 5), as it is for FixFlow and CRM.

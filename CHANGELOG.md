@@ -180,6 +180,17 @@ release.
 - Settings: privacy policy and terms of service links (public web pages), the
   installed version instead of a hardcoded one.
 - Release scripts accept FixFlow (and PEM on Android).
+- **Launch smoke test in PHR, PPM and PEM (2026-12-03).** `RunnerTests` of the
+  three apps now carries `testAppLaunchesWithFlutterView` (as PMS, FixFlow and
+  CRM), already wired into the shared `Runner` scheme's Test action, so the
+  Xcode Cloud Test action can be Required to Pass in all six store apps. The
+  three apps pin CocoaPods in `pubspec.yaml`
+  (`enable-swift-package-manager: false`); PHR's `Podfile.lock` is the full
+  CocoaPods resolution (was the short file; now identical to the other apps',
+  GoogleMLKit 9.0.0, iOS 15.5, no pod version change). The store contract test
+  covers the Test action wiring of PMS, PHR, PPM and PEM. Simulator
+  build-for-testing + test-without-building passed for PHR and PPM; PEM was not
+  built (local disk limit) — `docs/release/XCODE-CLOUD.md`, "PHR, PPM ve PEM".
 - **Launch readiness of FixFlow and CRM (2026-12-03).** iOS privacy manifests
   declare the required-reason APIs that are in the app binary through the
   statically linked ML Kit and `package_info_plus` (file timestamp, system

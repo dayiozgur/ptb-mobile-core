@@ -33,6 +33,14 @@ dev_dependencies:
   flutter_lints: ^4.0.0
 
 flutter:
+  # iOS plugins are integrated with CocoaPods, never Swift Package Manager: image_cropper
+  # (TOCropViewController 3.x) and file_picker's DKImagePickerController (2.x in its package
+  # manifest) do not resolve together as Swift packages. Same choice as Xcode Cloud
+  # (tool/ci/xcode-cloud-post-clone.sh); set here so it does not depend on the machine's
+  # `flutter config`. See docs/release/XCODE-CLOUD.md.
+  config:
+    enable-swift-package-manager: false
+
   uses-material-design: true
 
   assets:
