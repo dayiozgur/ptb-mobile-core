@@ -111,9 +111,9 @@ cd <app>/ios && pod install                         # cihaz derlemesine dönmede
 Kapatırken `Podfile` cihaz etiketini geri yazar. Simülatörde ML Kit'in (OCR / barkod) doğru
 çalıştığı iddia edilmez; amaç bağlanma ve açılıştır. Gerçek tarama cihazda doğrulanır.
 
-PMS'te `RunnerTests` artık bir açılış testi taşır (`testAppLaunchesWithFlutterView`: pencere
-sahnesi bağlandı ve kökü `FlutterViewController`). Diğer altı uygulamada şablon test durur;
-onlara Test eylemi eklenirse aynı test kopyalanabilir.
+PMS, FixFlow ve CRM'de `RunnerTests` bir açılış testi taşır (`testAppLaunchesWithFlutterView`:
+pencere sahnesi bağlandı ve kökü `FlutterViewController`). Diğer dört uygulamada şablon test
+durur; onlara Test eylemi eklenirse aynı test kopyalanır.
 
 Yerel kanıt (2026-12-03, Xcode 26.6, iOS 26.5 simülatör, Apple Silicon, `example_pms`, Xcode
 Cloud ile aynı sıra: SPM kapalı `flutter pub get` -> `PTB_MLKIT_SIM_ARM64=1 pod install` ->
@@ -130,6 +130,58 @@ Xcode Cloud'da henüz doğrulanmadı: `CI_XCODEBUILD_ACTION` değişkeninin post
 olması ve `test-without-building` ortamında post-clone betiğinin çalışıp çalışmadığı (her iki
 durum için de betikler hazır; ilk Test koşusunun günlüğüne bak). Xcode 27 / iOS 27 simülatöründe
 de denenmedi (yerelde yok).
+
+## FixFlow ve CRM: workflow değerleri ve yerel kanıt (2026-12-03)
+
+Lansmanın iki öncü uygulaması için repoda eksik kalan bir şey yok; workflow'ları sahip oluşturur.
+
+| | FixFlow | CRM |
+|---|---|---|
+| Workspace | `example_fixflow/ios/Runner.xcworkspace` | `example_crm/ios/Runner.xcworkspace` |
+| Şema | `Runner` (paylaşımlı, `RunnerTests` dahil) | `Runner` |
+| Bundle id | `com.protoolbag.fixflow` | `com.protoolbag.crm` |
+| Başlangıç koşulu dosya filtresi | `example_fixflow/**`, `lib/**`, `ios/**`, `tool/**` | `example_crm/**`, `lib/**`, `ios/**`, `tool/**` |
+| App ID yetenekleri (Apple Developer) | Push Notifications, Associated Domains | Push Notifications, Associated Domains |
+| Sürüm | `1.0.0` (derleme numarası Xcode Cloud'dan) | `1.0.0` |
+
+Ortam değişkenleri ve eylemler yukarıdaki "Sahibin yapacakları" ile aynıdır (Archive + Test,
+Test **Required to Pass**, TestFlight Internal Testing). Dosya filtresinde kök `ios/**`
+(çekirdeğin yerel eklentisi) ve `tool/**` (post-clone betiği, ML Kit yardımcısı) da bulunmalı:
+bunlar değişince de uygulama yeniden derlenmelidir. `Runner.entitlements` içinde `applinks:` ve
+`aps-environment` var: iki yetenek App ID'de açık olmalıdır. Otomatik imzalamanın bunları kendisi
+açıp açmadığı Xcode Cloud'da doğrulanmadı; ilk arşiv imza hatası verirse önce buraya bak.
+
+CocoaPods sabitlendi: iki uygulamanın `pubspec.yaml` dosyasında
+`flutter: config: enable-swift-package-manager: false` var. Makinenin `flutter config` ayarı ne
+olursa olsun eklentiler CocoaPods ile gelir (post-clone betiğindeki küresel ayar ile aynı sonuç;
+yerelde küresel ayarı değiştirmek gerekmez). CRM'in `Podfile.lock` dosyası bu biçimde yeniden
+üretildi ve artık FixFlow'unkiyle aynıdır (37 pod; önceki dosya yalnız Swift paketi olmayan
+pod'ları içeriyordu, kalanlar Xcode Cloud'da her koşuda yeniden çözülüyordu).
+
+Yerel kanıt (Xcode 26.6, iOS 26.5 simülatör, iPhone 17 Pro, Apple Silicon; Xcode Cloud sırası:
+`flutter pub get` -> `PTB_MLKIT_SIM_ARM64=1 pod install` -> `xcodebuild build-for-testing` ->
+`xcodebuild test-without-building` -> bayraksız `pod install` ->
+`xcodebuild build -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO`):
+
+| | FixFlow | CRM |
+|---|---|---|
+| `build-for-testing` | TEST BUILD SUCCEEDED | TEST BUILD SUCCEEDED |
+| `test-without-building` | TEST EXECUTE SUCCEEDED, `testAppLaunchesWithFlutterView` geçti | TEST EXECUTE SUCCEEDED, aynı test geçti |
+| Release cihaz derlemesi (imzasız) | BUILD SUCCEEDED, `platform IOS`, `minos 15.5`, arm64 | BUILD SUCCEEDED, `platform IOS`, `minos 15.5`, arm64 |
+| Ürün `Info.plist` | `com.protoolbag.fixflow`, "Protoolbag FixFlow", 1.0.0, `UIDeviceFamily` = 1 | `com.protoolbag.crm`, "Protoolbag CRM", 1.0.0, `UIDeviceFamily` = 1 |
+
+İmzalama, arşiv ve yükleme denenmedi (sahibin hesabı gerekir); entitlement'lar imzasız derlemede
+doğrulanmaz.
+
+Bağlantı dönüşü (`ptbfixflow://oauth-callback`, `ptbcrm://oauth-callback`) ve UIScene: Flutter
+3.47.5 motoru, sahne olaylarını benimsememiş eklentiler için yedek yol taşır
+(`sceneFallbackOpenURLContexts:` -> `application:openURL:options:`,
+`sceneFallbackContinueUserActivity:` -> `application:continueUserActivity:restorationHandler:`,
+`sceneWillConnectFallback:`; motor ikilisinde seçiciler mevcut). `app_links` 6.4.1 yalnız uygulama
+temsilcisi olarak kayıtlıdır, yani bağlantıyı bu yedek yoldan alır. Simülatörde
+`xcrun simctl openurl ... ptbcrm://oauth-callback` sistemi "Open in Protoolbag CRM?" onayına
+getirdi (şema kayıtlı); onaya dokunulamadığı için Dart tarafına ulaştığı simülatörde
+GÖRÜLMEDİ. Cihazda doğrulanacaklar listesindeki madde geçerliliğini korur.
 
 ## GitHub iOS işi ile birlikte yaşama
 

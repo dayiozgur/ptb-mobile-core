@@ -21,7 +21,7 @@ the app). Status bar clean (9:41, full battery, no carrier text). No device fram
 |---|---|---|
 | App Store iPhone 6.9" | 1320 x 2868 (or 1290 x 2796) | Required (3 to 10 images) |
 | App Store iPhone 6.5" | 1284 x 2778 (or 1242 x 2688) | Only if no 6.9" set is given; otherwise optional (to verify in the console) |
-| App Store iPad 13" | 2064 x 2752 (or 2048 x 2732) | **Required: the app declares iPad support** (`UIDeviceFamily` iPhone + iPad in `example_crm/ios`). Alternative: set the device family to iPhone only before the first submission (owner decision, cannot be reversed after publication). |
+| App Store iPad 13" | 2064 x 2752 (or 2048 x 2732) | Not needed: the app is iPhone only since 2026-12-02 (`TARGETED_DEVICE_FAMILY = 1` in `example_crm/ios`). Adding iPad later is allowed; removing it after publication is not. |
 | Google Play phone | 1080 x 1920 up to 1080 x 2400 (16:9 to 9:16), 2 to 8 images | Required, minimum 2 |
 | Google Play 7" and 10" tablet | 1200 x 1920 / 1600 x 2560 | Optional; recommended only if a tablet layout pass is done |
 | Play assets | icon 512 x 512, feature graphic 1024 x 500 | Required, not yet produced (design item) |

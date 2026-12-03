@@ -180,6 +180,22 @@ release.
 - Settings: privacy policy and terms of service links (public web pages), the
   installed version instead of a hardcoded one.
 - Release scripts accept FixFlow (and PEM on Android).
+- **Launch readiness of FixFlow and CRM (2026-12-03).** iOS privacy manifests
+  declare the required-reason APIs that are in the app binary through the
+  statically linked ML Kit and `package_info_plus` (file timestamp, system
+  boot time, disk space; only `UserDefaults` was declared) and repeat the data
+  types Google declares for ML Kit, whose own manifests do not reach the app
+  bundle. Both apps pin CocoaPods in `pubspec.yaml`
+  (`enable-swift-package-manager: false`); CRM's `Podfile.lock` is the full
+  CocoaPods resolution. `RunnerTests` launch smoke test in both. Android
+  adaptive launcher icon (from the existing brand icon). CRM URL type name
+  `com.protoolbag.crm.oauth`. Link verification templates for the two hosts
+  moved to `docs/release/app-links/` (`<TEAM_ID>`,
+  `<SHA256_CERT_FINGERPRINT>`). `test/release/launch_apps_store_contract_test.dart`
+  keeps the native configuration of the two apps from regressing. Built
+  locally: simulator test, unsigned Release device build and debug APK of
+  both; nothing signed or uploaded. Checklist:
+  `docs/store/STORE-READINESS-2026-11.md` §15.
 
 ### Keywords
 18 new keys (tr / en / de / it) are proposed in

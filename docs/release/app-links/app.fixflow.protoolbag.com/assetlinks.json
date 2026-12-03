@@ -7,8 +7,7 @@
       "namespace": "android_app",
       "package_name": "com.protoolbag.protoolbag_fixflow",
       "sha256_cert_fingerprints": [
-        "<PLAY_APP_SIGNING_SHA256_FINGERPRINT>",
-        "<UPLOAD_KEY_SHA256_FINGERPRINT_OPTIONAL>"
+        "<SHA256_CERT_FINGERPRINT>"
       ]
     }
   }
