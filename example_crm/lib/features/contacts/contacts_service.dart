@@ -134,14 +134,23 @@ class ContactsService {
   /// submitEntity ile offline-aware; contacts bespoke tablo, kendi handler'ı.)
   void _ensureHandler() {
     if (_handlerReady || !sl.isRegistered<OfflineSyncService>()) return;
-    sl<OfflineSyncService>().registerHandler(_kContactCreateOp, (op) async {
-      final data = op.data['insert'];
-      if (data is Map) {
-        await _sb.from('contacts').insert(Map<String, dynamic>.from(data));
-      }
-      return true; // başarı → kuyruktan sil
-    });
+    sl<OfflineSyncService>().registerHandler(_kContactCreateOp, replayCreate);
     _handlerReady = true;
+  }
+
+  /// Replays a queued contact insert. The client names the row
+  /// (`contacts.id` = the queue's request id): a second send of an insert whose
+  /// answer was lost hits the primary key and counts as done; any other unique
+  /// violation is refused for good ([OfflineWriteRejected]).
+  Future<bool> replayCreate(PendingOperation op) async {
+    final data = op.data['insert'];
+    if (data is Map) {
+      final row = ClientRowId.withId(Map<String, dynamic>.from(data), op);
+      await ClientRowId.insertOnce(() async {
+        await _sb.from('contacts').insert(row);
+      }, what: 'contact (${op.id})');
+    }
+    return true; // success → removed from the queue
   }
 
   /// Yeni kişi ekle. Online → hemen yaz + id döner. Offline → kuyruğa al

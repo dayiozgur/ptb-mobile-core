@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/logger.dart';
+import 'client_row_id.dart';
 import 'offline_sync_service.dart';
 
 /// Çevrimdışıyken kuyruğa alınmış generic write işlemlerini ([PendingOperation])
@@ -36,10 +37,12 @@ class SupabaseReplayDispatcher {
     Set<String>? allowedRpcFunctions,
     Set<String>? allowedTables,
     Map<String, String>? requestIdParams,
+    Set<String>? clientIdTables,
   })  : _allowedRpcFunctions =
             allowedRpcFunctions ?? defaultAllowedRpcFunctions,
         _allowedTables = allowedTables ?? defaultAllowedTables,
-        _requestIdParams = requestIdParams ?? defaultRequestIdParams;
+        _requestIdParams = requestIdParams ?? defaultRequestIdParams,
+        _clientIdTables = clientIdTables ?? defaultClientIdTables;
 
   final SupabaseClient _client;
 
@@ -51,6 +54,9 @@ class SupabaseReplayDispatcher {
 
   /// RPC → name of its request-id parameter.
   final Map<String, String> _requestIdParams;
+
+  /// Tables whose inserts are sent with the request id as the row `id`.
+  final Set<String> _clientIdTables;
 
   /// RPCs that take the client's request id and write once per id (a second
   /// send returns the first result). The queue's key
@@ -89,6 +95,21 @@ class SupabaseReplayDispatcher {
   /// Bilinen offline-insert tabloları (RLS zaten sunucuda geçerlidir; bu
   /// liste istemci tarafında keyfi hedefleri keser).
   static const Set<String> defaultAllowedTables = {
+    'comments',
+    'attendance_records',
+    'leave_requests',
+    'calendar_events',
+    'todo_items',
+    'work_requests',
+  };
+
+  /// Insert tables where the client names the row ([ClientRowId]): the
+  /// request id is sent as `id`, a second send hitting the primary key counts
+  /// as done. Verified in the database per table (2026-12-03): `id` uuid
+  /// primary key with a default, `authenticated` may insert it, no BEFORE
+  /// INSERT trigger rewrites it. Every table of [defaultAllowedTables] passes;
+  /// a table that fails any of these stays out of this set.
+  static const Set<String> defaultClientIdTables = {
     'comments',
     'attendance_records',
     'leave_requests',
@@ -142,7 +163,16 @@ class SupabaseReplayDispatcher {
               'genericRpc replay REDDEDİLDİ: "$fn" allow-list dışı (${op.id})');
           return false;
         }
-        final res = await _callRpc(fn, op);
+        final dynamic res;
+        try {
+          res = await _callRpc(fn, op);
+        } on PostgrestException catch (e) {
+          // `client_request_id_conflict` (23505) and any other unique
+          // violation: the server holds a conflicting row; retrying cannot help.
+          final refused = ClientRowId.rejectionFor(e);
+          if (refused != null) throw refused;
+          rethrow;
+        }
         // fn_pdks_geo_punch answers a locked month in its body, not with an
         // error: turn it into the same 55000 the lock trigger raises so the
         // queue drops it and tells the user instead of reporting success.
@@ -166,7 +196,19 @@ class SupabaseReplayDispatcher {
               'tableInsert replay REDDEDİLDİ: "$table" allow-list dışı (${op.id})');
           return false;
         }
-        await _client.from(table).insert(op.insertRow);
+        if (_clientIdTables.contains(table)) {
+          final row = ClientRowId.withId(op.insertRow, op);
+          await ClientRowId.insertOnce(
+            () async {
+              await _client.from(table).insert(row);
+            },
+            what: '$table (${op.id})',
+            sameRowConstraints:
+                table == 'attendance_records' ? ClientRowId.punchSameRow : const {},
+          );
+        } else {
+          await _client.from(table).insert(op.insertRow);
+        }
         Logger.debug('Replayed INSERT: $table (${op.id})');
         return true;
 

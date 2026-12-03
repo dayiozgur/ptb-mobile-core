@@ -175,6 +175,25 @@ void main() {
           params: any(named: 'params'))).thenAnswer((_) {
         calls++;
         return FakeFilterBuilder<dynamic>(
+          error: const PostgrestException(message: 'timeout', code: '57014'),
+        );
+      });
+
+      await expectLater(
+        dispatcher.dispatch(logWork()),
+        throwsA(isA<PostgrestException>().having((e) => e.code, 'code', '57014')),
+      );
+      expect(calls, 1);
+    });
+
+    test(
+        'client_request_id_conflict (23505) → refused for good with a reason, '
+        'no second call (not retried three times)', () async {
+      var calls = 0;
+      when(() => h.client.rpc<dynamic>('fn_ppm_log_work',
+          params: any(named: 'params'))).thenAnswer((_) {
+        calls++;
+        return FakeFilterBuilder<dynamic>(
           error: const PostgrestException(
             message: 'client_request_id_conflict',
             code: '23505',
@@ -184,8 +203,9 @@ void main() {
 
       await expectLater(
         dispatcher.dispatch(logWork()),
-        throwsA(isA<PostgrestException>()
-            .having((e) => e.code, 'code', '23505')),
+        throwsA(isA<OfflineWriteRejected>()
+            .having((e) => e.reason, 'reason', OperationRejection.conflict)
+            .having((e) => e.messageKey, 'key', 'offline.rejected.duplicate')),
       );
       expect(calls, 1);
     });

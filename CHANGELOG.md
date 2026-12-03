@@ -82,11 +82,26 @@ release.
   a **FixFlow status change** sends it as `clientRequestId` to
   `status-transition` (new optional `FixflowStatusService.executeTransition(
   clientRequestId:)`), next to the `expectedStatus` it already sent. Server
-  side: platform proposals `20261113190985` (work log) and `20261113190986`
-  + the `status-transition` function (status change) — neither is required
-  for this build to work. Direct online writes are unchanged. Still without
-  that protection: the other queued inserts (leave request, punch, CRM
-  activity, form submission).
+  side: platform proposal `20261113190985` (work log; the status-transition
+  side, proposal `190986`, is deferred to after launch — the deployed function
+  ignores `clientRequestId`). This build works with or without it. Direct
+  online writes are unchanged.
+- **The client names the row for the other queued inserts (2026-12-03).** New
+  `ClientRowId` (`client_row_id.dart`): the queue's request id is the row's
+  primary key; a second send hitting it (`23505`) counts as done. Applies to
+  `leave_requests`, `attendance_records` (punch; the unique staff / day /
+  entry time counts as the same punch), `calendar_events`, `todo_items`,
+  `work_requests` (`SupabaseReplayDispatcher.defaultClientIdTables`) and the
+  CRM example's `contacts`. Verified per table in the database: uuid primary
+  key with a default, `authenticated` may insert `id`, no BEFORE INSERT trigger
+  rewrites it. Cannot apply: CRM activity (`fn_crm_log_activity` makes the id
+  itself, no parameter) and form submission (`form-submit` takes no new id).
+- **A conflict is refused once, not retried (2026-12-03).** A `23505` on any
+  constraint other than the row's own id, or `client_request_id_conflict`
+  from a function, removes the write from the queue and shows the one-time
+  "rejected" notice (key `offline.rejected.duplicate`, platform keyword
+  proposal `20261113190987`; English built-in text until it is applied)
+  instead of three attempts and "could not be sent after several attempts".
 - **System forms follow the app language, as on the web (2026-12-03).** A
   form definition can name a `keywords` key per text in `metadata.i18n`
   (template `name` / `description`, section `title` / `description`, field
