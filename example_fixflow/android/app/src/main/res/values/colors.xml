@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edge colour of the brand icon; behind the (opaque) adaptive-icon foreground. -->
+    <color name="ic_launcher_background">#224480</color>
+</resources>
