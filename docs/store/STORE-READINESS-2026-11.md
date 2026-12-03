@@ -65,14 +65,18 @@ Legend: ✅ in place · 🔧 fixed in this lane (commit in §11) · ⚠️ gap, 
 | | PMS | CRM | PHR | PPM | FixFlow | PEM |
 |---|---|---|---|---|---|---|
 | Android minSdk / targetSdk / compileSdk | 24 / 36 / 36 | 24 / 36 / 36 | 24 / 36 / 36 | 24 / 36 / 36 | 24 / 36 / 36 | 24 / 36 / 36 |
-| iOS deployment target (Xcode project) | 13.0 ❓ | 13.0 ❓ | 13.0 ❓ | 15.0 | 13.0 ❓ | 15.0 |
+| iOS deployment target (Xcode project) | 15.5 | 15.5 | 15.5 | 15.5 | 15.5 | 15.5 |
 | Device families (iOS) | iPhone + iPad | iPhone + iPad | iPhone + iPad | iPhone + iPad | iPhone + iPad | iPhone + iPad |
 
 - Android values are the toolchain defaults of the installed SDK (`flutter.minSdkVersion` = 24,
   `targetSdkVersion` = 36, `compileSdkVersion` = 36; Java 17). Google Play requires new apps and
   updates to target a recent API level (API 35 since 31 Aug 2025); 36 satisfies that. The exact level
   required on the submission date: **to verify** in Play Console.
-- **iOS deployment target, to verify:** four projects say 13.0. The ML Kit pods in the committed
+- **iOS deployment target: resolved 2026-12-03.** All projects and Podfiles are at 15.5, the
+  minimum of the ML Kit 9.0.0 pods (`google_mlkit_text_recognition` 0.17.1,
+  `google_mlkit_barcode_scanning` 0.16.1, `google_mlkit_commons` 0.13.0); an unsigned PMS Release
+  device build links with `minos 15.5` (see `docs/release/XCODE-CLOUD.md`, "Test eylemi"). The
+  text below is the earlier finding, kept for history: four projects said 13.0. The ML Kit pods in the committed
   `Podfile.lock` (GoogleMLKit 6.0.0, pulled in by the text-recognition and barcode plugins of the
   shared core) state a higher minimum iOS version than 13.0. The lock files exist, so `pod install`
   succeeded at some point, but no iOS build was run here. If the archive fails on the deployment
