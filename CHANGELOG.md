@@ -70,6 +70,22 @@ release.
   grant was revoked. A scan test guards every `staffs` select.
 
 ### Added
+- **System forms follow the app language, as on the web (2026-12-03).** A
+  form definition can name a `keywords` key per text in `metadata.i18n`
+  (template `name` / `description`, section `title` / `description`, field
+  `label` / `placeholder` / `help_text` / `regex_message`, `options`
+  value → key, grid `columns` / `column_options`) — the contract the web reads
+  and platform migrations 190971 / 190975 wrote on the FixFlow system forms.
+  New `form_i18n.dart` (`applyTemplateI18n`, `applyFieldI18n`,
+  `templateI18nKeys`, `rowI18nKey`, `rowI18nMap`, `formLabelLookupFrom`);
+  `DynamicFormWidget` shows the translated definition and re-translates when
+  the language changes or the keywords arrive. A row without a key, or a key
+  without a translation, shows its literal (tenant-authored forms are
+  untouched); stored values, field codes and rules never change.
+  `FormSection.metadata` is now parsed (it was dropped). New copy helpers:
+  `FormTemplate.copyWith`, `FormSection.copyWith`, `FormField.copyWith`,
+  `FieldOptions.withItems`, `FieldOption.withLabel`,
+  `FieldValidation.withRegexMessage`.
 - Settings → **Delete my account** (all six apps): two-sentence explanation,
   then the app's public page `https://app.<code>.protoolbag.com/legal/account-deletion`
   in the browser. Independent of the server endpoint (2026-11-14).

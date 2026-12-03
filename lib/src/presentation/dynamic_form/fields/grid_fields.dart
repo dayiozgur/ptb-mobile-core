@@ -40,11 +40,17 @@ class _GridColumn {
   final String type; // text | number | currency | select | checkbox | date | computed
   final List<String> options;
 
+  /// Shown label per option value, set when the form is translated
+  /// (`metadata.i18n.column_options`, see `form_i18n.dart`). The stored cell
+  /// value stays the option value.
+  final Map<String, String> optionLabels;
+
   const _GridColumn({
     required this.key,
     required this.label,
     required this.type,
     this.options = const [],
+    this.optionLabels = const {},
   });
 
   factory _GridColumn.fromMap(Map<dynamic, dynamic> m) => _GridColumn(
@@ -54,6 +60,10 @@ class _GridColumn {
         options: ((m['options'] as List?) ?? const [])
             .map((e) => e.toString())
             .toList(),
+        optionLabels: m['optionLabels'] is Map
+            ? (m['optionLabels'] as Map)
+                .map((k, v) => MapEntry(k.toString(), v.toString()))
+            : const {},
       );
 }
 
@@ -94,6 +104,16 @@ class _GridFieldViewState extends State<_GridFieldView> {
     super.initState();
     _parseConfig();
     _initRows();
+  }
+
+  @override
+  void didUpdateWidget(covariant _GridFieldView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Column labels follow the language: the translated field arrives as a
+    // new definition (keywords loaded / language changed). Rows are kept.
+    if (!identical(oldWidget.ctx.field, widget.ctx.field)) {
+      _parseConfig();
+    }
   }
 
   @override
@@ -324,7 +344,8 @@ class _GridFieldViewState extends State<_GridFieldView> {
       case 'select':
         input = AppDropdown<dynamic>(
           items: col.options
-              .map((o) => AppDropdownItem<dynamic>(value: o, label: o))
+              .map((o) => AppDropdownItem<dynamic>(
+                  value: o, label: col.optionLabels[o] ?? o))
               .toList(),
           value: value,
           enabled: enabled,

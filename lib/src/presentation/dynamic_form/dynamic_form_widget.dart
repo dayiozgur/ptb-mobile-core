@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide FormField;
 import 'package:protoolbag_core/protoolbag_core.dart';
 
@@ -10,6 +12,11 @@ import 'field_registry.dart';
 /// (`_errors`) tutar, kural motorunu (`template.rules`) çalıştırır ve her alanı
 /// registry'den çözdüğü [FieldWidget] ile render eder. Alan widget'ları state
 /// tutmaz; değeri render eder, değişikliği `onChanged` ile bildirir.
+///
+/// Texts follow the active language where the definition names a keyword
+/// (`metadata.i18n`, same contract as the web — see `form_i18n.dart`); a row
+/// without a key, or a key without a translation, shows its literal. Values,
+/// rules and validation work on the field codes and never on the texts.
 ///
 /// - [initialValues]: düzenleme/görüntüleme için `code → değer` haritası.
 /// - [viewMode]: `true` ise salt-okunur, submit butonu gizli.
@@ -66,16 +73,58 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
   /// Kural motorunca dinamik zorunlu/opsiyonel yapılan alanlar.
   Map<String, bool> _dynamicRequired = <String, bool>{};
 
+  /// [DynamicFormWidget.template] with the texts of the active language.
+  /// Everything shown is read from here; `widget.template` stays the stored
+  /// definition.
+  late FormTemplate _template;
+
+  /// Re-translates when the language changes or the keywords arrive from the
+  /// server (the service emits on both).
+  StreamSubscription<AppLocale>? _localeSub;
+
   @override
   void initState() {
     super.initState();
+    _template = _translated(widget.template);
+    _listenToLanguage();
     _seedValues();
     _applyRules();
   }
 
   @override
+  void dispose() {
+    _localeSub?.cancel();
+    super.dispose();
+  }
+
+  /// The localization service of the app, or `null` (isolated widget tests).
+  LocalizationService? get _localization =>
+      sl.isRegistered<LocalizationService>() ? sl<LocalizationService>() : null;
+
+  FormTemplate _translated(FormTemplate template) {
+    final localization = _localization;
+    if (localization == null) return template;
+    return applyTemplateI18n(
+      template,
+      formLabelLookupFrom(localization.translate),
+    );
+  }
+
+  void _listenToLanguage() {
+    final localization = _localization;
+    if (localization == null) return;
+    _localeSub = localization.localeStream.listen((_) {
+      if (!mounted) return;
+      setState(() => _template = _translated(widget.template));
+    });
+  }
+
+  @override
   void didUpdateWidget(covariant DynamicFormWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.template != widget.template) {
+      _template = _translated(widget.template);
+    }
     if (oldWidget.template != widget.template ||
         oldWidget.initialValues != widget.initialValues) {
       _values.clear();
@@ -321,7 +370,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
   bool _validate() {
     final errors = <String, String?>{};
 
-    for (final field in widget.template.allFields) {
+    for (final field in _template.allFields) {
       final widgetImpl = resolveFieldWidget(field.fieldType);
       if (widgetImpl.isDisplayOnly) continue;
       if (_hidden.contains(field.code)) continue;
@@ -452,7 +501,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
   // ---------------------------------------------------------------------------
 
   String _t(String key, String fallback) {
-    final translated = sl<LocalizationService>().translate(key);
+    final translated = _localization?.translate(key) ?? key;
     return translated == key ? fallback : translated;
   }
 
@@ -462,7 +511,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final sections = widget.template.sections;
+    final sections = _template.sections;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
