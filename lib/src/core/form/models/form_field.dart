@@ -237,6 +237,13 @@ class FieldOptions {
   /// Liste kategorisi
   final String? listCategory;
 
+  /// Rows of a "one choice per row" matrix (`matrix_input` with `options.rows`
+  /// + `options.cols`): `value` is the stored row key, `label` the shown text.
+  final List<FieldOption> rows;
+
+  /// Choices of that matrix (`options.cols`).
+  final List<FieldOption> cols;
+
   const FieldOptions({
     this.type = 'static',
     this.items = const [],
@@ -249,7 +256,32 @@ class FieldOptions {
     this.dependsOn,
     this.characteristicId,
     this.listCategory,
+    this.rows = const [],
+    this.cols = const [],
   });
+
+  /// `options.rows` / `options.cols` entries: `{label,value}` objects or plain
+  /// strings; the value is always a non-empty string (the label when the
+  /// object has no value). Entries without any text are left out.
+  static List<FieldOption> _matrixItems(dynamic raw) {
+    if (raw is! List) return const [];
+    final out = <FieldOption>[];
+    for (final e in raw) {
+      if (e is String && e.isNotEmpty) {
+        out.add(FieldOption(value: e, label: e));
+      } else if (e is Map) {
+        final v = e['value'];
+        final l = e['label'];
+        final value = v is String && v.isNotEmpty
+            ? v
+            : (l is String && l.isNotEmpty ? l : '');
+        if (value.isEmpty) continue;
+        out.add(FieldOption(
+            value: value, label: l is String && l.isNotEmpty ? l : value));
+      }
+    }
+    return out;
+  }
 
   /// Bir `items` elemanını [FieldOption]'a çevir. Eleman obje `{value,label}`
   /// VEYA düz string/sayı olabilir (web bazı select alanlarını `["Junior",...]`
@@ -284,6 +316,8 @@ class FieldOptions {
           : null,
       characteristicId: json['characteristicId'] as String?,
       listCategory: json['listCategory'] as String?,
+      rows: _matrixItems(json['rows']),
+      cols: _matrixItems(json['cols']),
     );
   }
 
@@ -300,7 +334,28 @@ class FieldOptions {
       'dependsOn': dependsOn?.toJson(),
       'characteristicId': characteristicId,
       'listCategory': listCategory,
+      if (rows.isNotEmpty) 'rows': rows.map((e) => e.toJson()).toList(),
+      if (cols.isNotEmpty) 'cols': cols.map((e) => e.toJson()).toList(),
     };
+  }
+
+  /// The same configuration with translated matrix rows / choices.
+  FieldOptions withMatrix(List<FieldOption> rows, List<FieldOption> cols) {
+    return FieldOptions(
+      type: type,
+      items: items,
+      table: table,
+      valueField: valueField,
+      labelField: labelField,
+      filters: filters,
+      searchFields: searchFields,
+      orderBy: orderBy,
+      dependsOn: dependsOn,
+      characteristicId: characteristicId,
+      listCategory: listCategory,
+      rows: rows,
+      cols: cols,
+    );
   }
 
   /// The same configuration with another item list (translated labels).
@@ -317,6 +372,8 @@ class FieldOptions {
       dependsOn: dependsOn,
       characteristicId: characteristicId,
       listCategory: listCategory,
+      rows: rows,
+      cols: cols,
     );
   }
 

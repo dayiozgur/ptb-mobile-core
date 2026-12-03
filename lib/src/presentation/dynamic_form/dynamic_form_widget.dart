@@ -400,6 +400,14 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
       }
       return null;
     }
+    // One-choice-per-row matrix: every row needs a valid choice.
+    final choice = matrixChoiceShape(field);
+    if (choice != null) {
+      if (required && !isMatrixChoiceComplete(choice, value)) {
+        return _t('validation.required', 'Bu alan zorunludur');
+      }
+      return null;
+    }
     if (required && _isEmpty(value)) {
       return _t('validation.required', 'Bu alan zorunludur');
     }

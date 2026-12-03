@@ -70,6 +70,16 @@ release.
   grant was revoked. A scan test guards every `staffs` select.
 
 ### Added
+- **"One choice per row" matrix in the dynamic form (2026-12-03).** A
+  `matrix_input` field with `options.rows` + `options.cols` (strings or
+  `{label,value}`) and no `metadata.columns` shows one radio group per row
+  (web parity, platform commit 850e03751). Value `{ "<row>": "<choice>" }`,
+  unanswered rows omitted; the stored value is read back as an object or as
+  JSON text. Required means every row has a valid choice (same message);
+  read-only shows the chosen label per row or "—". Labels follow
+  `metadata.i18n.rows` / `metadata.i18n.columns` (literal fallback). New public
+  API `matrixChoiceShape`, `parseMatrixChoiceValue`, `isMatrixChoiceComplete`,
+  `FieldOptions.rows` / `cols` / `withMatrix`. The grid matrix is unchanged.
 - **A queued write is applied once (2026-12-03).** Every write in the
   offline queue is sent under one request id on every attempt
   (`PendingOperation.clientRequestId` — the queue's key when it is a uuid),
