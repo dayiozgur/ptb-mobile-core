@@ -451,10 +451,7 @@ void main() {
     });
   }
 
-  // PMS is not in this list: its pubspec has no pin and its Podfile.lock is
-  // still the short one (§15.5); Xcode Cloud turns the package manager off
-  // itself, so its workflow is not affected.
-  for (final dir in ['example_phr', 'example_ppm', 'example_pem']) {
+  for (final dir in _otherStoreApps) {
     test('$dir: CocoaPods pinned, Podfile.lock is the full resolution', () {
       expect(
         _read('$dir/pubspec.yaml'),
@@ -468,6 +465,28 @@ void main() {
       expect(lock, contains('GoogleMLKit/MLKitCore (9.0.0)'));
     });
   }
+
+  test('the six store apps resolve to the same pods: one Podfile.lock, byte '
+      'for byte', () {
+    // Every iOS plugin comes from the shared core, the six Podfiles are the
+    // same file and the lock is written by a plain `pod install` with Swift
+    // packages off. A lock that differs was resolved another way (Swift
+    // packages on, another CocoaPods version, a partial install) — or the app
+    // got a plugin of its own; only then take it out of this comparison.
+    final dirs = [for (final app in _apps) app.dir, ..._otherStoreApps];
+    final reference = File('${dirs.first}/ios/Podfile.lock').readAsBytesSync();
+    final podfile = _read('${dirs.first}/ios/Podfile');
+    for (final dir in dirs.skip(1)) {
+      expect(_read('$dir/ios/Podfile'), podfile,
+          reason: '$dir/ios/Podfile differs from ${dirs.first}');
+      expect(
+        File('$dir/ios/Podfile.lock').readAsBytesSync(),
+        orderedEquals(reference),
+        reason: '$dir/ios/Podfile.lock differs from ${dirs.first} — run a '
+            'plain `pod install` in $dir/ios (pubspec pin on)',
+      );
+    }
+  });
 
   test('launch apps: the privacy manifest is a resource of the Runner target',
       () {

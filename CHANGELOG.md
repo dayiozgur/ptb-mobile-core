@@ -224,6 +224,13 @@ release.
   covers the Test action wiring of PMS, PHR, PPM and PEM. Simulator
   build-for-testing + test-without-building passed for PHR and PPM; PEM was not
   built (local disk limit) — `docs/release/XCODE-CLOUD.md`, "PHR, PPM ve PEM".
+- **PMS: CocoaPods pinned, full `Podfile.lock` (2026-12-03).** `example_pms`
+  got the same `pubspec.yaml` pin as the other five apps and its
+  `Podfile.lock` was regenerated with a plain `pod install` (CocoaPods 1.17.0,
+  37 pods): byte for byte the file of FixFlow, CRM, PHR, PPM and PEM. No pod
+  version, `Podfile`, project or scheme change. The store contract test now
+  holds the pin for PMS too and compares the six lock files. Not built or
+  tested on the simulator here.
 - **Launch readiness of FixFlow and CRM (2026-12-03).** iOS privacy manifests
   declare the required-reason APIs that are in the app binary through the
   statically linked ML Kit and `package_info_plus` (file timestamp, system

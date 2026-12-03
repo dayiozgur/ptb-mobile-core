@@ -800,13 +800,17 @@ account-deletion page (B1), DPO review of the privacy answers.
 The findings of §15.2 come from the shared core, so they apply to every app. Lane
 `mobile-launch-1203` changed FixFlow and CRM only; the privacy manifest row was closed for the
 other four on the same day (§15.6), and the CocoaPods and launch-test rows for PHR, PPM and PEM by
-lane `mobile-tests-1203` (§15.7). The rest is still open.
+lane `mobile-tests-1203` (§15.7). PMS got the same pin and lock later that day (lane
+`mobile-i18n-1203`): `pubspec.yaml` pinned, `Podfile.lock` regenerated with a plain `pod install`
+(CocoaPods 1.17.0) — byte for byte the file of the other five; `Podfile`, Xcode project and scheme
+unchanged; **not built or tested on the simulator in that lane** (the first Test run of the PMS
+workflow is the evidence). The rest is still open.
 
 | Gap | PMS | PHR | PPM | PEM |
 |---|---|---|---|---|
 | Privacy manifest lacks file timestamp / system boot time / disk space and ML Kit's data types | **fixed** (§15.6) | **fixed** | **fixed** | **fixed** |
-| CocoaPods not pinned in `pubspec.yaml` (depends on `flutter config`) | open | **fixed** (§15.7) | **fixed** (§15.7) | **fixed** (§15.7) |
-| `Podfile.lock` lists only pods without a Swift package | open (same file CRM had) | **fixed** (§15.7; now identical to FixFlow's) | ok (identical to FixFlow's) | ok (identical to FixFlow's) |
+| CocoaPods not pinned in `pubspec.yaml` (depends on `flutter config`) | **fixed** (2026-12-03, lane `mobile-i18n-1203`) | **fixed** (§15.7) | **fixed** (§15.7) | **fixed** (§15.7) |
+| `Podfile.lock` lists only pods without a Swift package | **fixed** (same lane; now identical to FixFlow's) | **fixed** (§15.7; now identical to FixFlow's) | ok (identical to FixFlow's) | ok (identical to FixFlow's) |
 | `RunnerTests` launch smoke test | done | **added** (§15.7) | **added** (§15.7) | **added** (§15.7) |
 | Android adaptive icon | open | open | open | open |
 
@@ -864,8 +868,8 @@ first run (`docs/release/XCODE-CLOUD.md`, "PHR, PPM ve PEM"):
 work stopped there. PEM has the same test file, `Podfile`, lock and scheme wiring as PPM, which is
 not build evidence. **To verify:** the same sequence for `example_pem` once disk is free, or the
 first Test run of its workflow. No Release device build, signing, archive or upload for the three
-apps in this lane. PMS keeps its unpinned `pubspec.yaml` and short `Podfile.lock` (§15.5): its
-running workflow was not touched.
+apps in this lane. PMS kept its unpinned `pubspec.yaml` and short `Podfile.lock` in this lane; both
+were aligned later the same day (§15.5).
 
 **Consequence for the privacy answers** (owner + DPO): the ML Kit question is now also in
 `listings/pms|phr|ppm|pem/privacy.md` (last item of section 5), as it is for FixFlow and CRM.
