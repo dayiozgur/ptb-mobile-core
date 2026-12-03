@@ -1072,9 +1072,10 @@ class OfflineSyncService {
   /// A write that was being sent when the app was closed (or crashed) is
   /// still marked "processing" and would never be looked at again: put it
   /// back in the queue. Sending it a second time is safe for the writes that
-  /// carry their [PendingOperation.clientRequestId] to the server (comments,
-  /// work logs, status changes) or are recognised by their handler; the other
-  /// queued inserts can still be stored twice when an answer is lost.
+  /// carry their [PendingOperation.clientRequestId] to the server (inserts that
+  /// name their row — [ClientRowId] — work logs, status changes) or are
+  /// recognised by their handler; CRM activity and form submissions can still
+  /// be stored twice when an answer is lost.
   Future<void> _recoverInterrupted() async {
     try {
       for (final key in _box!.keys.toList()) {

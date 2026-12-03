@@ -96,6 +96,36 @@ void main() {
     });
   }
 
+  test(
+      'a unique violation on a non-key constraint → refused once, not retried '
+      'three times, one "duplicate" notice', () async {
+    await enqueuePunch();
+    var calls = 0;
+    sync.registerHandler(kPunchCreateOpType, (op) async {
+      calls++;
+      await ClientRowId.insertOnce(() async => throw const PostgrestException(
+          message:
+              'duplicate key value violates unique constraint "uq_work_requests_tenant_code"',
+          details: 'Key (tenant_id, code)=(t, WR-1) already exists.',
+          code: '23505'));
+      return true;
+    });
+    when(() => connectivity.isOnline).thenReturn(true);
+
+    final first = await sync.syncPendingOperations();
+    await sync.syncPendingOperations();
+    await sync.syncPendingOperations();
+
+    expect(calls, 1);
+    expect(first.rejected, 1);
+    expect(await sync.getPendingOperations(), isEmpty);
+    expect(await sync.getDeadLetteredOperations(), isEmpty);
+    final unseen = sync.takeUnseenRejections();
+    expect(unseen.single.reason, OperationRejection.conflict);
+    expect(unseen.single.messageKey, 'offline.rejected.duplicate');
+    expect(unseen.single.message, contains('conflicting entry'));
+  });
+
   test('an ordinary failure still retries (not dropped)', () async {
     await enqueuePunch();
     sync.registerHandler(kPunchCreateOpType, (op) async {

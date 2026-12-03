@@ -130,6 +130,7 @@ export 'src/core/notification/notification_preferences_service.dart';
 // Core - Connectivity (Offline Support)
 export 'src/core/connectivity/connectivity_service.dart';
 export 'src/core/connectivity/offline_sync_service.dart';
+export 'src/core/connectivity/client_row_id.dart';
 export 'src/core/connectivity/supabase_replay_dispatcher.dart';
 export 'src/presentation/shell/offline_pending_indicator.dart';
 
