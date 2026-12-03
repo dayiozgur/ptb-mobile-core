@@ -21,8 +21,125 @@ class MatrixInputFieldWidget extends FieldWidget {
   const MatrixInputFieldWidget();
 
   @override
-  Widget build(BuildContext context, FieldRenderContext ctx) =>
-      _GridFieldView(ctx: ctx, isMatrix: true);
+  Widget build(BuildContext context, FieldRenderContext ctx) {
+    // "One choice per row" matrix (options.rows + options.cols, no
+    // metadata.columns): a radio group per row. Everything else stays a grid.
+    final choice = matrixChoiceShape(ctx.field);
+    if (choice != null) return _MatrixChoiceView(ctx: ctx, shape: choice);
+    return _GridFieldView(ctx: ctx, isMatrix: true);
+  }
+}
+
+/// One radio group per row. Value `{ "<row value>": "<choice value>" }`, a row
+/// without an answer is left out; the stored value may arrive as an object or
+/// as JSON text. Read-only shows the chosen label per row ("—" if none).
+/// Rows stack vertically and choices wrap as full-width tiles, so a small
+/// phone never scrolls sideways.
+class _MatrixChoiceView extends StatelessWidget {
+  final FieldRenderContext ctx;
+  final MatrixChoiceShape shape;
+  const _MatrixChoiceView({required this.ctx, required this.shape});
+
+  @override
+  Widget build(BuildContext context) {
+    final field = ctx.field;
+    final brightness = Theme.of(context).brightness;
+    final answers = parseMatrixChoiceValue(ctx.value);
+
+    void select(String row, String col) {
+      final next = Map<String, String>.from(answers)..[row] = col;
+      ctx.onChanged(next);
+    }
+
+    return FieldScaffold(
+      labelText: field.label,
+      required: field.isRequired,
+      helpText: field.helpText,
+      errorText: ctx.errorText,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final row in shape.rows)
+            _row(brightness, row, answers[row.value.toString()], select),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(
+    Brightness brightness,
+    FieldOption row,
+    String? chosen,
+    void Function(String row, String col) select,
+  ) {
+    final rowValue = row.value.toString();
+    final chosenOption = shape.cols
+        .where((c) => c.value.toString() == chosen)
+        .cast<FieldOption?>()
+        .firstWhere((_) => true, orElse: () => null);
+
+    final title = Text(
+      row.label,
+      style: AppTypography.footnote.copyWith(
+        color: AppColors.textSecondary(brightness),
+        fontWeight: FontWeight.w600,
+      ),
+    );
+
+    final Widget body;
+    if (!ctx.enabled) {
+      body = Text(
+        chosenOption?.label ?? '—',
+        key: ValueKey('matrix-choice-read-$rowValue'),
+        style: AppTypography.body
+            .copyWith(color: AppColors.textPrimary(brightness)),
+      );
+    } else {
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < shape.cols.length; i++)
+            AppRadioListTile<String>(
+              key: ValueKey('matrix-choice-$rowValue-${shape.cols[i].value}'),
+              title: shape.cols[i].label,
+              value: shape.cols[i].value.toString(),
+              groupValue: chosenOption?.value.toString(),
+              showDivider: i < shape.cols.length - 1,
+              onChanged: (v) {
+                if (v != null) select(rowValue, v);
+              },
+            ),
+        ],
+      );
+    }
+
+    return Semantics(
+      container: true,
+      label: ctx.enabled
+          ? row.label
+          : '${row.label}: ${chosenOption?.label ?? '—'}',
+      child: Container(
+        key: ValueKey('matrix-choice-row-$rowValue'),
+        margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        decoration: BoxDecoration(
+          color: AppColors.surface(brightness),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+          border: Border.all(color: AppColors.divider(brightness)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            title,
+            const SizedBox(height: AppSpacing.xs),
+            body,
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class TableGridFieldWidget extends FieldWidget {

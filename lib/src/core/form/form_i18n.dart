@@ -15,6 +15,7 @@ import 'models/form_template.dart';
 ///                                  "help_text": "<key>", "regex_message": "<key>",
 ///                                  "options": { "<option value>": "<key>" },
 ///                                  "columns": { "<column key>": "<key>" },
+///                                  "rows": { "<row value>": "<key>" },
 ///                                  "column_options": { "<column key>.<option value>": "<key>" } }
 /// ```
 ///
@@ -63,6 +64,7 @@ List<String> fieldI18nKeys(FormField field) {
       if (rowI18nKey(m, attribute) != null) rowI18nKey(m, attribute)!,
     ...rowI18nMap(m, 'options').values,
     ...rowI18nMap(m, 'columns').values,
+    ...rowI18nMap(m, 'rows').values,
     ...rowI18nMap(m, 'column_options').values,
   ];
 }
@@ -113,6 +115,28 @@ FieldOptions _translateOptions(
     return item.withLabel(label);
   }).toList();
   return changed ? options.withItems(items) : options;
+}
+
+/// Matrix rows / choices of a "one choice per row" matrix: shown labels from
+/// `metadata.i18n.rows` (row value → key) and `metadata.i18n.columns` (choice
+/// value → key). Stored values stay.
+FieldOptions _translateMatrix(
+  FieldOptions options,
+  Map<String, dynamic>? metadata,
+  FormLabelLookup lookup,
+) {
+  if (options.rows.isEmpty && options.cols.isEmpty) return options;
+  // A grid matrix keeps its own column translation.
+  if (metadata?['columns'] is List) return options;
+  final rows = _translateOptions(
+      FieldOptions(items: options.rows), rowI18nMap(metadata, 'rows'), lookup);
+  final cols = _translateOptions(FieldOptions(items: options.cols),
+      rowI18nMap(metadata, 'columns'), lookup);
+  if (identical(rows.items, options.rows) &&
+      identical(cols.items, options.cols)) {
+    return options;
+  }
+  return options.withMatrix(rows.items, cols.items);
 }
 
 /// Grid column labels and select-option labels from their keys (table_grid /
@@ -174,8 +198,10 @@ FormField applyFieldI18n(FormField field, FormLabelLookup lookup) {
   final placeholder = _text(metadata, 'placeholder', lookup);
   final helpText = _text(metadata, 'help_text', lookup);
   final regexMessage = _text(metadata, 'regex_message', lookup);
-  final options =
-      _translateOptions(field.options, rowI18nMap(metadata, 'options'), lookup);
+  final options = _translateMatrix(
+      _translateOptions(field.options, rowI18nMap(metadata, 'options'), lookup),
+      metadata,
+      lookup);
   final gridMetadata = _translateGridColumns(metadata, lookup);
 
   final unchanged = label == null &&
