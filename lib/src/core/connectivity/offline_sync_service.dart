@@ -205,6 +205,24 @@ class PendingOperation {
 
   // --- Generic-write payload okuyucuları (tipe göre güvenli) ---
 
+  static final RegExp _uuid = RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+      caseSensitive: false);
+
+  /// The id this write is sent under on every attempt, so the server applies
+  /// it once: [idempotencyKey] when it is a uuid (the queue generates one for
+  /// every write), else `null` (a caller-chosen key that is not a uuid, or a
+  /// record queued by an older build). How each write uses it:
+  ///  * a row insert sends it as the row's `id` — a second send hits the
+  ///    primary key;
+  ///  * an RPC that declares a request-id parameter gets it there
+  ///    ([SupabaseReplayDispatcher.requestIdParams]);
+  ///  * the `status-transition` function gets it as `clientRequestId`.
+  String? get clientRequestId {
+    final key = idempotencyKey;
+    return key != null && _uuid.hasMatch(key) ? key.toLowerCase() : null;
+  }
+
   /// [genericRpc] için çağrılacak RPC fonksiyon adı (aksi tipte `null`).
   String? get rpcFunction =>
       type == PendingOperationType.genericRpc ? data[kRpcFn] as String? : null;
@@ -1053,8 +1071,10 @@ class OfflineSyncService {
 
   /// A write that was being sent when the app was closed (or crashed) is
   /// still marked "processing" and would never be looked at again: put it
-  /// back in the queue. Sending it a second time is safe — every queued write
-  /// is either recognised by the server or by its handler (idempotency).
+  /// back in the queue. Sending it a second time is safe for the writes that
+  /// carry their [PendingOperation.clientRequestId] to the server (comments,
+  /// work logs, status changes) or are recognised by their handler; the other
+  /// queued inserts can still be stored twice when an answer is lost.
   Future<void> _recoverInterrupted() async {
     try {
       for (final key in _box!.keys.toList()) {
