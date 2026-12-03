@@ -28,7 +28,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.protoolbag.exampleCrm.oauth</string>
+			<string>com.protoolbag.crm.oauth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>ptbcrm</string>
