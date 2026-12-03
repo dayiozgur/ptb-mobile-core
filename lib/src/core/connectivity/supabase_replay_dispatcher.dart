@@ -62,10 +62,14 @@ class SupabaseReplayDispatcher {
   /// send returns the first result). The queue's key
   /// ([PendingOperation.clientRequestId]) is sent under this parameter on
   /// every attempt. Server side: `fn_ppm_log_work(…, p_client_request_id)`
-  /// (platform migration `*_ppm_log_work_client_request_id.sql`). Add a
-  /// function here only when the server declares the parameter.
+  /// (platform migration `*_ppm_log_work_client_request_id.sql`) and
+  /// `fn_crm_log_activity(…, p_client_request_id)` (a repeat returns the first
+  /// activity; until the migration is applied PostgREST answers `PGRST202` and
+  /// the call is sent once more without the id). Add a function here only
+  /// when the server declares the parameter.
   static const Map<String, String> defaultRequestIdParams = {
     'fn_ppm_log_work': 'p_client_request_id',
+    'fn_crm_log_activity': 'p_client_request_id',
   };
 
   /// PostgREST: no function with this name and these argument names.

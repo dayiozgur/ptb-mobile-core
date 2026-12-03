@@ -8,6 +8,8 @@ import '../../helpers/supabase_fakes.dart';
 
 class _MockTenantService extends Mock implements TenantService {}
 
+class _MockCache extends Mock implements CacheManager {}
+
 /// A queued write is sent under ONE id on every attempt, so the server
 /// applies it once (an attempt whose answer was lost must not be stored
 /// again):
@@ -125,18 +127,19 @@ void main() {
     });
 
     test('a function that takes no request id gets none', () async {
-      h.stubRpc('fn_crm_log_activity', result: null);
+      h.stubRpc('fn_crm_complete_activity', result: null);
       final op = PendingOperation.rpc(
         id: 'op-2',
-        function: 'fn_crm_log_activity',
-        params: {'p_subject': 'call'},
+        function: 'fn_crm_complete_activity',
+        params: {'p_activity_id': 'a1'},
         createdAt: createdAt,
         idempotencyKey: requestUuid,
       );
 
       await dispatcher.dispatch(op);
 
-      expect(h.capturedRpcParams('fn_crm_log_activity'), {'p_subject': 'call'});
+      expect(h.capturedRpcParams('fn_crm_complete_activity'),
+          {'p_activity_id': 'a1'});
     });
 
     test(
@@ -208,6 +211,206 @@ void main() {
             .having((e) => e.messageKey, 'key', 'offline.rejected.duplicate')),
       );
       expect(calls, 1);
+    });
+  });
+
+  group('CRM activity replay (fn_crm_log_activity)', () {
+    late SupabaseHarness h;
+    late SupabaseReplayDispatcher dispatcher;
+
+    setUp(() {
+      h = SupabaseHarness();
+      dispatcher = SupabaseReplayDispatcher(h.client);
+    });
+
+    PendingOperation logActivity() => PendingOperation.rpc(
+          id: 'op-3',
+          function: 'fn_crm_log_activity',
+          params: {'p_subject': 'call', 'p_activity_type': 'call'},
+          createdAt: createdAt,
+          idempotencyKey: requestUuid,
+        );
+
+    test('the queue key is sent as p_client_request_id on every attempt',
+        () async {
+      h.stubRpc('fn_crm_log_activity', result: 'act-1');
+      final op = logActivity();
+
+      expect(await dispatcher.dispatch(op), isTrue);
+      expect(await dispatcher.dispatch(PendingOperation.fromJson(op.toJson())),
+          isTrue);
+
+      final sent = verify(() => h.client.rpc<dynamic>('fn_crm_log_activity',
+          params: captureAny(named: 'params'))).captured;
+      expect(sent, hasLength(2));
+      for (final p in sent) {
+        expect(p, {
+          'p_subject': 'call',
+          'p_activity_type': 'call',
+          'p_client_request_id': requestUuid,
+        });
+      }
+    });
+
+    test('server without the parameter yet (PGRST202) → once more without it',
+        () async {
+      var withId = 0;
+      final without = <Map<String, dynamic>>[];
+      when(() => h.client.rpc<dynamic>('fn_crm_log_activity',
+          params: any(named: 'params'))).thenAnswer((invocation) {
+        final params = Map<String, dynamic>.from(
+            invocation.namedArguments[#params] as Map);
+        if (params.containsKey('p_client_request_id')) {
+          withId++;
+          return FakeFilterBuilder<dynamic>(
+            error: const PostgrestException(
+              message: 'Could not find the function',
+              code: 'PGRST202',
+            ),
+          );
+        }
+        without.add(params);
+        return FakeFilterBuilder<dynamic>(result: 'act-1');
+      });
+
+      expect(await dispatcher.dispatch(logActivity()), isTrue);
+
+      expect(withId, 1);
+      expect(without, [
+        {'p_subject': 'call', 'p_activity_type': 'call'},
+      ]);
+    });
+
+    test(
+        'client_request_id_conflict (23505) → refused for good, notice '
+        'offline.rejected.duplicate, no second call', () async {
+      var calls = 0;
+      when(() => h.client.rpc<dynamic>('fn_crm_log_activity',
+          params: any(named: 'params'))).thenAnswer((_) {
+        calls++;
+        return FakeFilterBuilder<dynamic>(
+          error: const PostgrestException(
+            message: 'client_request_id_conflict',
+            code: '23505',
+          ),
+        );
+      });
+
+      await expectLater(
+        dispatcher.dispatch(logActivity()),
+        throwsA(isA<OfflineWriteRejected>()
+            .having((e) => e.reason, 'reason', OperationRejection.conflict)
+            .having((e) => e.messageKey, 'key', 'offline.rejected.duplicate')),
+      );
+      expect(calls, 1);
+    });
+  });
+
+  group('form submit replay (form-submit)', () {
+    late SupabaseHarness h;
+    late EntityDataService service;
+
+    setUp(() {
+      h = SupabaseHarness();
+      service = EntityDataService(supabase: h.client, cacheManager: _MockCache());
+    });
+
+    PendingOperation queued({String? idempotencyKey = requestUuid}) => PendingOperation(
+          id: 'op-4',
+          type: PendingOperationType.create,
+          entityType: kEntitySubmitOpType,
+          data: const {
+            'templateId': 'tpl-1',
+            'values': {'a': 1},
+            'entityType': 'lead',
+            'entityId': null,
+            'submissionId': null,
+            'asDraft': false,
+          },
+          createdAt: createdAt,
+          idempotencyKey: idempotencyKey,
+        );
+
+    FunctionException refusal(int status, String code) => FunctionException(
+          status: status,
+          details: {
+            'success': false,
+            'error': {'code': code, 'message': code},
+          },
+        );
+
+    test('the request carries clientRequestId — the same on every attempt',
+        () async {
+      h.stubFunction('form-submit', data: {
+        'success': true,
+        'data': {'id': 'r1'},
+      });
+      final op = queued();
+
+      expect(await service.replaySubmit(op), isTrue);
+      expect(await service.replaySubmit(PendingOperation.fromJson(op.toJson())),
+          isTrue);
+
+      final bodies = verify(() => h.functions
+          .invoke('form-submit', body: captureAny(named: 'body'))).captured;
+      expect(bodies, hasLength(2));
+      expect(bodies.map((b) => (b as Map)['clientRequestId']).toSet(), {requestUuid});
+    });
+
+    test('a record queued by an older build sends no id', () async {
+      h.stubFunction('form-submit', data: {'success': true, 'data': {}});
+
+      await service.replaySubmit(queued(idempotencyKey: null));
+
+      // the queue always adds a uuid key to a new write; a stored one without
+      // a uuid (older build / foreign key) is the case covered here
+      expect(
+        h.capturedFunctionBody('form-submit')!.containsKey('clientRequestId'),
+        isFalse,
+      );
+    });
+
+    test('the server recognises the repeat (200, deduplicated) → done',
+        () async {
+      h.stubFunction('form-submit', data: {
+        'success': true,
+        'deduplicated': true,
+        'data': {'id': 'r1'},
+      });
+
+      expect(await service.replaySubmit(queued()), isTrue);
+    });
+
+    test('409 ERR_CONFLICT → refused for good, notice offline.rejected.duplicate',
+        () async {
+      h.stubFunction('form-submit', error: refusal(409, 'ERR_CONFLICT'));
+
+      await expectLater(
+        service.replaySubmit(queued()),
+        throwsA(isA<OfflineWriteRejected>()
+            .having((e) => e.reason, 'reason', OperationRejection.conflict)
+            .having((e) => e.messageKey, 'key', 'offline.rejected.duplicate')),
+      );
+    });
+
+    test('409 ERR_REQUEST_IN_PROGRESS → thrown as is: retried later, not final',
+        () async {
+      h.stubFunction('form-submit',
+          error: refusal(409, 'ERR_REQUEST_IN_PROGRESS'));
+
+      await expectLater(
+        service.replaySubmit(queued()),
+        throwsA(isA<FunctionException>()),
+      );
+    });
+
+    test('a 500 is thrown as before (retried later)', () async {
+      h.stubFunction('form-submit', error: refusal(500, 'ERR_INTERNAL'));
+
+      await expectLater(
+        service.replaySubmit(queued()),
+        throwsA(isA<FunctionException>()),
+      );
     });
   });
 

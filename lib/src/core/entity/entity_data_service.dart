@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../connectivity/client_row_id.dart';
 import '../connectivity/connectivity_service.dart';
 import '../connectivity/offline_sync_service.dart';
 import '../di/service_locator.dart';
@@ -401,6 +402,7 @@ class EntityDataService {
     String? entityId,
     String? submissionId,
     bool asDraft = false,
+    String? clientRequestId,
   }) async {
     try {
       final response = await _supabase.functions.invoke(
@@ -412,6 +414,9 @@ class EntityDataService {
           'entityId': entityId,
           'submissionId': submissionId,
           'action': asDraft ? 'save' : 'submit',
+          // Duplicate protection: the same id on every attempt of one queued
+          // write; an older server ignores the field.
+          if (clientRequestId != null) 'clientRequestId': clientRequestId,
         },
       );
 
@@ -437,22 +442,51 @@ class EntityDataService {
   /// yeniden oynatır. Başarıda `true` döner (OfflineSyncService kaydı siler);
   /// hata fırlatırsa retry/dead-letter mantığı devreye girer.
   ///
-  /// Idempotency notu: `form-submit` EF NEW gönderimlerde yalnızca son 10 sn
-  /// içindeki birebir kopyayı ayıklar (kalıcı bir idempotency anahtarı yok) ve
-  /// uydurma bir `submissionId` UPDATE→404 verir; bu yüzden ağ yazımı başarılı
-  /// olup yanıt kaybolursa (kuyruktan silinmeden önce) gecikmiş bir replay
-  /// KOPYA yaratabilir. Birincil koruma kuyruğun başarı→sil davranışıdır.
+  /// Written once: every attempt sends the queued write's request id
+  /// ([PendingOperation.clientRequestId]) as `clientRequestId`. The server
+  /// answers a repeat with the first record (`deduplicated: true`, counted as
+  /// done). Answers that decide the outcome:
+  ///  * `409 ERR_REQUEST_IN_PROGRESS` — the first attempt is still being
+  ///    written: thrown as is, the queue tries again after its back-off;
+  ///  * `409 ERR_CONFLICT` — the id belongs to another person/form: final,
+  ///    [OfflineWriteRejected] (notice `offline.rejected.duplicate`).
+  /// An older server ignores the field; the record was then protected only by
+  /// the queue's success→delete behaviour (and its 10 s copy filter).
   Future<bool> replaySubmit(PendingOperation op) async {
     final d = op.data;
-    await _submitEntityToNetwork(
-      templateId: d['templateId'] as String,
-      values: (d['values'] as Map).cast<String, dynamic>(),
-      entityType: d['entityType'] as String,
-      entityId: d['entityId'] as String?,
-      submissionId: d['submissionId'] as String?,
-      asDraft: d['asDraft'] as bool? ?? false,
-    );
+    try {
+      await _submitEntityToNetwork(
+        templateId: d['templateId'] as String,
+        values: (d['values'] as Map).cast<String, dynamic>(),
+        entityType: d['entityType'] as String,
+        entityId: d['entityId'] as String?,
+        submissionId: d['submissionId'] as String?,
+        asDraft: d['asDraft'] as bool? ?? false,
+        clientRequestId: op.clientRequestId,
+      );
+    } on FunctionException catch (e) {
+      if (submitErrorCode(e) == 'ERR_CONFLICT' && e.status == 409) {
+        throw const OfflineWriteRejected(
+          OperationRejection.conflict,
+          messageKey: ClientRowId.duplicateKey,
+          fallback: ClientRowId.duplicateFallback,
+          detail: 'ERR_CONFLICT',
+        );
+      }
+      rethrow; // ERR_REQUEST_IN_PROGRESS and the rest: try again later
+    }
     return true;
+  }
+
+  /// The `error.code` of a `form-submit` refusal (`{success:false, error:
+  /// {code,message}}`; a flat `code` is accepted too), else null.
+  static String? submitErrorCode(FunctionException e) {
+    final details = e.details;
+    if (details is! Map) return null;
+    final err = details['error'];
+    if (err is Map && err['code'] != null) return err['code'].toString();
+    final code = details['code'];
+    return code is String ? code : null;
   }
 
   // Offline-queue erişimi (kayıtlı değilse — ör. testte — null döner; bu
