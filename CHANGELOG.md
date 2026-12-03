@@ -196,6 +196,15 @@ release.
   locally: simulator test, unsigned Release device build and debug APK of
   both; nothing signed or uploaded. Checklist:
   `docs/store/STORE-READINESS-2026-11.md` §15.
+- **Same privacy manifest content in PMS, PHR, PPM and PEM (2026-12-03).**
+  The four apps link the same statically linked ML Kit, so their
+  `PrivacyInfo.xcprivacy` now also declares file timestamp (`C617.1`,
+  `3B52.1`), system boot time (`35F9.1`) and disk space (`E174.1`) and repeats
+  ML Kit's six data types (not linked, no tracking); each app's own entries
+  are unchanged. The contract test covers the privacy manifest of all six
+  apps (reason codes, ML Kit data types, `Runner` target membership). Not
+  built here: to verify with the processing e-mail of the next upload (PMS
+  Build 8). `docs/store/STORE-READINESS-2026-11.md` §15.6.
 
 ### Keywords
 18 new keys (tr / en / de / it) are proposed in

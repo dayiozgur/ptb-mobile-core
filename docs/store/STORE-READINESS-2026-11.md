@@ -188,6 +188,8 @@ The app-level manifest of each app declares: **no tracking, no tracking domains*
 id, device id (APNs token), photos or videos, other user content, crash data, precise location;
 PHR additionally "other financial info" (payslips). Required-reason API of the app's own code:
 `UserDefaults` — `CA92.1` (the app reads and writes only its own preferences).
+*Update 2026-12-03:* all six manifests also declare file timestamp, system boot time and disk space
+and ML Kit's six data types (not linked), because ML Kit is in the app binary — §15.2, §15.6.
 
 Third-party code in the binary (identical in all six apps; resolved versions from `pubspec.lock`):
 
@@ -646,8 +648,9 @@ Legend: ok = was already right · fixed = changed in this lane · owner = not re
 | Android release signing | no debug-key fallback ok; upload key: owner | same |
 | Link verification templates | **moved** to `docs/release/app-links/` | **moved** |
 
-Regression guard: `test/release/launch_apps_store_contract_test.dart` (18 tests, part of the core
-suite) reads the native files of both apps and fails when one of the rows above is undone.
+Regression guard: `test/release/launch_apps_store_contract_test.dart` (part of the core suite; 18
+tests for these two apps, 13 more for the privacy manifests of all six since §15.6) reads the
+native files and fails when one of the rows above is undone.
 
 ### 15.2 What the linked SDKs need
 
@@ -792,19 +795,48 @@ Owner — web side
 Both apps, unchanged from §1 and §14: reviewer tenant and `ROLE_USER` account (B3), the public
 account-deletion page (B1), DPO review of the privacy answers.
 
-### 15.5 The same gaps in the other apps (not changed here)
+### 15.5 The same gaps in the other apps
 
-The findings of §15.2 come from the shared core, so they apply to every app. This lane changed
-FixFlow and CRM only.
+The findings of §15.2 come from the shared core, so they apply to every app. Lane
+`mobile-launch-1203` changed FixFlow and CRM only; the privacy manifest row was closed for the
+other four on the same day (§15.6). The rest is still open.
 
 | Gap | PMS | PHR | PPM | PEM |
 |---|---|---|---|---|
-| Privacy manifest lacks file timestamp / system boot time / disk space and ML Kit's data types | open | open | open | open |
+| Privacy manifest lacks file timestamp / system boot time / disk space and ML Kit's data types | **fixed** (§15.6) | **fixed** | **fixed** | **fixed** |
 | CocoaPods not pinned in `pubspec.yaml` (depends on `flutter config`) | open | open | open | open |
-| `Podfile.lock` lists only pods without a Swift package | open (same file CRM had) | to check | to check | to check |
+| `Podfile.lock` lists only pods without a Swift package | open (same file CRM had) | open (same short file as PMS) | ok (identical to FixFlow's) | ok (identical to FixFlow's) |
 | `RunnerTests` launch smoke test | done | open | open | open |
 | Android adaptive icon | open | open | open | open |
 
-PMS is the one already building on Xcode Cloud: its manifest should get the same block before its
-next upload (copy `NSPrivacyAccessedAPITypes` and the ML Kit data types from
-`example_fixflow/ios/Runner/PrivacyInfo.xcprivacy`).
+### 15.6 Privacy manifest of PMS, PHR, PPM and PEM (2026-12-03, lane `mobile-privacy-1203`)
+
+`example_<app>/ios/Runner/PrivacyInfo.xcprivacy` of the four apps now carries the same block as
+FixFlow and CRM. Each app's own entries are unchanged (nine collected data types, PHR's tenth
+"other financial info", `UserDefaults` `CA92.1`); added:
+
+- required-reason APIs: file timestamp `C617.1` + `3B52.1`, system boot time `35F9.1`, disk space
+  `E174.1`;
+- ML Kit's six collected data types (Device ID, Product Interaction, Performance Data, Other
+  Diagnostic Data, Other User Content, Other Data Types), not linked, no tracking, purposes as
+  Google declares them.
+
+Each file was already a resource of the `Runner` target in `project.pbxproj` (build file, file
+reference, `Runner` group, the target's Resources phase) — the same wiring as FixFlow / CRM; no
+project file changed. The contract test now checks, for all six apps, the reason codes, the ML Kit
+data types, the absence of SDK-only reasons and of any tracking flag, and the target membership;
+for these four also that the app's own data types are still there.
+
+**Not built in this lane** (no iOS build, no pod install): the declarations rest on the symbol scan
+of the FixFlow and CRM Release builds (§15.2, §15.3). The four apps use the same `Podfile`, and
+their `Podfile.lock` resolves the same ML Kit pods (GoogleMLKit 9.0.0, MLKitCommon 14.0.0,
+MLKitTextRecognition 7.0.0, MLKitBarcodeScanning 8.0.0, GoogleDataTransport 10.1.1), so the same
+symbols are expected in their `Runner` binary. **To verify:** the processing e-mail of the next
+upload of each app (PMS Build 8 first: no ITMS-91053) and the archive's privacy report.
+
+`example` (the scaffold app, bundle id `com.protoolbag.protoolbagExample`) has no privacy manifest,
+no store listing, no entitlements and no `ExportOptions.plist`: it is not a store app and was not
+changed. It links the same core; if it is ever uploaded, it needs the same manifest first.
+
+**Consequence for the privacy answers** (owner + DPO): the ML Kit question is now also in
+`listings/pms|phr|ppm|pem/privacy.md` (last item of section 5), as it is for FixFlow and CRM.

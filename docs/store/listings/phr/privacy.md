@@ -73,3 +73,17 @@ device contacts, calendar, sensitive device identifiers (IDFA / IDFV are not rea
    (Apple 5.1.2(i)). Either add a consent step (code) or hide the assistant in store builds.
 2. Third-party transfer wording (weather, map tiles, language models) for Play's "shared" answer.
 3. PHR: confirm the Financial Info / Sensitive Info / Health labels with the DPO.
+4. **ML Kit metrics (found 2026-12-03, needs the DPO).** The app's own code sends no usage
+   analytics, but Google's ML Kit (text recognition, barcode) says it does: the manifests inside
+   its iOS frameworks (GoogleMLKit 9.0.0) declare Device ID, Product Interaction, Performance
+   Data, Other Diagnostic Data, Other User Content and Other Data Types, **not linked to the
+   user, not used for tracking**, purposes Analytics and App Functionality. Google's upload
+   library (GoogleDataTransport) is among the pods; no traffic was captured. Section 1 ("no analytics SDK") and
+   the "Not collected: usage analytics" line in section 2 are therefore too strong. Decide the
+   App Privacy answer: add Identifiers > Device ID, Usage Data > Product Interaction,
+   Diagnostics > Performance Data and Other Diagnostic Data as *not linked*, purpose Analytics
+   (Google publishes a data-disclosure page for ML Kit on iOS and on Android: to verify against
+   it on the submission day), and the matching Play Data safety rows. The app's
+   `example_phr/ios/Runner/PrivacyInfo.xcprivacy` repeats Google's entries since 2026-12-03, because
+   ML Kit is linked statically and its own manifests do not reach the app bundle
+   (`STORE-READINESS-2026-11.md` §15.6).

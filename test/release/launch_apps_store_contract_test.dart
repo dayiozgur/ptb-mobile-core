@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Store / launch contract of the two launch apps (FixFlow, CRM).
+/// Store / launch contract of the two launch apps (FixFlow, CRM), and the iOS
+/// privacy manifest of every store app (those two plus PMS, PHR, PPM, PEM).
 ///
 /// Reads the native project files as text; nothing is built. Each expectation is
 /// something App Store Connect, Xcode Cloud or Google Play rejects, warns about
@@ -46,7 +47,116 @@ const _apps = [
   ),
 ];
 
+/// The other store apps. They link the same shared core, so the same ML Kit
+/// code is in their app binary; only the privacy manifest is under contract
+/// here (§15.5, §15.6). `example` is the scaffold app: no store listing, no
+/// manifest.
+const _otherStoreApps = [
+  'example_pms',
+  'example_phr',
+  'example_ppm',
+  'example_pem',
+];
+
 String _read(String path) => File(path).readAsStringSync();
+
+/// Reason codes per required-reason API category, as declared in [manifest].
+Map<String, Set<String>> _declaredApiReasons(String manifest) => {
+      for (final m
+          in RegExp(r'<string>(NSPrivacyAccessedAPICategory\w+)</string>\s*'
+                  r'<key>NSPrivacyAccessedAPITypeReasons</key>\s*'
+                  r'<array>([\s\S]*?)</array>')
+              .allMatches(manifest))
+        m.group(1)!: {
+          for (final r
+              in RegExp(r'<string>([^<]+)</string>').allMatches(m.group(2)!))
+            r.group(1)!,
+        },
+    };
+
+/// What the app binary needs declared (ITMS-91053), in `<appDir>/ios/Runner`.
+void _expectPrivacyManifestCoversTheBinary(String appDir) {
+  final manifest = _read('$appDir/ios/Runner/PrivacyInfo.xcprivacy');
+  // UserDefaults: the app; the other three: ML Kit (static, its own
+  // manifests do not reach the bundle) and package_info_plus.
+  const reasons = {
+    'NSPrivacyAccessedAPICategoryUserDefaults': {'CA92.1'},
+    'NSPrivacyAccessedAPICategoryFileTimestamp': {'C617.1', '3B52.1'},
+    'NSPrivacyAccessedAPICategorySystemBootTime': {'35F9.1'},
+    'NSPrivacyAccessedAPICategoryDiskSpace': {'E174.1'},
+  };
+  final declared = _declaredApiReasons(manifest);
+  reasons.forEach((category, codes) {
+    expect(declared[category], isNotNull, reason: '$appDir $category');
+    expect(declared[category], containsAll(codes), reason: '$appDir $category');
+  });
+  expect(
+    manifest,
+    matches(RegExp(r'<key>NSPrivacyTracking</key>\s*<false/>')),
+  );
+  expect(
+    manifest,
+    matches(RegExp(r'<key>NSPrivacyTrackingDomains</key>\s*<array/>')),
+  );
+  // A reason only third-party SDKs may declare must not be in an app.
+  expect(manifest, isNot(contains('C56D.1')));
+  expect(manifest, isNot(contains('0A2A.1')));
+  // The six data types Google declares for ML Kit: not linked, no tracking.
+  for (final type in const [
+    'DeviceID',
+    'ProductInteraction',
+    'PerformanceData',
+    'OtherDiagnosticData',
+    'OtherUserContent',
+    'OtherDataTypes',
+  ]) {
+    expect(
+      manifest,
+      matches(RegExp('<string>NSPrivacyCollectedDataType$type</string>\\s*'
+          '<key>NSPrivacyCollectedDataTypeLinked</key>\\s*<false/>\\s*'
+          '<key>NSPrivacyCollectedDataTypeTracking</key>\\s*<false/>')),
+      reason: '$appDir ML Kit $type',
+    );
+  }
+  // Nothing in the app is used for tracking.
+  expect(
+    manifest,
+    isNot(matches(
+        RegExp(r'<key>NSPrivacyCollectedDataTypeTracking</key>\s*<true/>'))),
+  );
+}
+
+/// The manifest only reaches the app bundle as a resource of the Runner target.
+void _expectPrivacyManifestIsARunnerResource(String appDir) {
+  final project = _read('$appDir/ios/Runner.xcodeproj/project.pbxproj');
+  final buildFile =
+      RegExp(r'(\w+) /\* PrivacyInfo\.xcprivacy in Resources \*/ = '
+              r'\{isa = PBXBuildFile; '
+              r'fileRef = (\w+) /\* PrivacyInfo\.xcprivacy \*/; \};')
+          .firstMatch(project);
+  expect(buildFile, isNotNull, reason: '$appDir build file');
+  expect(
+    project,
+    contains('${buildFile!.group(2)} /* PrivacyInfo.xcprivacy */ = '
+        '{isa = PBXFileReference; lastKnownFileType = text.xml; '
+        'path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };'),
+    reason: '$appDir file reference',
+  );
+  // The resources phase of the app target is the one with the asset catalog
+  // (RunnerTests has no resources).
+  final phases =
+      RegExp(r'isa = PBXResourcesBuildPhase;[\s\S]*?files = \(([\s\S]*?)\);')
+          .allMatches(project)
+          .map((m) => m.group(1)!)
+          .where((files) => files.contains('Assets.xcassets in Resources'))
+          .toList();
+  expect(phases, hasLength(1), reason: '$appDir Runner resources phase');
+  expect(
+    phases.single,
+    contains('${buildFile.group(1)} /* PrivacyInfo.xcprivacy in Resources */'),
+    reason: '$appDir resources phase',
+  );
+}
 
 /// `<key>name</key>` followed by a non-empty `<string>`.
 bool _hasNonEmptyString(String plist, String key) =>
@@ -142,31 +252,7 @@ void main() {
 
       test('privacy manifest declares the required-reason APIs in the binary',
           () {
-        final manifest = _read('$ios/Runner/PrivacyInfo.xcprivacy');
-        // UserDefaults: the app; the other three: ML Kit (static, its own
-        // manifests do not reach the bundle) and package_info_plus.
-        const reasons = {
-          'NSPrivacyAccessedAPICategoryUserDefaults': 'CA92.1',
-          'NSPrivacyAccessedAPICategoryFileTimestamp': 'C617.1',
-          'NSPrivacyAccessedAPICategorySystemBootTime': '35F9.1',
-          'NSPrivacyAccessedAPICategoryDiskSpace': 'E174.1',
-        };
-        reasons.forEach((category, reason) {
-          expect(
-            manifest,
-            matches(RegExp('<string>$category</string>\\s*'
-                '<key>NSPrivacyAccessedAPITypeReasons</key>\\s*'
-                '<array>[^/]*<string>$reason</string>')),
-            reason: category,
-          );
-        });
-        expect(
-          manifest,
-          matches(RegExp(r'<key>NSPrivacyTracking</key>\s*<false/>')),
-        );
-        // A reason only third-party SDKs may declare must not be in an app.
-        expect(manifest, isNot(contains('C56D.1')));
-        expect(manifest, isNot(contains('0A2A.1')));
+        _expectPrivacyManifestCoversTheBinary(app.dir);
       });
 
       test('Xcode Cloud: post-clone script, launch smoke test, CocoaPods', () {
@@ -295,4 +381,49 @@ void main() {
       });
     });
   }
+
+  for (final dir in _otherStoreApps) {
+    group('$dir privacy manifest', () {
+      test('declares the required-reason APIs in the binary and ML Kit data',
+          () {
+        _expectPrivacyManifestCoversTheBinary(dir);
+      });
+
+      test('is a resource of the Runner target', () {
+        _expectPrivacyManifestIsARunnerResource(dir);
+      });
+
+      test('keeps the data the app itself collects (linked to the user)', () {
+        final manifest = _read('$dir/ios/Runner/PrivacyInfo.xcprivacy');
+        for (final type in [
+          'Name',
+          'EmailAddress',
+          'PhoneNumber',
+          'UserID',
+          'DeviceID',
+          'PhotosorVideos',
+          'OtherUserContent',
+          'CrashData',
+          'PreciseLocation',
+          // Payslips.
+          if (dir == 'example_phr') 'OtherFinancialInfo',
+        ]) {
+          expect(
+            manifest,
+            matches(
+                RegExp('<string>NSPrivacyCollectedDataType$type</string>\\s*'
+                    '<key>NSPrivacyCollectedDataTypeLinked</key>\\s*<true/>')),
+            reason: '$dir $type',
+          );
+        }
+      });
+    });
+  }
+
+  test('launch apps: the privacy manifest is a resource of the Runner target',
+      () {
+    for (final app in _apps) {
+      _expectPrivacyManifestIsARunnerResource(app.dir);
+    }
+  });
 }

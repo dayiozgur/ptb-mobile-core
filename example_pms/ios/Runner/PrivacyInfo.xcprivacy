@@ -2,10 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   App privacy manifest (example_pms) — CRA A-08 / App Store privacy requirements.
-  Scope: data the app itself collects and required-reason APIs used by the app's
-  own code. Flutter engine and plugins (shared_preferences, path_provider,
-  geolocator, image_picker, …) ship their own PrivacyInfo.xcprivacy which Xcode
-  merges into the privacy report. No tracking, no tracking domains.
+  Scope: data the app itself collects, required-reason APIs used by the app's own
+  code, and everything that is linked into the app binary without a manifest of its
+  own in the bundle (Google ML Kit, see below). Flutter engine and the plugins built
+  as frameworks (shared_preferences, geolocator, image_picker, …) ship their own
+  PrivacyInfo.xcprivacy which Xcode merges into the privacy report.
+  No tracking, no tracking domains.
   Review on every new capability (new data type / SDK).
 -->
 <plist version="1.0">
@@ -133,17 +135,142 @@
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 		</dict>
+		<!-- Google ML Kit (on-device text recognition and barcode scanning). ML Kit is linked
+		     statically into the app binary, so the privacy manifests inside its frameworks
+		     (MLKitCommon, MLKitTextRecognitionCommon, MLKitBarcodeScanning; GoogleMLKit 9.0.0)
+		     are NOT copied into the app bundle. The six entries below repeat what those
+		     manifests declare: usage and performance metrics ML Kit sends to Google, not
+		     linked to the user, no tracking. Re-check on every ML Kit upgrade. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePerformanceData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherDiagnosticData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherDataTypes</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
 	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<!-- UserDefaults: app-own preferences via shared_preferences (session-storage
-		     migration, theme/locale); only this app reads/writes them. -->
+		     migration, theme/locale) and ML Kit's own settings; only this app reads/writes
+		     them. -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+			</array>
+		</dict>
+		<!-- The three categories below are referenced by code inside the app binary and by a
+		     plugin whose own manifest declares nothing; they must be declared here
+		     (ITMS-91053). Found with a symbol scan of the FixFlow and CRM Release builds,
+		     2026-12-03; this app links the same shared core and the same pods (not scanned
+		     again for this app):
+		     - ML Kit (static, in the Runner binary): stat / fstat / lstat,
+		       NSURLContentModificationDateKey, NSFileSystemFreeSize, mach_absolute_time,
+		       systemUptime. Reasons are the ones Google declares for ML Kit.
+		     - package_info_plus 9.0.1: NSFileCreationDate / fileModificationDate of the app's
+		       own Documents folder and bundle (install and update time). -->
+		<!-- File timestamps: files inside the app container (ML Kit model files, install /
+		     update time); files the user picked (ML Kit text recognition, as declared by Google). -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+				<string>3B52.1</string>
+			</array>
+		</dict>
+		<!-- System boot time: ML Kit; Google's declared reason is measuring elapsed time
+		     between events inside the app. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+		<!-- Disk space: ML Kit; Google's declared reason is checking for room before it
+		     writes files. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>E174.1</string>
 			</array>
 		</dict>
 	</array>
