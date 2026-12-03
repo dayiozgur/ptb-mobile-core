@@ -335,8 +335,11 @@ void main() {
     });
 
     test('reconnect: sent to the Edge Function with the status it was decided '
-        'on (expectedStatus) — never a table write', () async {
+        'on (expectedStatus) and the request id — never a table write',
+        () async {
       await request(comment: '[AI-TEST] on my way');
+      final queued = (await status.pendingTransitions('tk1')).single;
+      expect(queued.clientRequestId, isNotNull);
       h.stubFunction('status-transition', data: {'success': true});
       when(() => connectivity.isOnline).thenReturn(true);
       final r = await sync.syncPendingOperations();
@@ -347,6 +350,9 @@ void main() {
         'toStatus': 'in_progress',
         'comment': '[AI-TEST] on my way',
         'expectedStatus': 'assigned',
+        // the queue's key: the server answers a repeated send, see
+        // offline_request_id_test.dart
+        'clientRequestId': queued.clientRequestId,
       });
       expect(h.queryByTable, isEmpty);
       expect(await sync.pendingCount, 0);

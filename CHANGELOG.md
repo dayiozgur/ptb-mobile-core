@@ -70,6 +70,23 @@ release.
   grant was revoked. A scan test guards every `staffs` select.
 
 ### Added
+- **A queued write is applied once (2026-12-03).** Every write in the
+  offline queue is sent under one request id on every attempt
+  (`PendingOperation.clientRequestId` — the queue's key when it is a uuid),
+  so an attempt whose answer was lost is not stored a second time:
+  a **comment** is inserted with that id as the row's `id` (a second send
+  hits the primary key and counts as done — no server change); a **work log**
+  gets it as `p_client_request_id` of `fn_ppm_log_work`
+  (`SupabaseReplayDispatcher.defaultRequestIdParams`; while the server does
+  not know the parameter, `PGRST202`, the call is sent once more without it);
+  a **FixFlow status change** sends it as `clientRequestId` to
+  `status-transition` (new optional `FixflowStatusService.executeTransition(
+  clientRequestId:)`), next to the `expectedStatus` it already sent. Server
+  side: platform proposals `20261113190985` (work log) and `20261113190986`
+  + the `status-transition` function (status change) — neither is required
+  for this build to work. Direct online writes are unchanged. Still without
+  that protection: the other queued inserts (leave request, punch, CRM
+  activity, form submission).
 - **System forms follow the app language, as on the web (2026-12-03).** A
   form definition can name a `keywords` key per text in `metadata.i18n`
   (template `name` / `description`, section `title` / `description`, field

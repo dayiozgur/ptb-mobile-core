@@ -125,7 +125,8 @@ class CommentsService {
       );
       Logger.info('Offline: comment queued (${op.id}, $entityType/$entityId)');
       return EntityComment(
-        id: op.id,
+        // The id the row will have on the server (see [replayAddComment]).
+        id: op.clientRequestId ?? op.id,
         content: text,
         createdBy: _supabase.auth.currentUser?.id,
         authorName: 'Siz',
@@ -138,16 +139,23 @@ class CommentsService {
 
   /// Gerçek ağ yazımı (`comments` INSERT). Online path burada; offline kuyruk
   /// replay'i de doğrudan bunu çağırır. Hata/boşta null döner (UI'a fırlatmaz).
+  ///
+  /// [id] = the row id chosen by the client (a queued comment's request id).
+  /// When a row with that id already exists (`23505` on the primary key) the
+  /// comment was stored by an earlier attempt whose answer was lost: it is
+  /// answered as written, nothing is inserted again.
   Future<EntityComment?> _insertCommentToNetwork(
     String entityType,
     String entityId,
-    String text,
-  ) async {
+    String text, {
+    String? id,
+  }) async {
+    final uid = _supabase.auth.currentUser?.id;
     try {
-      final uid = _supabase.auth.currentUser?.id;
       final res = await _supabase
           .from('comments')
           .insert({
+            if (id != null) 'id': id,
             'tenant_id': _tenant.currentTenantId,
             'entity_type': entityType,
             'entity_id': entityId,
@@ -168,26 +176,44 @@ class CommentsService {
             ? DateTime.tryParse(map['created_at'].toString())
             : DateTime.now(),
       );
+    } on PostgrestException catch (e) {
+      if (id != null && e.code == _uniqueViolation) {
+        Logger.info('comment $id is already stored ($entityType/$entityId)');
+        return EntityComment(
+          id: id,
+          content: text,
+          createdBy: uid,
+          authorName: 'Siz',
+          createdAt: DateTime.now(),
+        );
+      }
+      Logger.error('comment add ($entityType/$entityId) hata', e);
+      return null;
     } catch (e) {
       Logger.error('comment add ($entityType/$entityId) hata', e);
       return null;
     }
   }
 
+  /// Postgres `unique_violation`.
+  static const String _uniqueViolation = '23505';
+
   /// Offline kuyruk replay handler'ı: kaydedilmiş payload ile yorum insert'ini
   /// yeniden oynatır. Başarıda `true` (kuyruktan silinir); insert null dönerse
   /// (RLS/ağ hatası) `false` → retry/dead-letter.
   ///
-  /// Idempotency notu: `comments` INSERT kalıcı bir idempotency anahtarı
-  /// taşımaz; ağ yazımı başarılı olup yanıt kaybolursa gecikmiş replay KOPYA
-  /// yorum yaratabilir (nadir, zararsız). Birincil koruma kuyruğun başarı→sil
-  /// davranışıdır.
+  /// Written once: the queued comment is inserted under its request id
+  /// ([PendingOperation.clientRequestId]) as the row's `id`. When the insert
+  /// reached the server but its answer was lost, the next attempt hits the
+  /// primary key and counts as done — no second copy. A record queued by an
+  /// older build (no uuid key) is inserted as before, without that protection.
   Future<bool> replayAddComment(PendingOperation op) async {
     final d = op.data;
     final r = await _insertCommentToNetwork(
       d['entityType'] as String,
       d['entityId'] as String,
       d['content'] as String,
+      id: op.clientRequestId,
     );
     return r != null;
   }

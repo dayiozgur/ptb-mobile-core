@@ -82,6 +82,12 @@ class WorklogService {
   /// [SupabaseReplayDispatcher] `fn_ppm_log_work`'ü oynatır — bu RPC zaten
   /// `defaultAllowedRpcFunctions` allow-list'inde) ve iyimser `true` döner
   /// (worklog online olunca gerçekten yazılır). Online path DEĞİŞMEDİ.
+  ///
+  /// Written once: on replay the dispatcher sends the queued write's request
+  /// id as `p_client_request_id` on every attempt
+  /// ([SupabaseReplayDispatcher.defaultRequestIdParams]); the function stores
+  /// the work log under that id and answers a repeated send with the first
+  /// one, so hours are not counted twice when an answer is lost.
   Future<bool> logWork({
     required String submissionId,
     required num hours,
