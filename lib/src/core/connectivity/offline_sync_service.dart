@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 import '../di/service_locator.dart';
 import '../errors/access_errors.dart';
@@ -89,6 +91,11 @@ class PendingOperation {
   /// formatı geriye-uyumludur: eski kayıtlarda alan yoksa `null` kalır.
   final String? idempotencyKey;
 
+  /// Earliest time of the next automatic attempt after a failure (back-off).
+  /// Null = may be tried at once. A reconnect and an explicit "send now"
+  /// ignore it. Old records have no such field (`null`).
+  final DateTime? nextAttemptAt;
+
   PendingOperationStatus status;
 
   PendingOperation({
@@ -101,6 +108,7 @@ class PendingOperation {
     this.retryCount = 0,
     this.lastError,
     this.idempotencyKey,
+    this.nextAttemptAt,
     this.status = PendingOperationStatus.pending,
   });
 
@@ -173,6 +181,9 @@ class PendingOperation {
       retryCount: json['retry_count'] as int? ?? 0,
       lastError: json['last_error'] as String?,
       idempotencyKey: json['idempotency_key'] as String?,
+      nextAttemptAt: json['next_attempt_at'] is String
+          ? DateTime.tryParse(json['next_attempt_at'] as String)
+          : null,
       status: PendingOperationStatus.fromString(json['status'] as String?) ??
           PendingOperationStatus.pending,
     );
@@ -188,6 +199,7 @@ class PendingOperation {
         'retry_count': retryCount,
         'last_error': lastError,
         'idempotency_key': idempotencyKey,
+        'next_attempt_at': nextAttemptAt?.toIso8601String(),
         'status': status.value,
       };
 
@@ -221,9 +233,13 @@ class PendingOperation {
     int? retryCount,
     String? lastError,
     String? idempotencyKey,
+    DateTime? nextAttemptAt,
+    bool clearNextAttempt = false,
     PendingOperationStatus? status,
   }) {
     return PendingOperation(
+      nextAttemptAt:
+          clearNextAttempt ? null : (nextAttemptAt ?? this.nextAttemptAt),
       id: id ?? this.id,
       type: type ?? this.type,
       entityType: entityType ?? this.entityType,
@@ -245,6 +261,42 @@ enum OperationRejection {
 
   /// The caller is not allowed (`42501`, RLS, 403).
   denied,
+
+  /// The record changed on the server while the write waited (someone else
+  /// moved it): the server refused to apply the change on top of theirs.
+  conflict,
+
+  /// The server's own validation refused the request (not a valid change any
+  /// more, a required field is missing, the record is gone).
+  invalid,
+}
+
+/// Thrown by a replay handler when the SERVER refused a queued write for good
+/// — a retry can never succeed. The queue removes the write and tells the
+/// person once ([OfflineSyncService.operationRejectedStream]).
+///
+/// [messageKey] / [fallback] / [params] are the notice's text (keyword key,
+/// English fallback, `{{name}}` values).
+class OfflineWriteRejected implements Exception {
+  final OperationRejection reason;
+  final String? messageKey;
+  final String? fallback;
+  final Map<String, Object?> params;
+
+  /// The server's code / text, for the log only.
+  final String? detail;
+
+  const OfflineWriteRejected(
+    this.reason, {
+    this.messageKey,
+    this.fallback,
+    this.params = const {},
+    this.detail,
+  });
+
+  @override
+  String toString() =>
+      'OfflineWriteRejected(${reason.name}${detail == null ? '' : ', $detail'})';
 }
 
 /// A queued write the server refused permanently. It has been REMOVED from
@@ -252,22 +304,70 @@ enum OperationRejection {
 class RejectedOperation {
   final PendingOperation operation;
   final OperationRejection reason;
-  const RejectedOperation(this.operation, this.reason);
+
+  /// The handler's own notice (null → the reason's general one).
+  final String? messageKey;
+  final String? fallback;
+  final Map<String, Object?> params;
+
+  const RejectedOperation(
+    this.operation,
+    this.reason, {
+    this.messageKey,
+    this.fallback,
+    this.params = const {},
+  });
 
   /// Keyword keys of the one-line notice.
   static const String periodLockedKey = 'offline.rejected.period_locked';
   static const String deniedKey = 'offline.rejected.denied';
+  static const String conflictKey = 'offline.rejected.conflict';
+  static const String invalidKey = 'offline.rejected.invalid';
 
   /// Translated notice for the user (built-in tr / en / de fallbacks).
   String get message {
-    final key =
-        reason == OperationRejection.periodLocked ? periodLockedKey : deniedKey;
-    final fallback = reason == OperationRejection.periodLocked
-        ? 'An entry saved while offline was not sent: the month is locked for payroll.'
-        : 'An entry saved while offline was refused by the server (no permission) and discarded.';
-    if (!sl.isRegistered<LocalizationService>()) return fallback;
-    final v = sl<LocalizationService>().translate(key);
-    return v == key ? fallback : v;
+    final String key;
+    final String text;
+    if (messageKey != null) {
+      key = messageKey!;
+      text = fallback ?? _general(reason).$2;
+    } else {
+      (key, text) = _general(reason);
+    }
+    var out = text;
+    if (sl.isRegistered<LocalizationService>()) {
+      final v = sl<LocalizationService>().translate(key);
+      if (v.isNotEmpty && v != key) out = v;
+    }
+    params.forEach((k, v) {
+      out = out.replaceAll('{{$k}}', '${v ?? ''}').replaceAll('{$k}', '${v ?? ''}');
+    });
+    return out;
+  }
+
+  static (String, String) _general(OperationRejection reason) {
+    switch (reason) {
+      case OperationRejection.periodLocked:
+        return (
+          periodLockedKey,
+          'An entry saved while offline was not sent: the month is locked for payroll.'
+        );
+      case OperationRejection.denied:
+        return (
+          deniedKey,
+          'An entry saved while offline was refused by the server (no permission) and discarded.'
+        );
+      case OperationRejection.conflict:
+        return (
+          conflictKey,
+          'A change saved while offline was not applied: the record was changed by someone else in the meantime.'
+        );
+      case OperationRejection.invalid:
+        return (
+          invalidKey,
+          'A change saved while offline was refused by the server and discarded.'
+        );
+    }
   }
 }
 
@@ -345,9 +445,27 @@ class OfflineSyncService {
   // listens — e.g. at start-up). Drained by [takeUnseenRejections].
   final List<RejectedOperation> _unseenRejections = [];
 
+  /// Wait before the next AUTOMATIC attempt of a failed write: [backoffBase]
+  /// after the first failure, doubled after each further one, at most
+  /// [backoffMax]. A reconnect and an explicit [syncPendingOperations] do not
+  /// wait.
+  final Duration backoffBase;
+  final Duration backoffMax;
+  final DateTime Function() _clock;
+  Timer? _retryTimer;
+  bool _disposed = false;
+
+  /// Writes still waiting to be sent (dead-lettered ones included) — what
+  /// the "pending" indicator shows.
+  final ValueNotifier<int> _pendingCount = ValueNotifier<int>(0);
+
   OfflineSyncService({
     required ConnectivityService connectivityService,
-  }) : _connectivityService = connectivityService;
+    this.backoffBase = const Duration(seconds: 15),
+    this.backoffMax = const Duration(minutes: 5),
+    DateTime Function()? clock,
+  })  : _connectivityService = connectivityService,
+        _clock = clock ?? DateTime.now;
 
   // ============================================
   // GETTERS
@@ -364,6 +482,13 @@ class OfflineSyncService {
     final operations = await getPendingOperations();
     return operations.length;
   }
+
+  /// Number of writes waiting in the queue, kept current (add / sent /
+  /// refused / discarded). Listen to it for a visible "pending" indicator.
+  ValueListenable<int> get pendingCountListenable => _pendingCount;
+
+  /// The retry limit after which a write is no longer tried automatically.
+  static int get maxRetries => _maxRetries;
 
   /// Kuyruk lisans reddi nedeniyle duraklatıldı mı?
   bool get isPausedForEntitlement => _entitlementPause != null;
@@ -425,12 +550,16 @@ class OfflineSyncService {
         }
       });
 
+      _isInitialized = true;
+      _disposed = false;
+      await _recoverInterrupted();
+      await _refreshPending();
+
       // Online ise bekleyen işlemleri senkronize et
       if (_connectivityService.isOnline) {
         syncPendingOperations();
       }
 
-      _isInitialized = true;
       Logger.info('OfflineSyncService initialized');
     } catch (e) {
       Logger.error('Failed to initialize OfflineSyncService', e);
@@ -482,27 +611,42 @@ class OfflineSyncService {
   }) async {
     _ensureInitialized();
 
+    // Idempotent enqueue: the same key is queued once. A caller that retries
+    // its own "save" (double tap, a screen rebuilt after a crash) gets the
+    // write that is already waiting instead of a second one.
+    if (idempotencyKey != null && idempotencyKey.isNotEmpty) {
+      for (final existing in await getPendingOperations()) {
+        if (existing.idempotencyKey == idempotencyKey) return existing;
+      }
+    }
+
     final operation = PendingOperation(
       id: _generateId(),
       type: type,
       entityType: entityType,
       entityId: entityId,
       data: data,
-      createdAt: DateTime.now(),
-      idempotencyKey: idempotencyKey,
+      createdAt: _clock(),
+      // Every queued write carries a client-generated key: the handler sends
+      // it along where the server can use it, and a replay is recognisable.
+      idempotencyKey: (idempotencyKey != null && idempotencyKey.isNotEmpty)
+          ? idempotencyKey
+          : const Uuid().v4(),
     );
 
     await _saveOperation(operation);
+    await _refreshPending();
     _operationAddedController.add(operation);
 
     Logger.debug(
         'Operation added: ${operation.type.value} ${operation.entityType}');
 
-    // Online ise hemen senkronize et (lisans-duraklatmada bekler).
+    // Online ise hemen senkronize et (lisans-duraklatmada bekler). Writes
+    // that failed a moment ago keep their back-off wait.
     if (_connectivityService.isOnline &&
         !_isSyncing &&
         !isPausedForEntitlement) {
-      syncPendingOperations();
+      syncPendingOperations(dueOnly: true);
     }
 
     return operation;
@@ -622,10 +766,43 @@ class OfflineSyncService {
     return operations.where((op) => op.retryCount >= _maxRetries).toList();
   }
 
+  /// Queued writes about one record ([entityId]), optionally of one kind.
+  Future<List<PendingOperation>> pendingFor(String entityId,
+      {String? entityType}) async {
+    final all = await getPendingOperations();
+    return all
+        .where((op) =>
+            op.entityId == entityId &&
+            (entityType == null || op.entityType == entityType))
+        .toList();
+  }
+
+  /// "Try again" on a write that gave up (dead-lettered) or is waiting: its
+  /// attempts start over and, when online, it is sent now.
+  Future<void> retryOperation(String operationId) async {
+    _ensureInitialized();
+    final json = _box!.get(operationId);
+    if (json == null) return;
+    final op =
+        PendingOperation.fromJson(jsonDecode(json) as Map<String, dynamic>);
+    await _saveOperation(op.copyWith(
+      retryCount: 0,
+      status: PendingOperationStatus.pending,
+      clearNextAttempt: true,
+    ));
+    await _refreshPending();
+    if (_connectivityService.isOnline &&
+        !_isSyncing &&
+        !isPausedForEntitlement) {
+      await syncPendingOperations();
+    }
+  }
+
   /// İşlem sil
   Future<void> removeOperation(String operationId) async {
     _ensureInitialized();
     await _box!.delete(operationId);
+    await _refreshPending();
     Logger.debug('Operation removed: $operationId');
   }
 
@@ -633,6 +810,7 @@ class OfflineSyncService {
   Future<void> clearAllOperations() async {
     _ensureInitialized();
     await _box!.clear();
+    await _refreshPending();
     Logger.info('All pending operations cleared');
   }
 
@@ -640,8 +818,13 @@ class OfflineSyncService {
   // SYNCHRONIZATION
   // ============================================
 
-  /// Bekleyen işlemleri senkronize et
-  Future<SyncResult> syncPendingOperations() async {
+  /// Bekleyen işlemleri senkronize et.
+  ///
+  /// [dueOnly] = honour the back-off: writes whose next attempt is still in
+  /// the future are left alone (the automatic paths: the retry timer and the
+  /// sync a new write triggers). The default (a reconnect, "send now") tries
+  /// everything that has attempts left.
+  Future<SyncResult> syncPendingOperations({bool dueOnly = false}) async {
     if (_isSyncing) {
       return SyncResult(
         success: false,
@@ -679,8 +862,13 @@ class OfflineSyncService {
       // Dead-letter: retry sınırını aşan işlemleri döngü dışında tut. Böylece
       // kalıcı başarısız bir işlem her senkronizasyonda sonsuza dek yeniden
       // denenmez; kuyrukta kalır (getDeadLetteredOperations ile incelenebilir).
+      final now = _clock();
       final operations = (await getPendingOperations())
           .where((op) => op.retryCount < _maxRetries)
+          .where((op) =>
+              !dueOnly ||
+              op.nextAttemptAt == null ||
+              !op.nextAttemptAt!.isAfter(now))
           .toList();
 
       if (operations.isEmpty) {
@@ -753,6 +941,8 @@ class OfflineSyncService {
       );
     } finally {
       _isSyncing = false;
+      await _refreshPending();
+      await _scheduleRetry();
     }
   }
 
@@ -792,18 +982,28 @@ class OfflineSyncService {
         return _OpResult.failed;
       }
 
-      // Permanent refusal (locked payroll month, not allowed): a retry can
-      // never succeed → drop it from the queue and tell the user once.
-      final rejection = PdksErrors.isPeriodLocked(e)
-          ? OperationRejection.periodLocked
-          : AccessErrors.isDenied(e)
-              ? OperationRejection.denied
-              : null;
+      // Permanent refusal (locked payroll month, not allowed, a conflict or
+      // the server's own validation — the handler says so with
+      // [OfflineWriteRejected]): a retry can never succeed → drop it from the
+      // queue and tell the user once.
+      final refused = e is OfflineWriteRejected ? e : null;
+      final rejection = refused?.reason ??
+          (PdksErrors.isPeriodLocked(e)
+              ? OperationRejection.periodLocked
+              : AccessErrors.isDenied(e)
+                  ? OperationRejection.denied
+                  : null);
       if (rejection != null) {
         Logger.warning('Operation ${operation.id} (${operation.entityType}) '
             'refused by the server (${rejection.name}); removed from queue');
         await removeOperation(operation.id);
-        final r = RejectedOperation(operation, rejection);
+        final r = RejectedOperation(
+          operation,
+          rejection,
+          messageKey: refused?.messageKey,
+          fallback: refused?.fallback,
+          params: refused?.params ?? const {},
+        );
         _unseenRejections.add(r);
         if (!_operationRejectedController.isClosed) {
           _operationRejectedController.add(r);
@@ -813,11 +1013,13 @@ class OfflineSyncService {
 
       Logger.error('Operation failed: ${operation.id}', e);
 
-      // Retry sayısını artır
+      // Retry sayısını artır; the next automatic attempt waits (back-off).
+      final attempts = operation.retryCount + 1;
       final updatedOperation = operation.copyWith(
-        retryCount: operation.retryCount + 1,
+        retryCount: attempts,
         lastError: e.toString(),
-        status: operation.retryCount + 1 >= _maxRetries
+        nextAttemptAt: _clock().add(backoffFor(attempts)),
+        status: attempts >= _maxRetries
             ? PendingOperationStatus.failed
             : PendingOperationStatus.pending,
       );
@@ -827,6 +1029,78 @@ class OfflineSyncService {
 
       return _OpResult.failed;
     }
+  }
+
+  // ============================================
+  // BACK-OFF / PENDING COUNT
+  // ============================================
+
+  /// Wait after the [attempts]-th failed attempt: base, 2×base, 4×base …
+  /// capped at [backoffMax].
+  Duration backoffFor(int attempts) {
+    final n = attempts < 1 ? 1 : attempts;
+    final factor = 1 << (n - 1 > 16 ? 16 : n - 1);
+    final wait = backoffBase * factor;
+    return wait > backoffMax ? backoffMax : wait;
+  }
+
+  Future<void> _refreshPending() async {
+    if (!_isInitialized || _box == null || !_box!.isOpen) return;
+    try {
+      _pendingCount.value = (await getPendingOperations()).length;
+    } catch (_) {/* count stays; the next change corrects it */}
+  }
+
+  /// A write that was being sent when the app was closed (or crashed) is
+  /// still marked "processing" and would never be looked at again: put it
+  /// back in the queue. Sending it a second time is safe — every queued write
+  /// is either recognised by the server or by its handler (idempotency).
+  Future<void> _recoverInterrupted() async {
+    try {
+      for (final key in _box!.keys.toList()) {
+        final json = _box!.get(key);
+        if (json == null) continue;
+        final op =
+            PendingOperation.fromJson(jsonDecode(json) as Map<String, dynamic>);
+        if (op.status == PendingOperationStatus.processing) {
+          await _saveOperation(
+              op.copyWith(status: PendingOperationStatus.pending));
+          Logger.info('Interrupted operation ${op.id} put back in the queue');
+        }
+      }
+    } catch (e) {
+      Logger.warning('Could not recover interrupted operations', e);
+    }
+  }
+
+  /// One timer for the earliest waiting write that still has attempts left.
+  Future<void> _scheduleRetry() async {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    if (_disposed || !_isInitialized || _box == null || !_box!.isOpen) return;
+    if (isPausedForEntitlement) return;
+    DateTime? earliest;
+    try {
+      for (final op in await getPendingOperations()) {
+        final at = op.nextAttemptAt;
+        if (at == null || op.retryCount >= _maxRetries) continue;
+        if (earliest == null || at.isBefore(earliest)) earliest = at;
+      }
+    } catch (_) {
+      return;
+    }
+    if (earliest == null || _disposed) return;
+    var wait = earliest.difference(_clock());
+    if (wait.isNegative) wait = Duration.zero;
+    _retryTimer = Timer(wait + const Duration(milliseconds: 50), () {
+      _retryTimer = null;
+      if (_isInitialized &&
+          _connectivityService.isOnline &&
+          !_isSyncing &&
+          !isPausedForEntitlement) {
+        syncPendingOperations(dueOnly: true);
+      }
+    });
   }
 
   // ============================================
@@ -880,6 +1154,9 @@ class OfflineSyncService {
 
   /// Servisi durdur
   Future<void> dispose() async {
+    _disposed = true;
+    _retryTimer?.cancel();
+    _retryTimer = null;
     _connectivitySubscription?.cancel();
     _syncProgressController.close();
     _operationAddedController.close();

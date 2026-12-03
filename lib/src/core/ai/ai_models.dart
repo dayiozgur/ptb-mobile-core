@@ -77,6 +77,10 @@ class AiAnswer {
   /// İstemci tarafı hata işareti (yanıt bir hatadan üretildiyse true).
   final bool isError;
 
+  /// The server's error code of a failed turn (`ERR_AI_PLAN`,
+  /// `ERR_AI_CREDITS_EXHAUSTED` …), when it sent one.
+  final String? errorCode;
+
   const AiAnswer({
     this.conversationId,
     this.answer = '',
@@ -86,6 +90,7 @@ class AiAnswer {
     this.pendingActions = const [],
     this.usage = const AiUsage(),
     this.isError = false,
+    this.errorCode,
   });
 
   factory AiAnswer.fromJson(Map<String, dynamic> json) {
@@ -105,11 +110,13 @@ class AiAnswer {
   }
 
   /// Hata durumundan kullanıcıya gösterilecek bir yanıt üretir.
-  factory AiAnswer.error(String message, {String? conversationId}) {
+  factory AiAnswer.error(String message,
+      {String? conversationId, String? errorCode}) {
     return AiAnswer(
       conversationId: conversationId,
       answer: message,
       isError: true,
+      errorCode: errorCode,
     );
   }
 

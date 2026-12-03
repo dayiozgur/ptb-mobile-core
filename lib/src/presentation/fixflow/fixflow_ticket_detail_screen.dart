@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/di/service_locator.dart';
 import '../../core/collaboration/comments_service.dart';
+import '../../core/connectivity/offline_sync_service.dart';
 import '../../core/fixflow/fixflow_models.dart';
 import '../../core/fixflow/fixflow_services.dart';
 import '../shell/collaboration/comments_thread.dart';
@@ -67,6 +69,11 @@ class _FixflowTicketDetailScreenState extends State<FixflowTicketDetailScreen> {
   List<FixflowAttachment> _attachments = const [];
   List<FixflowStatusChange> _history = const [];
   DateTime? _cachedAt; // != null → önbellekten, salt-okunur
+
+  /// Status-change requests of this ticket that wait in the offline queue.
+  List<PendingOperation> _pending = const [];
+  StreamSubscription<PendingOperation>? _sentSub;
+  StreamSubscription<RejectedOperation>? _refusedSub;
   bool _loading = true;
   bool _notFound = false;
   Object? _error;
@@ -76,6 +83,23 @@ class _FixflowTicketDetailScreenState extends State<FixflowTicketDetailScreen> {
   void initState() {
     super.initState();
     _load();
+    // A queued request of THIS ticket was sent or refused → show the result.
+    if (sl.isRegistered<OfflineSyncService>()) {
+      final sync = sl<OfflineSyncService>();
+      _sentSub = sync.operationCompletedStream.listen((op) {
+        if (op.entityId == _ticket?.id && mounted) _load();
+      });
+      _refusedSub = sync.operationRejectedStream.listen((r) {
+        if (r.operation.entityId == _ticket?.id && mounted) _load();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _sentSub?.cancel();
+    _refusedSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -102,9 +126,11 @@ class _FixflowTicketDetailScreenState extends State<FixflowTicketDetailScreen> {
         tickets.listAttachments(t.id),
         tickets.listStatusHistory(t.id),
       ]);
+      final pending = await _pendingOf(t.id);
       if (!mounted) return;
       setState(() {
         _ticket = t;
+        _pending = pending;
         _cachedAt = null;
         _history = results[3] as List<FixflowStatusChange>;
         _transitions = results[0] as List<FixflowTransition>;
@@ -115,15 +141,28 @@ class _FixflowTicketDetailScreenState extends State<FixflowTicketDetailScreen> {
     } catch (e) {
       // Ağ hatası: son görülen detay varsa salt-okunur göster.
       FixflowCached<FixflowTicket>? cached;
+      // Offline the rules as last seen decide which status-change REQUESTS
+      // are offered (the server checks each one again when it is sent).
+      var offered = const <FixflowTransition>[];
+      var pending = const <PendingOperation>[];
       try {
         cached = await FixflowServices.tickets.cachedTicket(widget.ticketId);
+        if (cached != null) {
+          final status = FixflowServices.status;
+          offered = await status.availableTransitions(
+            FixflowConstants.ticketEntity,
+            cached.value.status,
+          );
+          pending = await _pendingOf(cached.value.id);
+        }
       } catch (_) {}
       if (!mounted) return;
       setState(() {
         if (cached != null) {
           _ticket = cached.value;
           _cachedAt = cached.savedAt;
-          _transitions = const [];
+          _transitions = offered;
+          _pending = pending;
           _worklogs = const [];
           _attachments = const [];
           _history = const [];
@@ -136,8 +175,9 @@ class _FixflowTicketDetailScreenState extends State<FixflowTicketDetailScreen> {
     }
   }
 
-  /// Yazma öncesi: çevrimdışı/önbellek modunda açık mesajla dur (MVP'de
-  /// yazma kuyruğu yok).
+  /// Yazma öncesi: çevrimdışı/önbellek modunda açık mesajla dur. Work logs
+  /// and photos are direct table / storage writes and are NOT queued; only a
+  /// status-change request is (see [_runTransition]).
   bool _blockedOffline() {
     if (_cachedAt != null || fixflowIsOffline()) {
       _snack(fixflowOfflineWriteMessage());
@@ -145,6 +185,11 @@ class _FixflowTicketDetailScreenState extends State<FixflowTicketDetailScreen> {
     }
     return false;
   }
+
+  String _pendingExistsMessage() => ffT(
+    'fixflow.mobile.status_pending_exists',
+    'A status change for this ticket is already waiting to be sent. Wait until it has been sent.',
+  );
 
   void _snack(String msg) {
     if (!mounted) return;
@@ -165,19 +210,74 @@ class _FixflowTicketDetailScreenState extends State<FixflowTicketDetailScreen> {
     return _pickTransition(only: finals);
   }
 
+  /// Is the durable write queue there to take a request?
+  bool _queueAvailable() =>
+      sl.isRegistered<OfflineSyncService>() &&
+      sl<OfflineSyncService>().isInitialized;
+
+  /// Waiting status-change requests of a ticket (none when the queue is not
+  /// there or cannot be read).
+  Future<List<PendingOperation>> _pendingOf(String ticketId) async {
+    if (!_queueAvailable()) return const [];
+    try {
+      return await FixflowServices.status.pendingTransitions(ticketId);
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<void> _runTransition(FixflowTransition tr) async {
     final t = _ticket;
-    if (t == null || _busy || _blockedOffline()) return;
+    if (t == null || _busy) return;
+    // Offline (or shown from the saved copy): the change is kept as a REQUEST
+    // in the durable queue — when there is one; otherwise it needs a
+    // connection, as before.
+    final offlineNow = _cachedAt != null || fixflowIsOffline();
+    if (offlineNow && !_queueAvailable()) {
+      _snack(fixflowOfflineWriteMessage());
+      return;
+    }
+    if (_pending.isNotEmpty) {
+      _snack(_pendingExistsMessage());
+      return;
+    }
     final comment = await _askComment(tr);
     if (comment == null) return; // iptal
     setState(() => _busy = true);
     try {
-      await FixflowServices.status.executeTransition(
-        entityType: FixflowConstants.ticketEntity,
-        entityId: t.id,
-        toStatus: tr.toStatus.code,
-        comment: comment,
-      );
+      if (offlineNow) {
+        // Sent on reconnect with the status shown here as `expectedStatus`:
+        // the server decides, and refuses if the ticket moved meanwhile.
+        final queued = await FixflowServices.status.requestTransition(
+          entityType: FixflowConstants.ticketEntity,
+          entityId: t.id,
+          fromStatus: t.status,
+          toStatus: tr.toStatus.code,
+          toStatusName: tr.toStatus.name,
+          comment: comment,
+          label: t.code,
+        );
+        if (queued) {
+          final pending = await _pendingOf(t.id);
+          if (!mounted) return;
+          setState(() => _pending = pending);
+          _snack(
+            ffT(
+              'fixflow.mobile.status_queued',
+              'Saved on this device. The change to "{status}" will be sent when you are back online.',
+              params: {'status': tr.toStatus.name},
+            ),
+          );
+          return;
+        }
+      } else {
+        await FixflowServices.status.executeTransition(
+          entityType: FixflowConstants.ticketEntity,
+          entityId: t.id,
+          toStatus: tr.toStatus.code,
+          comment: comment,
+        );
+      }
       _snack(
         ffT(
           'fixflow.mobile.status_changed',
@@ -198,6 +298,8 @@ class _FixflowTicketDetailScreenState extends State<FixflowTicketDetailScreen> {
                 'fixflow.mobile.transition_forbidden',
                 'You are not allowed to make this change.',
               )
+            : e.pendingExists
+            ? _pendingExistsMessage()
             : ffT(
                 'fixflow.mobile.status_change_failed',
                 'Status could not be changed: {error}',
@@ -567,6 +669,15 @@ class _FixflowTicketDetailScreenState extends State<FixflowTicketDetailScreen> {
         Column(
           children: [
             if (_cachedAt != null) FixflowOfflineBanner(savedAt: _cachedAt),
+            if (_pending.isNotEmpty)
+              FixflowPendingBanner(
+                statusName:
+                    _pending.first.data['toStatusName']?.toString() ??
+                    _pending.first.data['toStatus']?.toString() ??
+                    '',
+                failed:
+                    _pending.first.retryCount >= OfflineSyncService.maxRetries,
+              ),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _load,

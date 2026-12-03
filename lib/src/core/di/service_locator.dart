@@ -32,7 +32,9 @@ import '../reporting/report_query_service.dart';
 import '../reporting/page_service.dart';
 import '../reporting/report_service.dart';
 import '../search/search_service.dart';
+import '../ai/ai_access_service.dart';
 import '../ai/ai_assistant_service.dart';
+import '../ai/ai_chat_stream_client.dart';
 import '../ai/ai_consent_service.dart';
 import '../admin/admin_user_service.dart';
 import '../admin/admin_staff_service.dart';
@@ -389,11 +391,38 @@ Future<void> setupServiceLocator({
       tenantId: () => sl<TenantService>().currentTenantId,
     ),
   );
+  // Streamed chat turn (protocol v2: steps, sources, stop). `functions.invoke`
+  // cannot stream, so the turn is POSTed to the function itself — through the
+  // SAME certificate-pinning client and with the signed-in person's token.
+  sl.registerLazySingleton<AiChatStreamClient>(
+    () => AiChatStreamClient(
+      endpoint: AiChatStreamClient.endpointFor(supabaseUrl),
+      apiKey: supabaseAnonKey,
+      httpClient: PinnedHttpClient(sl<CertificatePinGuard>()),
+      accessToken: () async {
+        final auth = sl<SupabaseClient>().auth;
+        var session = auth.currentSession;
+        if (session != null && session.isExpired) {
+          try {
+            session = (await auth.refreshSession()).session;
+          } catch (_) {
+            // The function answers 401; the screen says "sign in again".
+          }
+        }
+        return session?.accessToken;
+      },
+    ),
+  );
   sl.registerLazySingleton<AiAssistantService>(
     () => AiAssistantService(
       supabase: sl<SupabaseClient>(),
       consent: sl<AiConsentService>(),
+      stream: sl<AiChatStreamClient>(),
     ),
+  );
+  // Whether the tenant has the assistant at all (gates the entry point).
+  sl.registerLazySingleton<AiAccessService>(
+    () => AiAccessService.supabase(sl<SupabaseClient>()),
   );
 
   // Admin (kullanıcı-yönetimi + personel/org roster)

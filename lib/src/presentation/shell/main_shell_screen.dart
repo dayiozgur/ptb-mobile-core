@@ -372,10 +372,15 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   tooltip: 'Ara',
                   onPressed: () => _push(const GlobalSearchScreen()),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.auto_awesome),
-                  tooltip: 'AI Asistan',
-                  onPressed: () => _push(const AiAssistantScreen()),
+                // Writes saved offline that still wait to be sent (hidden
+                // while there are none).
+                const OfflinePendingIndicator(),
+                // Shown only while the server says the tenant has the AI
+                // assistant (re-asked when the tenant changes).
+                AiAssistantEntryButton(
+                  key: ValueKey(
+                      'ai-entry-${tenantService.currentTenantId ?? '-'}'),
+                  onOpen: () => _push(const AiAssistantScreen()),
                 ),
                 IconButton(
                   icon: Badge.count(

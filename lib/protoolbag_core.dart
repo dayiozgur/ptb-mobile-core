@@ -131,6 +131,7 @@ export 'src/core/notification/notification_preferences_service.dart';
 export 'src/core/connectivity/connectivity_service.dart';
 export 'src/core/connectivity/offline_sync_service.dart';
 export 'src/core/connectivity/supabase_replay_dispatcher.dart';
+export 'src/presentation/shell/offline_pending_indicator.dart';
 
 // Core - Reporting (Analytics)
 export 'src/core/reporting/reporting_model.dart';
@@ -441,8 +442,16 @@ export 'src/presentation/office/office_screens.dart';
 export 'src/core/ai/ai_models.dart';
 export 'src/core/ai/ai_assistant_service.dart';
 export 'src/core/ai/ai_consent_service.dart';
+// Assistant stream protocol v2 (the platform's own; `ai-assistant` function):
+// typed events + SSE reader, the streamed transport, the chat state, and the
+// "does the tenant have the assistant" check behind the entry point.
+export 'src/core/ai/ai_stream_protocol.dart';
+export 'src/core/ai/ai_chat_stream_client.dart';
+export 'src/core/ai/ai_chat_controller.dart';
+export 'src/core/ai/ai_access_service.dart';
 export 'src/presentation/shell/ai/ai_consent_sheet.dart';
 export 'src/presentation/shell/ai/ai_assistant_screen.dart';
+export 'src/presentation/shell/ai/ai_assistant_entry.dart';
 export 'src/core/admin/admin_user_service.dart';
 export 'src/core/admin/admin_staff_service.dart';
 export 'src/presentation/shell/admin/user_management_screen.dart';
