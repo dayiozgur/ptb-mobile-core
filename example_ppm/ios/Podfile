@@ -1,5 +1,6 @@
 # Uncomment this line to define a global platform for your project
-# platform :ios, '15.0'
+# ML Kit (GoogleMLKit 9.0.0, google_mlkit_* 0.17/0.16) needs iOS 15.5.
+platform :ios, '15.5'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -27,6 +28,9 @@ require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelpe
 
 flutter_ios_podfile_setup
 
+# ML Kit on the arm64 simulator (off unless PTB_MLKIT_SIM_ARM64=1); shared helper.
+require File.expand_path(File.join('..', '..', '..', 'tool', 'ios', 'ptb_mlkit_simulator.rb'), __FILE__)
+
 target 'Runner' do
   use_frameworks!
 
@@ -40,4 +44,5 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
   end
+  ptb_mlkit_simulator_patch(installer)
 end

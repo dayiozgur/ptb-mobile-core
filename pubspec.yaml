@@ -74,10 +74,13 @@ dependencies:
   # tel:/mailto:/url aksiyonları (core util)
   url_launcher: ^6.3.3
   # Kartvizit tarama — on-device OCR (core capability)
-  google_mlkit_text_recognition: ^0.13.1
+  # 0.17.x / 0.16.x = son CocoaPods serisi (GoogleMLKit 9.0.0, ortak google_mlkit_commons ^0.13.0).
+  # 1.0.x iOS'ta yalnız Swift Package Manager destekler; bu repo CocoaPods'a zorlar
+  # (image_cropper / DKImagePickerController çakışması) -> 1.0.x'e GEÇME.
+  # arm64 simülatör: docs/release/XCODE-CLOUD.md ("Test eylemi") + tool/ios/ptb_mlkit_simulator.rb
+  google_mlkit_text_recognition: ^0.17.1
   # Barkod/QR okuma — on-device (barcode/qr_scanner alanları + e-Fatura QR)
-  # ^0.12.x: text_recognition 0.13.1 ile aynı google_mlkit_commons ^0.8.1'e bağlı
-  google_mlkit_barcode_scanning: ^0.12.1
+  google_mlkit_barcode_scanning: ^0.16.1
   # Duyuru zengin-HTML içeriği render (web rich-editor HTML üretir)
   flutter_widget_from_html_core: ^0.15.2
   connectivity_plus: ^7.3.1

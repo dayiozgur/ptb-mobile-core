@@ -100,6 +100,17 @@ release.
   `MicrosoftIntegrationService.lookupConnection`.
 
 ### Changed
+- **ML Kit plugins and minimum iOS 15.5 (2026-12-03).**
+  `google_mlkit_text_recognition` 0.13.1 → 0.17.1, `google_mlkit_barcode_scanning`
+  0.12.1 → 0.16.1 (shared `google_mlkit_commons` 0.13.0; GoogleMLKit pods 6.0.0 →
+  9.0.0). These are the last releases that still support CocoaPods; 1.0.x is
+  Swift Package Manager only on iOS and is not used. No Dart API change. All
+  seven apps now require iOS 15.5 (Podfile and Xcode project; was 15.0, the
+  skeleton `example` 13.0). ML Kit ships no arm64 simulator slice: the Podfiles
+  call `tool/ios/ptb_mlkit_simulator.rb`, which is off by default and, with
+  `PTB_MLKIT_SIM_ARM64=1` at `pod install`, lets a simulator build link on Apple
+  Silicon (used by the Xcode Cloud Test action; `docs/release/XCODE-CLOUD.md`).
+  PMS `RunnerTests` gained a launch smoke test.
 - **Behaviour change — list reads rethrow instead of returning an empty list
   (2026-11-14):** `NotificationService.getNotifications`,
   `CommentsService.list`, `CrmActionsService.listSequences`,

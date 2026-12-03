@@ -21,6 +21,8 @@ Uygulamalar: `example`, `example_pms`, `example_phr`, `example_crm`, `example_pp
    - Başlangıç koşulu: yalnız `main` dalına push (ilgili uygulama klasörü değişince: dosya/klasör
      filtresi `<app>/**` ve `lib/**`) ve `release/*` etiketi. PR başına çalıştırma YOK.
    - Eylem: Archive (iOS), şema `Runner`, workspace `<app>/ios/Runner.xcworkspace`.
+   - Eylem: Test (iOS), şema `Runner`, hedef bir iPhone simülatörü, **Required to Pass**
+     (ayrıntı: aşağıda "Test eylemi").
    - Sonrası: TestFlight Internal Testing dağıtımı (otomatik imza; Xcode Cloud imzayı yönetir).
 4. Her workflow ortam değişkenleri (Environment > Environment Variables). Betik bunları yalnız
    İSMİYLE okuyup `<app>/.env` dosyasını üretir; değerler loglanmaz. Hepsini "Secret" işaretle:
@@ -58,6 +60,76 @@ Cihazda doğrulanacaklar (yerelde Xcode 26.6 var, kural yalnız iOS 27 SDK'da uy
   temsilcisi kodu yoktur. Dönüş gelmezse `app_links` yükseltilir.
 - Push: izin penceresi, `user_devices` satırı (token), ön planda banner, bildirime dokununca
   yönlendirme.
+
+## Test eylemi (iOS simülatör) ve ML Kit
+
+Test eylemi `Runner` şemasının `RunnerTests` paketini simülatörde çalıştırır. Paket uygulamanın
+içinde koşar (`TEST_HOST = Runner.app`): uygulama simülatörde gerçekten AÇILIR, açılışta çöken
+bir derleme (iOS 27 UIScene çökmesi gibi) testi kırar. Bu yüzden eylem **Required to Pass**
+olmalıdır.
+
+Neden bağlanamıyordu: Google'ın ML Kit pod'ları (`MLKit*`, `MLImage`) cihaz için arm64, simülatör
+için yalnız x86_64 dilimi taşır ve simülatörde arm64'ü dışlar. Xcode 26+ Apple Silicon'da x86_64
+simülatör yoktur; simülatör derlemesi bağlanamaz. Google bunu hiçbir sürümde düzeltmedi
+(GoogleMLKit 9.0.0 dahil; issuetracker.google.com/issues/178965151).
+
+Ne değişti (2026-12-03):
+
+- `google_mlkit_text_recognition` 0.13.1 -> **0.17.1**, `google_mlkit_barcode_scanning` 0.12.1 ->
+  **0.16.1**, ortak `google_mlkit_commons` 0.8.1 -> **0.13.0**; pod'lar GoogleMLKit 6.0.0 ->
+  **9.0.0**. Bunlar CocoaPods destekleyen SON kararlı sürümlerdir. 1.0.x iOS'ta yalnız Swift
+  Package Manager ile gelir (üçüncü taraf `d-date/google-mlkit-swiftpm` paketi); bu repo
+  `image_cropper` / `DKImagePickerController` çakışması yüzünden CocoaPods'a zorlar, o yüzden
+  1.0.x'e geçilmedi. Dart API'si değişmedi.
+- En düşük iOS sürümü **15.5** (ML Kit 9 şartı): yedi `Podfile` (`platform :ios, '15.5'`) ve yedi
+  Xcode projesi (`IPHONEOS_DEPLOYMENT_TARGET = 15.5`). Önce 15.0 (iskelet `example` 13.0) idi.
+- `google_mlkit_commons` ile gelen yardımcı, arm64 dilimin Mach-O platform etiketini derleme
+  başına değiştirir (iOS <-> iOS Simulator; kod, simge, boyut değişmez) ve arm64 dışlamasını
+  kaldırır. Yedi `Podfile` bunu ortak `tool/ios/ptb_mlkit_simulator.rb` üzerinden çağırır ve
+  yardımcı **varsayılan olarak KAPALIDIR**: yalnız `pod install` sırasında
+  `PTB_MLKIT_SIM_ARM64=1` ise açılır. Arşiv / cihaz / mağaza derlemesinde ek derleme adımı
+  yoktur, pod ikilileri değiştirilmez.
+- `tool/ci/xcode-cloud-post-clone.sh` bu değişkeni yalnız `CI_XCODEBUILD_ACTION=build-for-testing`
+  iken (Test eyleminin derleme aşaması) kendisi ayarlar; arşivde ayarlamaz. Günlükte
+  `CI_XCODEBUILD_ACTION=... PTB_MLKIT_SIM_ARM64=...` satırı görünür.
+- `<app>/ios/ci_scripts/ci_post_clone.sh`, `test-without-building` aşamasında hemen çıkar: o
+  ortamda depo yoktur (yalnız `ci_scripts/` ve derlenmiş ürünler), hazırlanacak bir şey de yoktur.
+
+Xcode Cloud'da yapılacak (sahip): workflow > Test - iOS eylemi > "Required to Pass" işaretle.
+Şema `Runner`, platform iOS, hedef: tek bir iPhone simülatörü (Latest Release). Ortam değişkeni
+EKLEMEYE gerek yok. Yedek: günlükte `CI_XCODEBUILD_ACTION=<unset>` görünürse (değişken post-clone
+anında tanımsızsa) workflow ortam değişkenlerine `PTB_MLKIT_SIM_ARM64=1` ekle; bu durumda arşivde
+de yardımcı açılır, cihaz derlemesinde etiketi iOS'a (zaten öyle) çevirir, sonuç aynıdır.
+
+Yerelde simülatör (Apple Silicon):
+
+```bash
+cd <app>/ios && PTB_MLKIT_SIM_ARM64=1 pod install   # simülatör için aç
+cd <app>/ios && pod install                         # cihaz derlemesine dönmeden önce kapat
+```
+
+Kapatırken `Podfile` cihaz etiketini geri yazar. Simülatörde ML Kit'in (OCR / barkod) doğru
+çalıştığı iddia edilmez; amaç bağlanma ve açılıştır. Gerçek tarama cihazda doğrulanır.
+
+PMS'te `RunnerTests` artık bir açılış testi taşır (`testAppLaunchesWithFlutterView`: pencere
+sahnesi bağlandı ve kökü `FlutterViewController`). Diğer altı uygulamada şablon test durur;
+onlara Test eylemi eklenirse aynı test kopyalanabilir.
+
+Yerel kanıt (2026-12-03, Xcode 26.6, iOS 26.5 simülatör, Apple Silicon, `example_pms`, Xcode
+Cloud ile aynı sıra: SPM kapalı `flutter pub get` -> `PTB_MLKIT_SIM_ARM64=1 pod install` ->
+`xcodebuild`):
+
+- `xcodebuild build-for-testing ... -destination 'platform=iOS Simulator,name=iPhone 17 Pro'`:
+  TEST BUILD SUCCEEDED (`[ml_kit] relabeled 411 arm64 object(s) for iphonesimulator`).
+- `xcodebuild test-without-building` / `test`: TEST SUCCEEDED, 1/1 test, cihaz mimarisi arm64.
+- Ardından bayraksız `pod install` (etiket geri: `relabeled 411 arm64 object(s) for iphoneos`) ve
+  `xcodebuild build -configuration Release -destination 'generic/platform=iOS'` (imzasız):
+  BUILD SUCCEEDED, ikili `platform IOS`, `minos 15.5`, ek derleme adımı yok.
+
+Xcode Cloud'da henüz doğrulanmadı: `CI_XCODEBUILD_ACTION` değişkeninin post-clone anında dolu
+olması ve `test-without-building` ortamında post-clone betiğinin çalışıp çalışmadığı (her iki
+durum için de betikler hazır; ilk Test koşusunun günlüğüne bak). Xcode 27 / iOS 27 simülatöründe
+de denenmedi (yerelde yok).
 
 ## GitHub iOS işi ile birlikte yaşama
 
