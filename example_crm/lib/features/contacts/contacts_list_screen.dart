@@ -238,6 +238,7 @@ class _ContactsListScreenState extends State<ContactsListScreen> {
                 icon: Icons.people_outline,
                 title: crmT('crm.contact.not_found', 'Kişi bulunamadı')),
           ),
+          if (_searchCtrl.text.trim().isEmpty) crmSampleDataHint(),
         ],
       );
     }

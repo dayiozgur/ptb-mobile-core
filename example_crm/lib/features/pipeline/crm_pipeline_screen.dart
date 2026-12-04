@@ -207,6 +207,7 @@ class _CrmPipelineScreenState extends State<CrmPipelineScreen> {
               message: crmT('crm.pipeline.empty_message',
                   'Satış hattında görmek için bir fırsat oluşturun.'),
             ),
+            crmSampleDataHint(),
           ],
         ),
       );

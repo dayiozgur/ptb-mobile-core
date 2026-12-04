@@ -546,3 +546,4 @@ export 'src/presentation/shell/orgchart/org_chart_screen.dart';
 export 'src/core/announcement/announcement_notifier.dart';
 export 'src/core/push/apns_registrar.dart';
 export 'src/core/push/push_routing.dart';
+export 'src/presentation/widgets/feedback/sample_data_hint.dart';

@@ -173,6 +173,7 @@ class _CrmCompaniesScreenState extends State<CrmCompaniesScreen> {
                       'İlk firmanızı ekleyerek başlayın.')
                   : null,
             ),
+            if (_all.isEmpty) crmSampleDataHint(),
           ],
         ),
       );

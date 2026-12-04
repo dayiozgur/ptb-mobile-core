@@ -7,6 +7,7 @@ import '../../core/priority/priority_catalog.dart';
 import '../../core/priority/priority_model.dart';
 import '../../core/priority/priority_service.dart';
 import '../widgets/feedback/app_empty_state.dart';
+import '../widgets/feedback/sample_data_hint.dart';
 import 'fixflow_common.dart';
 
 /// **İş talepleri** (`/fixflow/work-requests`) — liste + "yeni talep".
@@ -97,8 +98,8 @@ class _FixflowWorkRequestListScreenState
                 },
               ),
               FilterChip(
-                label: Text(
-                    ffT('fixflow.mobile.filter_created_by_me', 'Created by me')),
+                label: Text(ffT(
+                    'fixflow.mobile.filter_created_by_me', 'Created by me')),
                 selected: _mineOnly,
                 onSelected: (v) {
                   setState(() => _mineOnly = v);
@@ -129,11 +130,20 @@ class _FixflowWorkRequestListScreenState
     }
     if (_items.isEmpty) {
       return Center(
-        child: AppEmptyState(
-          icon: Icons.inbox_outlined,
-          title: ffT('fixflow.mobile.no_work_requests', 'No work requests'),
-          message: ffT('fixflow.mobile.no_work_requests_hint',
-              'Create a request to report a need.'),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppEmptyState(
+                icon: Icons.inbox_outlined,
+                title:
+                    ffT('fixflow.mobile.no_work_requests', 'No work requests'),
+                message: ffT('fixflow.mobile.no_work_requests_hint',
+                    'Create a request to report a need.'),
+              ),
+              const SampleDataHint(),
+            ],
+          ),
         ),
       );
     }
@@ -149,16 +159,15 @@ class _FixflowWorkRequestListScreenState
           return Card(
             margin: EdgeInsets.zero,
             child: ListTile(
-              title: Text(w.subject,
-                  maxLines: 2, overflow: TextOverflow.ellipsis),
+              title:
+                  Text(w.subject, maxLines: 2, overflow: TextOverflow.ellipsis),
               subtitle: Text([
                 w.displayCode,
                 if (w.priority != null)
                   fixflowPriorityLabel(w.priority!.toLowerCase(), w.priority),
                 fixflowDate(w.createdAt),
               ].where((s) => s.isNotEmpty).join(' · ')),
-              trailing:
-                  FixflowStatusChip(status: w.status, catalog: _catalog),
+              trailing: FixflowStatusChip(status: w.status, catalog: _catalog),
               titleTextStyle: theme.textTheme.titleSmall,
             ),
           );
@@ -206,8 +215,8 @@ class _FixflowWorkRequestCreateScreenState
 
   Future<void> _loadPriorities() async {
     if (widget.priorities != null) {
-      setState(() =>
-          _priorities = PriorityCatalog(widget.priorities!).platform);
+      setState(
+          () => _priorities = PriorityCatalog(widget.priorities!).platform);
       return;
     }
     if (!sl.isRegistered<PriorityService>()) return;
@@ -231,8 +240,8 @@ class _FixflowWorkRequestCreateScreenState
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(ffT('fixflow.mobile.work_request_created',
-            'Request {code} created.',
+        content: Text(ffT(
+            'fixflow.mobile.work_request_created', 'Request {code} created.',
             params: {'code': created.displayCode})),
       ));
       Navigator.of(context).pop(created);
@@ -266,7 +275,8 @@ class _FixflowWorkRequestCreateScreenState
                 labelText: ffT('fixflow.mobile.subject', 'Subject'),
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
-                  ? ffT('fixflow.mobile.subject_required', 'Subject is required.')
+                  ? ffT(
+                      'fixflow.mobile.subject_required', 'Subject is required.')
                   : null,
             ),
             const SizedBox(height: 12),
