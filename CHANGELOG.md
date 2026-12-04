@@ -15,6 +15,26 @@ at marketing version `1.0.0`; their build number is raised per store upload
 released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
+### Added
+- **Lock / field-permission refusals are calm states (2026-12-04, MB-02).** The
+  server now refuses writes to a record in a locked status and writes of a
+  field that is hidden / read-only for the person: Postgres `42501` with
+  message prefix `record_locked:` / `field_write_forbidden:` (direct
+  `form_submissions` writes) and `form-submit` `409 ERR_RECORD_LOCKED` /
+  `403 ERR_FIELD_FORBIDDEN`. New `AccessRefusal` and
+  `AccessErrors.refusalOf` / `forbiddenFields` / `lockedActionText` /
+  `fieldForbiddenActionText`; `isDenied` and `WriteOutcome.denied` cover them,
+  `actionMessage` gives a distinct translated one-liner per kind (`error.record_locked`,
+  `error.field_forbidden`). The offline replay drops such a write (no retry)
+  with a one-time notice (`offline.rejected.record_locked` / `.field_forbidden`).
+- **Eight date operators in form rules (2026-12-04, MB-04):** `date_before`,
+  `date_after`, `date_on`, `date_between`, `date_within_last_days`,
+  `date_within_next_days`, `date_older_than_days`, `date_is_today`
+  (`evaluateDateCondition`, `condition_dates.dart`). Compared by calendar day in
+  the tenant time zone (`AppClock.zoneName`, fallback `Europe/Istanbul`); same
+  case table as the web (`test/fixtures/condition_dates.cases.json`). Unknown
+  operators behave as before.
+
 ### Security
 - **Publishable Supabase key only (2026-11-18).** The legacy `anon` JWT key
   was disabled on the project on 2026-11-17; every build that ships it gets
