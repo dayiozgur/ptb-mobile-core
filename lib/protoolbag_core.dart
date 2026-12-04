@@ -498,6 +498,7 @@ export 'src/presentation/widgets/feedback/app_confirm_dialog.dart';
 export 'src/presentation/widgets/feedback/async_view.dart';
 export 'src/presentation/widgets/feedback/app_badge.dart';
 export 'src/presentation/widgets/feedback/entity_status_badge.dart';
+export 'src/presentation/widgets/feedback/record_lock_notice.dart';
 export 'src/presentation/widgets/feedback/app_snackbar.dart';
 export 'src/presentation/widgets/feedback/notification_badge.dart';
 export 'src/presentation/widgets/feedback/offline_indicator.dart';

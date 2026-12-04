@@ -8,6 +8,11 @@ import 'package:protoolbag_core/protoolbag_core.dart';
 /// [EntityDataService] ile çözülür. Gövde [DynamicFormWidget]'ı `viewMode`
 /// ile sarar; başlık alanında durum/kod/atanan gösterilir. "Düzenle" aksiyonu
 /// `/entities/<type>/<id>/edit` rotasına gider.
+///
+/// Field access and record lock (MB-03, [FieldAccessService]): fields hidden
+/// for the person are not shown; a record in a locked status shows the lock
+/// badge and its note, and "Edit" is offered only to a person who may unlock
+/// it (`fn_can_unlock_records`). A status change stays available.
 class EntityDetailScreen extends StatefulWidget {
   final String typeCode;
   final String id;
@@ -30,6 +35,8 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
   GenericEntity? _entity;
   FormTemplate? _template;
   Map<String, EntityStatusLabel> _statusLabels = const {};
+  FieldAccessRules _fieldRules = FieldAccessRules.none;
+  RecordLockState _lock = RecordLockState.open;
 
   @override
   void initState() {
@@ -74,6 +81,7 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
       final entity = await dataService.getEntity(config, widget.id);
       final template = await _resolveTemplate(config, entity);
       final labels = await labelsF;
+      final access = await _loadAccess(config, entity);
 
       if (mounted) {
         setState(() {
@@ -81,6 +89,8 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
           _entity = entity;
           _template = template;
           _statusLabels = labels;
+          _fieldRules = access.rules;
+          _lock = access.lock;
           _isLoading = false;
         });
       }
@@ -93,6 +103,30 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
           _isLoading = false;
         });
       }
+    }
+  }
+
+  /// Field rules of the type and the record's lock state. Never throws: no
+  /// service / any problem → no rule, not locked (the server enforces).
+  Future<({FieldAccessRules rules, RecordLockState lock})> _loadAccess(
+    EntityTypeConfig config,
+    GenericEntity? entity,
+  ) async {
+    const none = (rules: FieldAccessRules.none, lock: RecordLockState.open);
+    if (!sl.isRegistered<FieldAccessService>()) return none;
+    final access = sl<FieldAccessService>();
+    try {
+      final rules = access.rulesFor(config.code);
+      final lock = entity == null
+          ? Future.value(RecordLockState.open)
+          : access.lockStateFor(
+              entityType: config.code,
+              status: entity.status,
+              isStandalone: config.isStandalone,
+            );
+      return (rules: await rules, lock: await lock);
+    } catch (_) {
+      return none;
     }
   }
 
@@ -141,8 +175,13 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
             icon: Icons.swap_horiz,
             onPressed: _changeStatus,
           ),
-        if (!_isLoading && _errorMessage == null && _template != null)
+        // Locked record: edit only for a person who may unlock it.
+        if (!_isLoading &&
+            _errorMessage == null &&
+            _template != null &&
+            _lock.editAllowed)
           AppIconButton(
+            key: const ValueKey('entity-edit-action'),
             icon: Icons.edit_outlined,
             onPressed: () => context.push(
               '/entities/${widget.typeCode}/${widget.id}/edit',
@@ -198,6 +237,10 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
         children: [
           _buildHeader(entity),
           const SizedBox(height: AppSpacing.md),
+          if (_lock.locked) ...[
+            RecordLockNotice(lock: _lock),
+            const SizedBox(height: AppSpacing.md),
+          ],
           // FixFlow konum-tabanlı süre takibi — YALNIZ FixFlow platformunda +
           // worklog-etkin tiplerde. (enableWorklogs CRM/PPM tiplerinde de true
           // olduğundan tek başına gate DEĞİL: kart CRM activity / PPM task
@@ -215,6 +258,7 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
             template: template,
             initialValues: entity.fieldValues,
             viewMode: true,
+            fieldAccess: _fieldRules,
           ),
           // Platform/tipe özel domain bölümleri (CRM aktivite-feed, PPM worklog
           // listesi…) — form ile yorumlar arasına.

@@ -34,6 +34,24 @@ release.
   the tenant time zone (`AppClock.zoneName`, fallback `Europe/Istanbul`); same
   case table as the web (`test/fixtures/condition_dates.cases.json`). Unknown
   operators behave as before.
+- **Field-level permissions and record lock by status (2026-12-04, MB-03).**
+  New `FieldAccessService` (registered in the locator) reads
+  `fn_my_field_rules`, `fn_status_is_locked` and `fn_can_unlock_records`
+  (server proposals `20261204220001`–`220004`). Feature-detected: `PGRST202` /
+  `42883` means "no rule / not locked". Answers are cached for 60 s per tenant
+  and user and kept as last-known values (encrypted cache) for offline use;
+  without a last-known answer nothing is restricted (the server still
+  enforces). Lookups time out after 6 s and never throw, so the form is never
+  blocked. `DynamicFormWidget(fieldAccess:)`: a hidden field is not rendered,
+  a read-only one is disabled with a visible and spoken "Read-only" note, and
+  neither is validated nor sent (same as the web `stripNonEditable`). The
+  generic record page shows a lock badge with its note (`RecordLockNotice`),
+  offers Edit on a locked record only to a person who may unlock it, and keeps
+  the status change. The edit form opens read-only on such a record. A
+  lock / field refusal from the server still maps through
+  `AccessErrors.refusalOf` and re-reads the rules. Texts: `record.lock.badge`,
+  `record.lock.hint`, `record.lock.unlock_hint`, `record.field_access.readonly`
+  (the web's keywords; built-in tr / en / de fallbacks).
 
 ### Security
 - **Publishable Supabase key only (2026-11-18).** The legacy `anon` JWT key
