@@ -21,9 +21,14 @@ import '../features/site/screens/site_selector_screen.dart';
 import '../features/site/screens/site_landing_screen.dart';
 import '../features/map/screens/site_map_screen.dart';
 
+/// Root navigator key — push-tap deep links open screens on it.
+final GlobalKey<NavigatorState> rootNavigatorKey =
+    GlobalKey<NavigatorState>(debugLabel: 'pms-root');
+
 /// Router provider
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/login',
     debugLogDiagnostics: true,
 

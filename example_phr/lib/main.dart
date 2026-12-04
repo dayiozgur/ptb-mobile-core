@@ -6,6 +6,7 @@ import 'package:protoolbag_core/protoolbag_core.dart';
 import 'app.dart';
 import 'config/environment.dart';
 import 'config/phr_screens.dart';
+import 'config/push_routing.dart';
 import 'config/router.dart';
 
 /// PHR platform kimliği (canlı DB). Bu app DAİMA PHR platformunda açılır —
@@ -123,13 +124,9 @@ const Set<String> _kShellRoutes = {
 
 /// Push-bildirim tap → navigasyon köprüsünü kur (additive).
 void _wirePushDeepLinking() {
-  // `action_url` → route/deep_link/screen; tam URL yalnız kendi host'umuzsa.
-  // Açma kuralı uygulama-içi bildirim listesiyle ortak (çekirdek [InAppRoute]).
-  sl<PushNotificationService>().onNotificationTap = (n) {
-    final route = InAppRoute.fromPayload(n.data);
-    if (route == null) return;
-    InAppRoute.open(route, navigatorKey: rootNavigatorKey);
-  };
+  // Rota tablosu `config/push_routing.dart`; çözümleme + oturum-öncesi tap
+  // bekletme çekirdek [PushTapRouter]'da (bilinmeyen tür → bildirim listesi).
+  PushTapRouter.wire(table: kPhrPushRoutes, navigatorKey: rootNavigatorKey);
 }
 
 /// Başlatma/yapılandırma hatasında gösterilen basit ekran.

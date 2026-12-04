@@ -6,6 +6,8 @@ import 'package:protoolbag_core/protoolbag_core.dart';
 import 'app.dart';
 import 'config/environment.dart';
 import 'config/pms_screens.dart';
+import 'config/push_routing.dart';
+import 'config/router.dart' show rootNavigatorKey;
 
 /// Listener for the Microsoft connect flow's custom-scheme return.
 final DeepLinkService _deepLinks = DeepLinkService();
@@ -56,6 +58,9 @@ void main() async {
   InAppRoute.configure(webOrigin: 'https://app.pms.protoolbag.com');
   // FixFlow teknisyen ekranları (/fixflow/* — platform switch ile FIXFLOW menüsü).
   registerFixflowScreens();
+  // Push tap -> in-app route (table: config/push_routing.dart; a tap before
+  // sign-in is held until sign-in; unknown type -> notification list).
+  PushTapRouter.wire(table: kPmsPushRoutes, navigatorKey: rootNavigatorKey);
 
   // DB-driven markalama: PMS platform tabanını yükle ve temaya uygula.
   // (Tenant override login sonrası tenant bilindiğinde yeniden yüklenebilir:

@@ -94,15 +94,11 @@ void main() async {
   });
 }
 
-/// Push-bildirim tap → navigasyon köprüsü. `action_url` (ör.
-/// `/fixflow/tickets/<id>`) varsa onu, yoksa `route`'u açar; bkz.
-/// [fixflowNotificationRoute].
+/// Push-bildirim tap → navigasyon köprüsü (çekirdek [PushTapRouter]): rota
+/// tablosu `config/push_routing.dart`; oturum açılmadan gelen tap oturum
+/// açılınca açılır; bilinmeyen tür bildirim listesine düşer.
 void _wirePushDeepLinking() {
-  sl<PushNotificationService>().onNotificationTap = (n) {
-    final route = fixflowNotificationRoute(n.data);
-    if (route == null || route.isEmpty) return;
-    openFixflowRoute(route, rootNavigatorKey);
-  };
+  PushTapRouter.wire(table: kFixflowPushRoutes, navigatorKey: rootNavigatorKey);
 }
 
 /// Başlatma/yapılandırma hatasında gösterilen basit ekran.

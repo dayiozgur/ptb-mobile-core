@@ -9,31 +9,39 @@ import 'fixflow_app_screens.dart';
 /// kaydedilir.)
 const Set<String> kFixflowShellRoutes = InAppRoute.kDefaultShellRoutes;
 
-/// Push payload'ından (APNs userInfo → [PushNotificationData.data]) uygulama-içi
-/// yolu çıkar.
-///
-/// Öncelik: `action_url` (notifications satırının hedefi, ör.
-/// `/fixflow/tickets/<id>`) → `actionUrl` / `route` / `deep_link` / `screen`
-/// (çekirdek [InAppRoute.fromPayload]) → yoksa `entityType` ticket ise
-/// `/fixflow/tickets/<entityId>`. Tam URL (`https://app.fixflow.protoolbag.com/...`)
-/// ise yalnız yol+query alınır; yabancı host → null. Başında `/` yoksa eklenir.
-String? fixflowNotificationRoute(Map<String, dynamic>? data) {
-  if (data == null) return null;
-  for (final key in InAppRoute.kPayloadRouteKeys) {
-    final v = data[key];
-    if (v is String && v.trim().isNotEmpty) {
-      return normalizeFixflowRoute(v.trim());
-    }
-  }
-  final type = (data['entityType'] ?? data['entity_type'])?.toString();
-  final id = (data['entityId'] ?? data['entity_id'])?.toString();
-  if (id != null && id.isNotEmpty && (type == 'ticket' || type == 'tickets')) {
-    return '/fixflow/tickets/$id';
-  }
-  return null;
-}
+/// Push tap -> in-app route table (web `notifications` parity). Resolution
+/// rules are shared in core ([PushRouting]); only the table lives here.
+/// `action_url` (e.g. `/fixflow/tickets/<id>`) is the primary link; then
+/// `entity_type` + `entity_id`; then the type. Unknown -> notification list.
+final PushRouteTable kFixflowPushRoutes = PushRouteTable(
+  appHosts: const {kFixflowAppLinkHost},
+  entityRoutes: {
+    ...PushRouteTable.commonEntityRoutes,
+    'ticket': (id) => '/fixflow/tickets/$id',
+    'tickets': (id) => '/fixflow/tickets/$id',
+    'work_request': (id) => '/fixflow/tickets/$id',
+  },
+  // ignore: prefer_const_literals_to_create_immutables
+  listRoutes: {
+    ...PushRouteTable.commonListRoutes,
+    'ticket': '/fixflow/tickets',
+    'tickets': '/fixflow/tickets',
+    'work_request': '/fixflow/work-requests',
+    'maintenance': '/fixflow/maintenance',
+    'sla': '/fixflow/sla',
+    'approval': '/fixflow/approvals',
+    'approval_request': '/fixflow/approvals',
+    'action_required': '/fixflow/approvals',
+    'portal_status_update': '/fixflow/tickets',
+  },
+);
 
-/// Ham bağlantıyı uygulama-içi yola çevir (bkz. [fixflowNotificationRoute]).
+/// Payload -> in-app route (never null; unknown -> notification list).
+String fixflowNotificationRoute(Map<String, dynamic>? data,
+        {bool Function(String route)? canOpen}) =>
+    PushRouting.resolve(data, kFixflowPushRoutes, canOpen: canOpen);
+
+/// Ham bağlantıyı uygulama-içi yola çevir.
 String? normalizeFixflowRoute(String raw) =>
     InAppRoute.normalize(raw, appHosts: const {kFixflowAppLinkHost});
 
@@ -43,9 +51,3 @@ bool isFixflowShellRoute(String route) =>
 
 /// Shell dışı bir yolun ekranı (domain → nötr çekirdek → ComingSoon).
 Widget fixflowScreenForRoute(String route) => InAppRoute.screenFor(route);
-
-/// Bildirim tap'ini aç: shell rotası → `go`, diğerleri → kök Navigator push
-/// (ekranı olmayan yol ComingSoon'a düşer — önceki davranış korunur).
-void openFixflowRoute(String route, GlobalKey<NavigatorState> navigatorKey) {
-  InAppRoute.open(route, navigatorKey: navigatorKey);
-}
