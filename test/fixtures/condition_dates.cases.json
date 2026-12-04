@@ -1,0 +1,63 @@
+{
+  "_comment": "Shared case table of the date condition operators (condition-dates.ts). Run by the deno test condition-dates.test.ts AND the jest spec libs/@ptb/forms/src/lib/services/condition-dates.spec.ts: client and server must agree on every row. now = 2026-12-04T21:30:00Z = 2026-12-05 00:30 in Europe/Istanbul (UTC+3): 'today' is the 5th there and the 4th in UTC.",
+  "now": "2026-12-04T21:30:00Z",
+  "cases": [
+    { "tz": "Europe/Istanbul", "field": "2026-12-05", "op": "date_is_today", "value": null, "expect": true },
+    { "tz": "UTC", "field": "2026-12-05", "op": "date_is_today", "value": null, "expect": false },
+    { "tz": "UTC", "field": "2026-12-04", "op": "date_is_today", "value": null, "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2026-12-04T22:00:00Z", "op": "date_is_today", "value": null, "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2026-12-04T20:59:59Z", "op": "date_is_today", "value": null, "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-12-04 22:00:00+00", "op": "date_is_today", "value": null, "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2026-12-05T01:00:00+0300", "op": "date_is_today", "value": null, "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2026-12-05T10:00", "op": "date_is_today", "value": null, "expect": true },
+    { "tz": "Not/AZone", "field": "2026-12-05", "op": "date_is_today", "value": null, "expect": true },
+    { "tz": "", "field": "2026-12-05", "op": "date_is_today", "value": null, "expect": true },
+
+    { "tz": "Europe/Istanbul", "field": "2026-12-01", "op": "date_before", "value": "2026-12-02", "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2026-12-02", "op": "date_before", "value": "2026-12-02", "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-12-04", "op": "date_before", "value": "today", "expect": true },
+    { "tz": "UTC", "field": "2026-12-04", "op": "date_before", "value": "today", "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-12-03", "op": "date_after", "value": "2026-12-02", "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2026-12-02", "op": "date_after", "value": "2026-12-02", "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-12-02T23:30:00Z", "op": "date_on", "value": "2026-12-03", "expect": true },
+    { "tz": "UTC", "field": "2026-12-02T23:30:00Z", "op": "date_on", "value": "2026-12-03", "expect": false },
+
+    { "tz": "Europe/Istanbul", "field": "2026-12-10", "op": "date_between", "value": ["2026-12-01", "2026-12-31"], "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2026-12-01", "op": "date_between", "value": "2026-12-31,2026-12-01", "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2026-12-31", "op": "date_between", "value": ["2026-12-01", "2026-12-31"], "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2027-01-01", "op": "date_between", "value": ["2026-12-01", "2026-12-31"], "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-12-10", "op": "date_between", "value": ["2026-12-01"], "expect": false },
+
+    { "tz": "Europe/Istanbul", "field": "2026-11-28", "op": "date_within_last_days", "value": 7, "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2026-11-27", "op": "date_within_last_days", "value": "7", "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-12-06", "op": "date_within_last_days", "value": 7, "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-12-12", "op": "date_within_next_days", "value": 7, "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2026-12-13", "op": "date_within_next_days", "value": 7, "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-12-04", "op": "date_within_next_days", "value": 7, "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-11-04", "op": "date_older_than_days", "value": 30, "expect": true },
+    { "tz": "Europe/Istanbul", "field": "2026-11-05", "op": "date_older_than_days", "value": 30, "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-11-04", "op": "date_older_than_days", "value": 3651, "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-11-04", "op": "date_older_than_days", "value": "-1", "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-11-04", "op": "date_older_than_days", "value": 2.5, "expect": false },
+
+    { "tz": "Europe/Istanbul", "field": "", "op": "date_before", "value": "2026-12-02", "expect": false },
+    { "tz": "Europe/Istanbul", "field": null, "op": "date_is_today", "value": null, "expect": false },
+    { "tz": "Europe/Istanbul", "field": "not a date", "op": "date_after", "value": "2020-01-01", "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-02-30", "op": "date_after", "value": "2020-01-01", "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-12-01", "op": "date_before", "value": "bad", "expect": false },
+    { "tz": "Europe/Istanbul", "field": 20261201, "op": "date_before", "value": "2026-12-02", "expect": false },
+    { "tz": "Europe/Istanbul", "field": "2026-12-01", "op": "date_unknown", "value": "2026-12-02", "expect": false }
+  ],
+  "values": [
+    { "op": "date_is_today", "value": null, "valid": true },
+    { "op": "date_before", "value": "today", "valid": true },
+    { "op": "date_before", "value": "2026-12-02", "valid": true },
+    { "op": "date_before", "value": "", "valid": false },
+    { "op": "date_between", "value": "2026-12-01,2026-12-31", "valid": true },
+    { "op": "date_between", "value": ["2026-12-01", "x"], "valid": false },
+    { "op": "date_within_last_days", "value": 30, "valid": true },
+    { "op": "date_within_last_days", "value": "30", "valid": true },
+    { "op": "date_within_last_days", "value": 4000, "valid": false },
+    { "op": "eq", "value": "2026-12-02", "valid": false }
+  ]
+}
