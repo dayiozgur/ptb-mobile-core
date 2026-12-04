@@ -101,6 +101,7 @@ class _PageViewerScreenState extends State<PageViewerScreen> {
       case 'timeline':
       case 'kanban':
       case 'record_tree':
+      case 'sparkline':
         return true;
       case 'step_indicator':
         return _hasText(w.config['currentField']);
@@ -276,6 +277,15 @@ class _PageViewerScreenState extends State<PageViewerScreen> {
       case 'record_tree':
       case 'step_indicator':
       case 'qr_code':
+      case 'button':
+      case 'image':
+      case 'markdown':
+      case 'notes':
+      case 'greeting':
+      case 'countdown':
+      case 'link_list':
+      case 'kpi_trend':
+      case 'sparkline':
         return _buildKitWidget(w);
       case 'heading':
         return _buildHeading(w);
@@ -284,14 +294,13 @@ class _PageViewerScreenState extends State<PageViewerScreen> {
       case 'divider':
         return const Divider();
       case 'spacer':
-        return SizedBox(height: _minHeightPx(w) ?? AppSpacing.lg);
+        return DynSpacerWidget(w.config,
+            fallback: _minHeightPx(w) ?? AppSpacing.lg);
       case 'report_embed':
         return _buildReportEmbed(w);
       case 'entity_list':
         return _buildPlaceholder(w, _t('common.no_records'));
       case 'link_card':
-      case 'button':
-      case 'image':
       case 'card':
       case 'container':
       case 'status_badge':
@@ -299,7 +308,9 @@ class _PageViewerScreenState extends State<PageViewerScreen> {
       case 'tabs':
         return _buildStaticBox(w);
       default:
-        return _buildPlaceholder(w, w.widgetType);
+        // Unknown / unsupported type → a "view on web" card, never an error.
+        return DynViewOnWebCard(
+            type: w.widgetType, title: _tn(w.title) ?? w.code, subtitle: _tn(w.subtitle));
     }
   }
 

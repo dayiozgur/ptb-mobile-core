@@ -80,6 +80,47 @@ jobs:
             fi
           done
 
+  contract-check:
+    name: RPC / Edge Function contract (web repo)
+    # Every `.rpc('x')` / `functions.invoke('x')` of the app must exist in the web repo
+    # (migrations incl. _proposed, schema-baseline.sql, supabase/functions/<name>/).
+    # The web repo is private: the job needs the read-only secret WEB_REPO_READ_TOKEN
+    # and skips with a notice while it is not set (it never fails for a missing secret).
+    runs-on: ${{ fromJSON(vars.PTB_RUNNER || '"ubuntu-latest"') }}
+    steps:
+      - name: Is the web-repo read token set?
+        id: gate
+        env:
+          WEB_REPO_READ_TOKEN: ${{ secrets.WEB_REPO_READ_TOKEN }}
+        run: |
+          if [ -z "$WEB_REPO_READ_TOKEN" ]; then
+            echo "::notice title=contract-check skipped::Secret WEB_REPO_READ_TOKEN is not set; the RPC/EF contract check did not run."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.gate.outputs.run == 'true'
+      - name: Check out the web repo (supabase/ only)
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: dayiozgur/protoolbag-platform
+          ref: main
+          token: ${{ secrets.WEB_REPO_READ_TOKEN }}
+          path: web-repo
+          sparse-checkout: supabase
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        if: steps.gate.outputs.run == 'true'
+        with:
+          channel: stable
+          flutter-version: '3.47.5' # yalnız kararlı; yerel sürümle aynı sabit
+          cache: true
+      - name: Contract check
+        if: steps.gate.outputs.run == 'true'
+        run: dart tool/contract_check.dart --web-repo web-repo
+
   build-android:
     name: Build check (Android, imzasız)
     runs-on: ${{ fromJSON(vars.PTB_RUNNER || '"ubuntu-latest"') }}
