@@ -295,6 +295,12 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
 
   /// Tek bir operatörü değerlendirir.
   bool _testOperator(String? operator, dynamic actual, dynamic expected) {
+    // Date operators (before / after / on / between / within last|next N days /
+    // older than N days / is today): by calendar day in the tenant time zone,
+    // like the web (see condition_dates.dart).
+    if (isDateConditionOperator(operator)) {
+      return evaluateDateCondition(actual, operator, expected);
+    }
     switch (operator) {
       case 'eq':
         return _eq(actual, expected);
