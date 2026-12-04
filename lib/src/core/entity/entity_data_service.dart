@@ -4,6 +4,7 @@ import '../connectivity/client_row_id.dart';
 import '../connectivity/connectivity_service.dart';
 import '../connectivity/offline_sync_service.dart';
 import '../di/service_locator.dart';
+import '../errors/access_errors.dart';
 import '../errors/write_outcome.dart';
 import '../localization/localization_service.dart';
 import '../platform/builder_platform_filter.dart';
@@ -449,7 +450,10 @@ class EntityDataService {
   ///  * `409 ERR_REQUEST_IN_PROGRESS` — the first attempt is still being
   ///    written: thrown as is, the queue tries again after its back-off;
   ///  * `409 ERR_CONFLICT` — the id belongs to another person/form: final,
-  ///    [OfflineWriteRejected] (notice `offline.rejected.duplicate`).
+  ///    [OfflineWriteRejected] (notice `offline.rejected.duplicate`);
+  ///  * `409 ERR_RECORD_LOCKED`, `403 ERR_FIELD_FORBIDDEN` / `ERR_FORBIDDEN`
+  ///    (and a Postgres `42501`) — final: dropped with a one-time notice
+  ///    (`offline.rejected.record_locked` / `.field_forbidden` / `.denied`).
   /// An older server ignores the field; the record was then protected only by
   /// the queue's success→delete behaviour (and its 10 s copy filter).
   Future<bool> replaySubmit(PendingOperation op) async {
@@ -472,6 +476,30 @@ class EntityDataService {
           fallback: ClientRowId.duplicateFallback,
           detail: 'ERR_CONFLICT',
         );
+      }
+      // Lock / field-permission refusals (server 2026-12-04) are final too:
+      // the record is locked in its status (409 ERR_RECORD_LOCKED) or the
+      // queued values touch a field the person may not write (403
+      // ERR_FIELD_FORBIDDEN / 403 ERR_FORBIDDEN). Retrying can never succeed:
+      // drop the write and tell the person once.
+      switch (AccessErrors.refusalOf(e)) {
+        case AccessRefusal.recordLocked:
+          throw OfflineWriteRejected(
+            OperationRejection.denied,
+            messageKey: RejectedOperation.recordLockedKey,
+            fallback: RejectedOperation.recordLockedFallback,
+            detail: submitErrorCode(e) ?? 'record_locked',
+          );
+        case AccessRefusal.fieldForbidden:
+          throw OfflineWriteRejected(
+            OperationRejection.denied,
+            messageKey: RejectedOperation.fieldForbiddenKey,
+            fallback: RejectedOperation.fieldForbiddenFallback,
+            detail: submitErrorCode(e) ?? 'field_write_forbidden',
+          );
+        case AccessRefusal.denied:
+        case AccessRefusal.none:
+          break;
       }
       rethrow; // ERR_REQUEST_IN_PROGRESS and the rest: try again later
     }

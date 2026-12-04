@@ -342,6 +342,18 @@ class RejectedOperation {
   static const String conflictKey = 'offline.rejected.conflict';
   static const String invalidKey = 'offline.rejected.invalid';
 
+  /// A queued write to a record that is locked in its status
+  /// (`record_locked:` / `ERR_RECORD_LOCKED`) — reason [OperationRejection.denied].
+  static const String recordLockedKey = 'offline.rejected.record_locked';
+  static const String recordLockedFallback =
+      'A change saved while offline was not applied: the record is locked in its status.';
+
+  /// A queued write that touched a field the person may not change
+  /// (`field_write_forbidden:` / `ERR_FIELD_FORBIDDEN`).
+  static const String fieldForbiddenKey = 'offline.rejected.field_forbidden';
+  static const String fieldForbiddenFallback =
+      'A change saved while offline was not applied: it touched a field you may not change.';
+
   /// Translated notice for the user (built-in tr / en / de fallbacks).
   String get message {
     final String key;
@@ -1015,11 +1027,28 @@ class OfflineSyncService {
         Logger.warning('Operation ${operation.id} (${operation.entityType}) '
             'refused by the server (${rejection.name}); removed from queue');
         await removeOperation(operation.id);
+        // A lock / field-permission refusal gets its own one-line notice
+        // (same reason: denied) when the handler did not give one.
+        String? noticeKey = refused?.messageKey;
+        String? noticeFallback = refused?.fallback;
+        if (refused == null && noticeKey == null) {
+          switch (AccessErrors.refusalOf(e)) {
+            case AccessRefusal.recordLocked:
+              noticeKey = RejectedOperation.recordLockedKey;
+              noticeFallback = RejectedOperation.recordLockedFallback;
+            case AccessRefusal.fieldForbidden:
+              noticeKey = RejectedOperation.fieldForbiddenKey;
+              noticeFallback = RejectedOperation.fieldForbiddenFallback;
+            case AccessRefusal.denied:
+            case AccessRefusal.none:
+              break;
+          }
+        }
         final r = RejectedOperation(
           operation,
           rejection,
-          messageKey: refused?.messageKey,
-          fallback: refused?.fallback,
+          messageKey: noticeKey,
+          fallback: noticeFallback,
           params: refused?.params ?? const {},
         );
         _unseenRejections.add(r);

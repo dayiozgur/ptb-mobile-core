@@ -247,7 +247,8 @@ class _EntityKanbanScreenState extends State<EntityKanbanScreen> {
       final raw = e.toString();
       final String msg;
       if (AccessErrors.isDenied(e) || raw.contains('ERR_FORBIDDEN')) {
-        msg = AccessErrors.deniedActionText();
+        msg = AccessErrors.actionMessage(e,
+            fallback: AccessErrors.deniedActionText());
       } else if (raw.contains('ERR_INVALID_TRANSITION')) {
         msg = _t('entity.kanban.invalid_transition');
       } else {
