@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide FormField;
 import 'package:go_router/go_router.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
@@ -7,6 +9,12 @@ import 'package:protoolbag_core/protoolbag_core.dart';
 /// Config + form şablonu çözülür (düzenlemede kayıt da yüklenip
 /// `initialValues` sağlar); gövde [DynamicFormWidget]'ı `viewMode:false` ile
 /// sarar. Submit [EntityDataService.submitEntity] ile portala yazılır.
+///
+/// Field access and record lock (MB-03, [FieldAccessService]): fields hidden
+/// for the person are not shown, read-only ones are disabled, and neither is
+/// sent. A record in a locked status opens read-only with the lock note,
+/// unless the person may unlock it. A refusal from the server still maps
+/// through [AccessErrors] and refreshes these rules.
 class EntityFormScreen extends StatefulWidget {
   final String typeCode;
   final String? id;
@@ -40,6 +48,8 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
   EntityTypeConfig? _config;
   GenericEntity? _entity;
   FormTemplate? _template;
+  FieldAccessRules _fieldRules = FieldAccessRules.none;
+  RecordLockState _lock = RecordLockState.open;
 
   bool get _isCreate => widget.id == null;
 
@@ -86,12 +96,15 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
       }
 
       final template = await _resolveTemplate(config, entity);
+      final access = await _loadAccess(config, entity);
 
       if (mounted) {
         setState(() {
           _config = config;
           _entity = entity;
           _template = template;
+          _fieldRules = access.rules;
+          _lock = access.lock;
           _isLoading = false;
         });
       }
@@ -105,6 +118,51 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
         });
       }
     }
+  }
+
+  /// Field rules of the type and the record's lock state. Never throws: no
+  /// service / any problem → no rule, not locked (the server enforces).
+  Future<({FieldAccessRules rules, RecordLockState lock})> _loadAccess(
+    EntityTypeConfig config,
+    GenericEntity? entity,
+  ) async {
+    const none = (rules: FieldAccessRules.none, lock: RecordLockState.open);
+    if (!sl.isRegistered<FieldAccessService>()) return none;
+    final access = sl<FieldAccessService>();
+    try {
+      final results = await Future.wait<Object>([
+        access.rulesFor(config.code),
+        if (entity != null)
+          access.lockStateFor(
+            entityType: config.code,
+            status: entity.status,
+            isStandalone: config.isStandalone,
+          ),
+      ]);
+      return (
+        rules: results.first as FieldAccessRules,
+        lock: results.length > 1
+            ? results[1] as RecordLockState
+            : RecordLockState.open,
+      );
+    } catch (_) {
+      return none;
+    }
+  }
+
+  /// After a lock / field refusal the cached rules were stale: read again.
+  Future<void> _refreshAccess() async {
+    final config = _config;
+    if (config == null || !sl.isRegistered<FieldAccessService>()) return;
+    sl<FieldAccessService>().invalidate();
+    final access = await _loadAccess(config, _entity);
+    if (!mounted) return;
+    setState(() {
+      // Fresh answers: a newly locked record turns read-only, a newly hidden
+      // field disappears; the person's other edits stay.
+      _fieldRules = access.rules;
+      _lock = access.lock;
+    });
   }
 
   /// Sırayla: kaydın `formTemplateId`'si → config'in varsayılanı → entity-type
@@ -168,6 +226,11 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
       // the calm "no permission" text; never the raw exception (it carries
       // SQL / policy names).
       final quota = '$e'.contains('quota_exceeded');
+      final refusal = AccessErrors.refusalOf(e);
+      if (refusal == AccessRefusal.recordLocked ||
+          refusal == AccessRefusal.fieldForbidden) {
+        unawaited(_refreshAccess());
+      }
       AppSnackbar.error(
         context,
         message: quota
@@ -237,6 +300,9 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
       );
     }
 
+    // Locked and not unlockable: shown read-only, nothing to save.
+    final readOnly = !_isCreate && !_lock.editAllowed;
+
     return SingleChildScrollView(
       padding: AppSpacing.screenPadding,
       child: Column(
@@ -246,13 +312,18 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
             _NoticeBanner(notices: widget.notices),
             const SizedBox(height: AppSpacing.md),
           ],
+          if (!_isCreate && _lock.locked) ...[
+            RecordLockNotice(lock: _lock),
+            const SizedBox(height: AppSpacing.md),
+          ],
           DynamicFormWidget(
             template: template,
             initialValues: _isCreate ? widget.seedValues : _entity?.fieldValues,
-            viewMode: false,
+            viewMode: readOnly,
+            fieldAccess: _fieldRules,
             submitting: _submitting,
             submitLabelKey: 'common.save',
-            onSubmit: _submit,
+            onSubmit: readOnly ? null : _submit,
             onDirtyChanged: (d) {
               if (mounted && d != _dirty) setState(() => _dirty = d);
             },
