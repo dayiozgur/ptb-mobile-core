@@ -1,0 +1,5 @@
+# Known exceptions to tool/contract_check.dart. One per line, a reason is required:
+#   rpc:<function_name>  # why the web repo does not define it
+#   ef:<function_name>   # why the web repo does not hold a functions/<name>/ folder
+# An entry the check no longer needs is reported as STALE and fails the run.
+# (empty: every RPC / Edge Function the app calls exists in the web repo)
