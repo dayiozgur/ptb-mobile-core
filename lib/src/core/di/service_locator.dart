@@ -84,6 +84,7 @@ import '../platform/platform_catalog.dart';
 import '../platform/platform_context.dart';
 import '../entity/entity_config_service.dart';
 import '../entity/entity_data_service.dart';
+import '../form/field_access.dart';
 import '../form/form_template_service.dart';
 import '../form/lookup_service.dart';
 import '../weather/weather_service.dart';
@@ -755,6 +756,13 @@ Future<void> setupServiceLocator({
       supabase: sl<SupabaseClient>(),
       cacheManager: sl<CacheManager>(),
     ),
+  );
+
+  // Field-level permissions + record lock by status (MB-03; server proposals
+  // 20261204220001-004). Feature-detected: before they are applied every
+  // lookup answers "no rule".
+  sl.registerLazySingleton<FieldAccessService>(
+    () => FieldAccessService(supabase: sl<SupabaseClient>()),
   );
 
   sl.registerLazySingleton<LookupService>(

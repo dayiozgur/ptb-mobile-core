@@ -256,6 +256,7 @@ export 'src/core/form/form_template_service.dart';
 export 'src/core/form/form_i18n.dart';
 export 'src/core/form/matrix_choice.dart';
 export 'src/core/form/condition_dates.dart';
+export 'src/core/form/field_access.dart';
 export 'src/core/form/lookup_service.dart';
 
 // Core - HR (ESS): leave / payroll / attendance (PDKS) / onboarding
