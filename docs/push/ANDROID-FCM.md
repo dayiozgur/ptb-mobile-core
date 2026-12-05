@@ -38,7 +38,7 @@ eklentisi otomatik uygulanır (yoksa hiç uygulanmaz → derleme bozulmaz).
   `user_id, tenant_id, token, platform='android', environment='production', bundle_id=<applicationId>, active=true, updated_at`.
 - Token yenilenince yeni token upsert, eski token `active=false`.
 - Çıkışta (`CoreInitializer.signOut`, oturum kapanmadan önce) satır `active=false` yapılır ve FCM token
-  silinir. (iOS'ta bugün pasifleştirme YOK; davranış korunmuştur.)
+  silinir. (iOS APNs satırı da aynı yolla pasifleştirilir: `ApnsRegistrar.unregister`.)
 - Ön planda gelen mesaj yerel bildirim olarak gösterilir; arka plan/kapalıyken sistem gösterir.
 - Dokunuş: iOS ile aynı hat (`PushNotificationService.handleNotificationTap` → `PushTapRouter`).
 - Kanallar (`default`, `important`, `silent`, `pdks`, `announcements`) uygulama açılışında/kayıtta

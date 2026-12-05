@@ -4,7 +4,7 @@ import '../di/service_locator.dart';
 import 'apns_registrar.dart';
 import 'fcm_registrar.dart';
 
-/// **Platform-nötr push kaydı.** iOS → [ApnsRegistrar] (DEĞİŞMEDİ), Android →
+/// **Platform-nötr push kaydı.** iOS → [ApnsRegistrar] (çıkışta satır pasifleştirilir), Android →
 /// [FcmRegistrar] (Firebase config yoksa sessizce atlanır). Diğer platformlar
 /// no-op. UI yalnız bunu çağırır.
 class PushRegistrar {
@@ -30,9 +30,13 @@ class PushRegistrar {
     }
   }
 
-  /// Çıkıştan ÖNCE. iOS davranışı değişmez (şu an pasifleştirme yapılmıyor).
+  /// Çıkıştan ÖNCE (oturum açıkken): cihaz satırı `active=false`.
   Future<void> unregister() async {
-    if (_isAndroid) await _fcm().unregister();
+    if (_isAndroid) {
+      await _fcm().unregister();
+    } else {
+      await _apns.unregister();
+    }
   }
 }
 
