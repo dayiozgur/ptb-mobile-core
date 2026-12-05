@@ -54,14 +54,14 @@ class _SetupWaitingScreenState extends State<SetupWaitingScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  _t('onboarding.waiting.message'),
+                  _t('onboarding.waiting.body'),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
                 FilledButton.icon(
                   onPressed: _checking ? null : _recheck,
                   icon: const Icon(Icons.refresh),
-                  label: Text(_t('onboarding.waiting.check_again')),
+                  label: Text(_t('onboarding.waiting.refresh')),
                 ),
                 TextButton(
                   onPressed: _signOut,

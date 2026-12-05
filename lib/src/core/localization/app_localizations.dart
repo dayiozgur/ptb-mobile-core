@@ -108,8 +108,8 @@ class AppLocalizations {
     'auth.request_access.error_captcha': 'Güvenlik doğrulaması başarısız. Lütfen tekrar deneyin.',
     'auth.request_access.error_invalid_input': 'Talep bilgileri geçersiz. Alanları kontrol edin.',
     'onboarding.waiting.title': 'Kurulum henüz tamamlanmadı',
-    'onboarding.waiting.message': 'Şirket hesabının ilk kurulumu yönetici tarafından tamamlanıyor. Bittiğinde uygulamayı kullanabileceksiniz.',
-    'onboarding.waiting.check_again': 'Tekrar kontrol et',
+    'onboarding.waiting.body': 'Şirket hesabınız hazırlanıyor. Yöneticiniz kurulumu bitirir bitirmez başlayabilirsiniz. Biraz sonra yeniden kontrol edin.',
+    'onboarding.waiting.refresh': 'Yeniden kontrol et',
     'onboarding.waiting.sign_out': 'Çıkış yap',
     'auth.request_access.received_title': 'Talebiniz Alındı',
     'auth.request_access.received_message':
@@ -1454,8 +1454,8 @@ class AppLocalizations {
     'auth.request_access.error_captcha': 'Security check failed. Please try again.',
     'auth.request_access.error_invalid_input': 'The request details are invalid. Please check the fields.',
     'onboarding.waiting.title': 'Setup is not finished yet',
-    'onboarding.waiting.message': 'Your company\'s first setup is still being completed by an administrator. You can use the app as soon as it is done.',
-    'onboarding.waiting.check_again': 'Check again',
+    'onboarding.waiting.body': 'Your company account is being set up. You can start as soon as your administrator has finished. Check again in a little while.',
+    'onboarding.waiting.refresh': 'Check again',
     'onboarding.waiting.sign_out': 'Sign out',
     'auth.request_access.received_title': 'Request Received',
     'auth.request_access.received_message':
@@ -2799,8 +2799,8 @@ class AppLocalizations {
     'auth.request_access.error_captcha': 'Sicherheitsprüfung fehlgeschlagen. Bitte erneut versuchen.',
     'auth.request_access.error_invalid_input': 'Die Angaben sind ungültig. Bitte Felder prüfen.',
     'onboarding.waiting.title': 'Die Einrichtung ist noch nicht abgeschlossen',
-    'onboarding.waiting.message': 'Die Ersteinrichtung Ihres Unternehmens wird noch von einem Administrator abgeschlossen. Danach können Sie die App nutzen.',
-    'onboarding.waiting.check_again': 'Erneut prüfen',
+    'onboarding.waiting.body': 'Die Ersteinrichtung Ihres Unternehmens wird noch von einem Administrator abgeschlossen. Danach können Sie die App nutzen.',
+    'onboarding.waiting.refresh': 'Erneut prüfen',
     'onboarding.waiting.sign_out': 'Abmelden',
     'auth.request_access.received_title': 'Anfrage erhalten',
     'auth.request_access.received_message':
