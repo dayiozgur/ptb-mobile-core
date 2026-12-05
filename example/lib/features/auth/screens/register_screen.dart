@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Erişim Talebi (Waitlist) ekranı.
 ///
 /// M3 (invite-only): açık kayıt kaldırıldı. Bu ekran artık hesap OLUŞTURMAZ;
-/// yalnızca `access_requests` tablosuna bir erişim talebi yazar (status
+/// yalnızca `submit-access-request` Edge Function'ı ile erişim talebi gönderir (status
 /// varsayılan 'pending'). Talep, yönetici tarafından incelenir ve onaylanırsa
 /// kullanıcıya davet gönderilir.
 ///
@@ -46,19 +46,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await Supabase.instance.client.from('access_requests').insert({
-        'email': _emailController.text.trim().toLowerCase(),
-        'full_name': _nameController.text.trim(),
-        if (_companyController.text.trim().isNotEmpty)
-          'company': _companyController.text.trim(),
-        if (_phoneController.text.trim().isNotEmpty)
-          'phone': _phoneController.text.trim(),
-        if (_messageController.text.trim().isNotEmpty)
-          'message': _messageController.text.trim(),
-        'source': 'mobile',
-      });
+      final outcome = await AccessRequestService(
+        supabase: Supabase.instance.client,
+      ).submit(
+        email: _emailController.text,
+        fullName: _nameController.text,
+        company: _companyController.text,
+        phone: _phoneController.text,
+        message: _messageController.text,
+        platformCode: resolveAccessRequestPlatformCode(
+          sl.isRegistered<PlatformContext>() ? sl<PlatformContext>() : null,
+        ),
+        language: localizationService.currentLocale.languageCode,
+      );
 
       if (!mounted) return;
+      if (outcome != AccessRequestOutcome.ok) {
+        AppSnackbar.showError(
+          context,
+          message: _t(AccessRequestService.messageKeyFor(outcome)),
+        );
+        return;
+      }
+
       _showConfirmation();
     } catch (e) {
       Logger.error('Access request failed', e);
