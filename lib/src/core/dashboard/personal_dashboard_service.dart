@@ -9,6 +9,7 @@ import '../reporting/report_query_service.dart';
 import '../storage/cache_manager.dart';
 import '../tenant/tenant_service.dart';
 import '../utils/logger.dart';
+import '../localization/translate_or.dart';
 
 /// Kaynak: widget kullanıcının EKLEDİĞİ mi yoksa temel şablondan mı geliyor?
 ///
@@ -413,17 +414,17 @@ class PersonalDashboardService {
         config: {'text': ''},
         gridColumn: 'span 6',
       ),
-      const DashboardWidgetDescriptor(
+      DashboardWidgetDescriptor(
         id: '__preset_heading',
         type: 'heading',
-        title: 'Başlık',
-        config: {'text': 'Başlık'},
+        title: tOr('mobile.dashboard.title', 'Title'),
+        config: {'text': tOr('mobile.dashboard.title', 'Title')},
         gridColumn: 'span 12',
       ),
-      const DashboardWidgetDescriptor(
+      DashboardWidgetDescriptor(
         id: '__preset_divider',
         type: 'divider',
-        title: 'Ayraç',
+        title: tOr('mobile.dashboard.divider', 'Divider'),
         config: {},
         gridColumn: 'span 12',
       ),

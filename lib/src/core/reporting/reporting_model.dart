@@ -4,17 +4,22 @@
 /// veri modelleri.
 library;
 
+import '../localization/translate_or.dart';
+
 /// Dashboard metrik türü
 enum MetricType {
-  count('COUNT', 'Sayı'),
-  sum('SUM', 'Toplam'),
-  average('AVG', 'Ortalama'),
-  percentage('PERCENTAGE', 'Yüzde'),
+  count('COUNT', 'Count'),
+  sum('SUM', 'Sum'),
+  average('AVG', 'Average'),
+  percentage('PERCENTAGE', 'Percentage'),
   trend('TREND', 'Trend');
 
   final String value;
-  final String label;
-  const MetricType(this.value, this.label);
+  final String _label;
+  const MetricType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.metric_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.metric_type.$name', _label);
 
   static MetricType? fromString(String? value) {
     if (value == null) return null;
@@ -27,13 +32,16 @@ enum MetricType {
 
 /// Trend yönü
 enum TrendDirection {
-  up('UP', 'Artış'),
-  down('DOWN', 'Düşüş'),
-  stable('STABLE', 'Sabit');
+  up('UP', 'Increase'),
+  down('DOWN', 'Decrease'),
+  stable('STABLE', 'Stable');
 
   final String value;
-  final String label;
-  const TrendDirection(this.value, this.label);
+  final String _label;
+  const TrendDirection(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.trend_direction.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.trend_direction.$name', _label);
 
   static TrendDirection? fromString(String? value) {
     if (value == null) return null;
@@ -46,21 +54,24 @@ enum TrendDirection {
 
 /// Zaman periyodu
 enum ReportPeriod {
-  today('TODAY', 'Bugün'),
-  yesterday('YESTERDAY', 'Dün'),
-  thisWeek('THIS_WEEK', 'Bu Hafta'),
-  lastWeek('LAST_WEEK', 'Geçen Hafta'),
-  thisMonth('THIS_MONTH', 'Bu Ay'),
-  lastMonth('LAST_MONTH', 'Geçen Ay'),
-  thisQuarter('THIS_QUARTER', 'Bu Çeyrek'),
-  lastQuarter('LAST_QUARTER', 'Geçen Çeyrek'),
-  thisYear('THIS_YEAR', 'Bu Yıl'),
-  lastYear('LAST_YEAR', 'Geçen Yıl'),
-  custom('CUSTOM', 'Özel');
+  today('TODAY', 'Today'),
+  yesterday('YESTERDAY', 'Yesterday'),
+  thisWeek('THIS_WEEK', 'This week'),
+  lastWeek('LAST_WEEK', 'Last week'),
+  thisMonth('THIS_MONTH', 'This month'),
+  lastMonth('LAST_MONTH', 'Last month'),
+  thisQuarter('THIS_QUARTER', 'This quarter'),
+  lastQuarter('LAST_QUARTER', 'Last quarter'),
+  thisYear('THIS_YEAR', 'This year'),
+  lastYear('LAST_YEAR', 'Last year'),
+  custom('CUSTOM', 'Custom');
 
   final String value;
-  final String label;
-  const ReportPeriod(this.value, this.label);
+  final String _label;
+  const ReportPeriod(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.report_period.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.report_period.$name', _label);
 
   static ReportPeriod? fromString(String? value) {
     if (value == null) return null;
@@ -468,15 +479,18 @@ class EntityCountSummary {
 
 /// Rapor türü
 enum ReportType {
-  summary('SUMMARY', 'Özet Rapor'),
-  activity('ACTIVITY', 'Aktivite Raporu'),
-  inventory('INVENTORY', 'Envanter Raporu'),
-  performance('PERFORMANCE', 'Performans Raporu'),
-  custom('CUSTOM', 'Özel Rapor');
+  summary('SUMMARY', 'Summary report'),
+  activity('ACTIVITY', 'Activity report'),
+  inventory('INVENTORY', 'Inventory report'),
+  performance('PERFORMANCE', 'Performance report'),
+  custom('CUSTOM', 'Custom report');
 
   final String value;
-  final String label;
-  const ReportType(this.value, this.label);
+  final String _label;
+  const ReportType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.report_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.report_type.$name', _label);
 
   static ReportType? fromString(String? value) {
     if (value == null) return null;

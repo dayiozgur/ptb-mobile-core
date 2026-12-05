@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'document_scanner.dart';
 import 'ocr_models.dart';
 import 'scan_cropper.dart';
+import '../localization/translate_or.dart';
 
 /// Kartvizit görsel kaynağı — image_picker'ı çekirdekte kapsüller (çağıran
 /// app'lerin image_picker'a doğrudan bağımlı olmasına gerek kalmaz).
@@ -69,7 +70,7 @@ class CardScanner {
       shot.path,
       ratioX: 85.6,
       ratioY: 54,
-      title: 'Kartviziti çerçevele',
+      title: tOr('mobile.scan.crop_the_business_card', 'Crop the business card'),
     );
 
     final recognizer = TextRecognizer(script: TextRecognitionScript.latin);

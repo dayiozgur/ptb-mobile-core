@@ -31,9 +31,9 @@ void main() {
     });
 
     test('has correct labels', () {
-      expect(MetricType.count.label, 'Sayı');
-      expect(MetricType.sum.label, 'Toplam');
-      expect(MetricType.average.label, 'Ortalama');
+      expect(MetricType.count.label, 'Count');
+      expect(MetricType.sum.label, 'Sum');
+      expect(MetricType.average.label, 'Average');
     });
 
     test('fromString returns correct type', () {
@@ -68,11 +68,11 @@ void main() {
     });
 
     test('has correct labels', () {
-      expect(ReportPeriod.today.label, 'Bugün');
-      expect(ReportPeriod.thisWeek.label, 'Bu Hafta');
-      expect(ReportPeriod.thisMonth.label, 'Bu Ay');
-      expect(ReportPeriod.thisYear.label, 'Bu Yıl');
-      expect(ReportPeriod.custom.label, 'Özel');
+      expect(ReportPeriod.today.label, 'Today');
+      expect(ReportPeriod.thisWeek.label, 'This week');
+      expect(ReportPeriod.thisMonth.label, 'This month');
+      expect(ReportPeriod.thisYear.label, 'This year');
+      expect(ReportPeriod.custom.label, 'Custom');
     });
 
     test('getDateRange returns correct range for today', () {
@@ -307,9 +307,9 @@ void main() {
     });
 
     test('has correct labels', () {
-      expect(ReportType.summary.label, 'Özet Rapor');
-      expect(ReportType.activity.label, 'Aktivite Raporu');
-      expect(ReportType.custom.label, 'Özel Rapor');
+      expect(ReportType.summary.label, 'Summary report');
+      expect(ReportType.activity.label, 'Activity report');
+      expect(ReportType.custom.label, 'Custom report');
     });
   });
 

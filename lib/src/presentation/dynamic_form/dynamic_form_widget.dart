@@ -443,10 +443,10 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     final numValue = _toNum(value);
     if (numValue != null) {
       if (v.min != null && numValue < v.min!) {
-        return _t('validation.min', 'En az ${v.min} olmalı');
+        return tOr('mobile.validation.min_value', 'Must be at least {{n}}', params: {'n': v.min});
       }
       if (v.max != null && numValue > v.max!) {
-        return _t('validation.max', 'En fazla ${v.max} olmalı');
+        return tOr('mobile.validation.max_value', 'Must be at most {{n}}', params: {'n': v.max});
       }
     }
 
@@ -474,10 +474,10 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     // Liste min/max eleman
     if (value is List) {
       if (v.minItems != null && value.length < v.minItems!) {
-        return _t('validation.min_items', 'En az ${v.minItems} seçim');
+        return tOr('mobile.validation.min_items_count', 'Select at least {{n}}', params: {'n': v.minItems});
       }
       if (v.maxItems != null && value.length > v.maxItems!) {
-        return _t('validation.max_items', 'En fazla ${v.maxItems} seçim');
+        return tOr('mobile.validation.max_items_count', 'Select at most {{n}}', params: {'n': v.maxItems});
       }
     }
 
@@ -490,10 +490,10 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
         final maxDate =
             v.maxDate != null ? DateTime.tryParse(v.maxDate!) : null;
         if (minDate != null && date.isBefore(minDate)) {
-          return _t('validation.min_date', 'Tarih çok erken');
+          return _t('validation.min_date', 'Date is too early');
         }
         if (maxDate != null && date.isAfter(maxDate)) {
-          return _t('validation.max_date', 'Tarih çok geç');
+          return _t('validation.max_date', 'Date is too late');
         }
       }
     }
@@ -749,7 +749,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     if (value == null) return '';
     switch (field.fieldType) {
       case 'checkbox':
-        return value == true ? 'Evet' : 'Hayır';
+        return value == true ? tOr('mobile.ui.yes', 'Yes') : tOr('mobile.ui.no', 'No');
       case 'select':
       case 'radio':
         return _optionLabel(field, value) ?? value.toString();

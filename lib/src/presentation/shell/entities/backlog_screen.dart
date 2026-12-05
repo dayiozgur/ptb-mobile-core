@@ -214,10 +214,10 @@ class _BacklogScreenState extends State<BacklogScreen> {
     }
 
     if (_entities.isEmpty) {
-      return const Center(
+      return Center(
         child: AppEmptyState(
           icon: Icons.reorder,
-          title: 'Kayıt yok',
+          title: tOr('mobile.ui.no_records', 'No records'),
         ),
       );
     }
@@ -290,8 +290,8 @@ class _BacklogRow extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
                       code != null && code.isNotEmpty
-                          ? '$code • Sıra $rank'
-                          : 'Sıra $rank',
+                          ? tOr('mobile.backlog.code_rank', '{{code}} • Rank {{rank}}', params: {'code': code, 'rank': rank})
+                          : tOr('mobile.backlog.rank', 'Rank {{rank}}', params: {'rank': rank}),
                       style: AppTypography.caption2.copyWith(
                         color: AppColors.secondaryLabel(context),
                       ),

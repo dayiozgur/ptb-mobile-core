@@ -65,7 +65,7 @@ class _MediaFieldViewState extends State<_MediaFieldView> {
       if (picked == null) return;
       await _handleFile(File(picked.path), picked.name);
     } catch (e) {
-      _fail('Görsel seçilemedi: $e');
+      _fail(tOr('mobile.form.image_pick_failed', 'Could not pick the image: {{error}}', params: {'error': '$e'}));
     }
   }
 
@@ -76,7 +76,7 @@ class _MediaFieldViewState extends State<_MediaFieldView> {
       if (path == null) return;
       await _handleFile(File(path), result!.files.single.name);
     } catch (e) {
-      _fail('Dosya seçilemedi: $e');
+      _fail(tOr('mobile.form.file_pick_failed', 'Could not pick the file: {{error}}', params: {'error': '$e'}));
     }
   }
 
@@ -106,7 +106,7 @@ class _MediaFieldViewState extends State<_MediaFieldView> {
         // TODO(upload): storage kotası/registry hatasında yeniden dene.
         setState(() {
           _uploading = false;
-          _localError = 'Yükleme başarısız: ${result.error ?? ''} (yerel yol kaydedildi)';
+          _localError = tOr('mobile.form.upload_failed_local', 'Upload failed: {{error}} (local path saved)', params: {'error': result.error ?? ''});
         });
         widget.ctx.onChanged(<String, dynamic>{
           'path': file.path,
@@ -114,7 +114,7 @@ class _MediaFieldViewState extends State<_MediaFieldView> {
         });
       }
     } catch (e) {
-      _fail('Yükleme hatası: $e');
+      _fail(tOr('mobile.form.upload_error', 'Upload error: {{error}}', params: {'error': '$e'}));
     }
   }
 
@@ -216,8 +216,8 @@ class _MediaFieldViewState extends State<_MediaFieldView> {
             children: [
               AppButton(
                 label: hasValue
-                    ? 'Değiştir'
-                    : (widget.isImage ? 'Görsel Ekle' : 'Dosya Ekle'),
+                    ? tOr('mobile.ui.replace', 'Replace')
+                    : (widget.isImage ? tOr('mobile.ui.add_image', 'Add image') : tOr('mobile.ui.add_file', 'Add file')),
                 icon: widget.isImage
                     ? Icons.add_a_photo_outlined
                     : Icons.attach_file,

@@ -251,7 +251,7 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
       final tpl = _t('entity.create_title', 'Yeni {name}');
       return tpl.replaceAll('{name}', name);
     }
-    final tpl = _t('entity.edit_title', '{name} Düzenle');
+    final tpl = _t('entity.edit_title', 'Edit {name}');
     return tpl.replaceAll('{name}', name);
   }
 

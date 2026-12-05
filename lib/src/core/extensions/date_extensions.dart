@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../utils/relative_time.dart';
+import '../localization/date_names.dart';
 
 /// DateTime için uzantı metodları
 extension DateTimeExtensions on DateTime {
@@ -214,62 +215,16 @@ extension DateTimeExtensions on DateTime {
   bool get isWeekend => weekday >= 6;
 
   /// Gün adı
-  String get dayName {
-    const days = [
-      'Pazartesi',
-      'Salı',
-      'Çarşamba',
-      'Perşembe',
-      'Cuma',
-      'Cumartesi',
-      'Pazar'
-    ];
-    return days[weekday - 1];
-  }
+  String get dayName => DateNames.weekdayLong(weekday);
 
   /// Kısa gün adı
-  String get dayNameShort {
-    const days = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-    return days[weekday - 1];
-  }
+  String get dayNameShort => DateNames.weekdayShort(weekday);
 
   /// Ay adı
-  String get monthName {
-    const months = [
-      'Ocak',
-      'Şubat',
-      'Mart',
-      'Nisan',
-      'Mayıs',
-      'Haziran',
-      'Temmuz',
-      'Ağustos',
-      'Eylül',
-      'Ekim',
-      'Kasım',
-      'Aralık'
-    ];
-    return months[month - 1];
-  }
+  String get monthName => DateNames.monthLong(month);
 
   /// Kısa ay adı
-  String get monthNameShort {
-    const months = [
-      'Oca',
-      'Şub',
-      'Mar',
-      'Nis',
-      'May',
-      'Haz',
-      'Tem',
-      'Ağu',
-      'Eyl',
-      'Eki',
-      'Kas',
-      'Ara'
-    ];
-    return months[month - 1];
-  }
+  String get monthNameShort => DateNames.monthShort(month);
 
   // ============================================
   // DIFFERENCE

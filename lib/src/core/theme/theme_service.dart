@@ -9,21 +9,25 @@ import '../storage/secure_storage.dart';
 import '../utils/logger.dart';
 import 'app_colors.dart';
 import 'app_theme.dart';
+import '../localization/translate_or.dart';
 
 /// Tema modu
 enum AppThemeMode {
   /// Sistem ayarlarını takip et
-  system('system', 'Sistem'),
+  system('system', 'System'),
 
   /// Her zaman açık tema
-  light('light', 'Açık'),
+  light('light', 'Light'),
 
   /// Her zaman koyu tema
-  dark('dark', 'Koyu');
+  dark('dark', 'Dark');
 
   final String value;
-  final String label;
-  const AppThemeMode(this.value, this.label);
+  final String _label;
+  const AppThemeMode(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.app_theme_mode.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.app_theme_mode.$name', _label);
 
   static AppThemeMode fromString(String? value) {
     return AppThemeMode.values.firstWhere(

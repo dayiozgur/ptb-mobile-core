@@ -640,7 +640,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     ),
                     title: Text(nameOf(it)),
                     trailing: active
-                        ? Text('Aktif',
+                        ? Text(tOr('mobile.ui.active', 'Active'),
                             style: AppTypography.caption1
                                 .copyWith(color: AppColors.primary))
                         : null,

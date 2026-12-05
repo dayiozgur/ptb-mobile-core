@@ -7,6 +7,7 @@ import '../../../core/localization/localization_service.dart';
 import '../../../core/priority/priority_model.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/localization/translate_or.dart';
 
 /// Alarm pie/donut chart widget
 ///
@@ -149,7 +150,7 @@ class _AlarmPieChartState extends State<AlarmPieChart> {
   /// Toggle moduna göre merkez etiket
   String get _centerLabel {
     if (!widget.showToggle) return 'Toplam';
-    return _selectedMode == 0 ? 'Aktif' : 'Reset';
+    return _selectedMode == 0 ? tOr('mobile.ui.active', 'Active') : 'Reset';
   }
 
   /// Aktif/Reset toggle segmented control
@@ -164,7 +165,7 @@ class _AlarmPieChartState extends State<AlarmPieChart> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _ToggleButton(
-            label: 'Aktif',
+            label: tOr('mobile.ui.active', 'Active'),
             count: widget.distribution.activeCount,
             isSelected: _selectedMode == 0,
             color: AppColors.error,
@@ -288,7 +289,7 @@ class _AlarmPieChartState extends State<AlarmPieChart> {
       } else {
         final count = _selectedMode == 0 ? dist.activeCount : dist.resetCount;
         final color = _selectedMode == 0 ? AppColors.error : AppColors.success;
-        final label = _selectedMode == 0 ? 'Aktif' : 'Reset';
+        final label = _selectedMode == 0 ? tOr('mobile.ui.active', 'Active') : 'Reset';
         items.add(_LegendItem(
           color: color,
           label: label,
@@ -328,7 +329,7 @@ class _AlarmPieChartState extends State<AlarmPieChart> {
       // Varsayılan legend
       items.add(_LegendItem(
         color: AppColors.error,
-        label: 'Aktif',
+        label: tOr('mobile.ui.active', 'Active'),
         value: dist.activeCount,
         brightness: brightness,
       ));

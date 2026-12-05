@@ -1,35 +1,40 @@
+import '../localization/translate_or.dart';
+
 /// Takvim etkinliği tipi
 enum CalendarEventType {
   /// Bakım planı
-  maintenance('MAINTENANCE', 'Bakım'),
+  maintenance('MAINTENANCE', 'Maintenance'),
 
   /// Toplantı
-  meeting('MEETING', 'Toplantı'),
+  meeting('MEETING', 'Meeting'),
 
   /// Denetim
-  inspection('INSPECTION', 'Denetim'),
+  inspection('INSPECTION', 'Inspection'),
 
   /// Eğitim
-  training('TRAINING', 'Eğitim'),
+  training('TRAINING', 'Training'),
 
   /// Son tarih (deadline)
-  deadline('DEADLINE', 'Son Tarih'),
+  deadline('DEADLINE', 'Deadline'),
 
   /// Tatil
-  holiday('HOLIDAY', 'Tatil'),
+  holiday('HOLIDAY', 'Holiday'),
 
   /// Hatırlatıcı
-  reminder('REMINDER', 'Hatırlatıcı'),
+  reminder('REMINDER', 'Reminder'),
 
   /// Görev
-  task('TASK', 'Görev'),
+  task('TASK', 'Task'),
 
   /// Diğer
-  other('OTHER', 'Diğer');
+  other('OTHER', 'Other');
 
   final String value;
-  final String label;
-  const CalendarEventType(this.value, this.label);
+  final String _label;
+  const CalendarEventType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.calendar_event_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.calendar_event_type.$name', _label);
 
   static CalendarEventType fromString(String? value) {
     return CalendarEventType.values.firstWhere(
@@ -42,26 +47,29 @@ enum CalendarEventType {
 /// Etkinlik durumu
 enum CalendarEventStatus {
   /// Planlandı
-  scheduled('SCHEDULED', 'Planlandı'),
+  scheduled('SCHEDULED', 'Scheduled'),
 
   /// Onaylandı
-  confirmed('CONFIRMED', 'Onaylandı'),
+  confirmed('CONFIRMED', 'Approved'),
 
   /// Devam ediyor
-  inProgress('IN_PROGRESS', 'Devam Ediyor'),
+  inProgress('IN_PROGRESS', 'In progress'),
 
   /// Tamamlandı
-  completed('COMPLETED', 'Tamamlandı'),
+  completed('COMPLETED', 'Completed'),
 
   /// İptal edildi
-  cancelled('CANCELLED', 'İptal Edildi'),
+  cancelled('CANCELLED', 'Cancelled'),
 
   /// Ertelendi
-  postponed('POSTPONED', 'Ertelendi');
+  postponed('POSTPONED', 'Postponed');
 
   final String value;
-  final String label;
-  const CalendarEventStatus(this.value, this.label);
+  final String _label;
+  const CalendarEventStatus(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.calendar_event_status.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.calendar_event_status.$name', _label);
 
   static CalendarEventStatus fromString(String? value) {
     return CalendarEventStatus.values.firstWhere(
@@ -77,26 +85,29 @@ enum CalendarEventStatus {
 /// Tekrar sıklığı
 enum RecurrenceFrequency {
   /// Tekrar yok
-  none('NONE', 'Tekrar Yok'),
+  none('NONE', 'No repeat'),
 
   /// Günlük
-  daily('DAILY', 'Günlük'),
+  daily('DAILY', 'Daily'),
 
   /// Haftalık
-  weekly('WEEKLY', 'Haftalık'),
+  weekly('WEEKLY', 'Weekly'),
 
   /// Aylık
-  monthly('MONTHLY', 'Aylık'),
+  monthly('MONTHLY', 'Monthly'),
 
   /// Yıllık
-  yearly('YEARLY', 'Yıllık'),
+  yearly('YEARLY', 'Yearly'),
 
   /// Özel
-  custom('CUSTOM', 'Özel');
+  custom('CUSTOM', 'Custom');
 
   final String value;
-  final String label;
-  const RecurrenceFrequency(this.value, this.label);
+  final String _label;
+  const RecurrenceFrequency(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.recurrence_frequency.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.recurrence_frequency.$name', _label);
 
   static RecurrenceFrequency fromString(String? value) {
     return RecurrenceFrequency.values.firstWhere(
@@ -324,9 +335,15 @@ class CalendarEvent {
   String get durationFormatted {
     final d = duration;
     if (d == null) return '-';
-    if (d.inMinutes < 60) return '${d.inMinutes} dk';
-    if (d.inHours < 24) return '${d.inHours} saat ${d.inMinutes % 60} dk';
-    return '${d.inDays} gün';
+    if (d.inMinutes < 60) {
+      return tOr('mobile.calendar.duration_min', '{{n}} min',
+          params: {'n': d.inMinutes});
+    }
+    if (d.inHours < 24) {
+      return tOr('mobile.calendar.duration_hours_min', '{{h}} h {{m}} min',
+          params: {'h': d.inHours, 'm': d.inMinutes % 60});
+    }
+    return tOr('mobile.calendar.duration_days', '{{n}} d', params: {'n': d.inDays});
   }
 
   /// Geçmiş mi?
@@ -622,9 +639,16 @@ class EventReminder {
 
   /// Zamanı formatla
   String get formattedTime {
-    if (minutesBefore < 60) return '$minutesBefore dakika önce';
-    if (minutesBefore < 1440) return '${minutesBefore ~/ 60} saat önce';
-    return '${minutesBefore ~/ 1440} gün önce';
+    if (minutesBefore < 60) {
+      return tOr('mobile.calendar.minutes_before', '{{n}} min before',
+          params: {'n': minutesBefore});
+    }
+    if (minutesBefore < 1440) {
+      return tOr('mobile.calendar.hours_before', '{{n}} h before',
+          params: {'n': minutesBefore ~/ 60});
+    }
+    return tOr('mobile.calendar.days_before', '{{n}} d before',
+        params: {'n': minutesBefore ~/ 1440});
   }
 
   factory EventReminder.fromJson(Map<String, dynamic> json) {
@@ -736,20 +760,23 @@ class EventAttendee {
 /// Katılımcı durumu
 enum AttendeeStatus {
   /// Beklemede
-  pending('PENDING', 'Beklemede'),
+  pending('PENDING', 'On hold'),
 
   /// Kabul edildi
-  accepted('ACCEPTED', 'Kabul Edildi'),
+  accepted('ACCEPTED', 'Accepted'),
 
   /// Reddedildi
-  declined('DECLINED', 'Reddedildi'),
+  declined('DECLINED', 'Rejected'),
 
   /// Belirsiz
-  tentative('TENTATIVE', 'Belirsiz');
+  tentative('TENTATIVE', 'Tentative');
 
   final String value;
-  final String label;
-  const AttendeeStatus(this.value, this.label);
+  final String _label;
+  const AttendeeStatus(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.attendee_status.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.attendee_status.$name', _label);
 
   static AttendeeStatus fromString(String? value) {
     return AttendeeStatus.values.firstWhere(

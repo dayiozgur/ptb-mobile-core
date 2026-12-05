@@ -23,9 +23,9 @@ void main() {
     });
 
     test('label returns correct label', () {
-      expect(NotificationType.alert.label, 'Uyarı');
-      expect(NotificationType.reminder.label, 'Hatırlatma');
-      expect(NotificationType.info.label, 'Bilgi');
+      expect(NotificationType.alert.label, 'Alert');
+      expect(NotificationType.reminder.label, 'Reminder');
+      expect(NotificationType.info.label, 'Info');
     });
   });
 
@@ -66,10 +66,10 @@ void main() {
     });
 
     test('label returns correct string', () {
-      expect(NotificationPriority.low.label, 'Düşük');
+      expect(NotificationPriority.low.label, 'Low');
       expect(NotificationPriority.normal.label, 'Normal');
-      expect(NotificationPriority.high.label, 'Yüksek');
-      expect(NotificationPriority.urgent.label, 'Acil');
+      expect(NotificationPriority.high.label, 'High');
+      expect(NotificationPriority.urgent.label, 'Urgent');
     });
 
     test('priority level checks work correctly', () {

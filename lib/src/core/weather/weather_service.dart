@@ -4,6 +4,7 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../utils/logger.dart';
+import '../localization/translate_or.dart';
 
 /// Anlık hava durumu verisi (open-meteo `current`).
 class WeatherData {
@@ -140,18 +141,18 @@ class WeatherService {
 
   /// WMO kodu → Türkçe durum etiketi.
   static String conditionLabel(int code) {
-    if (code == 0) return 'Açık';
-    if (code == 1) return 'Az bulutlu';
-    if (code == 2) return 'Parçalı bulutlu';
-    if (code == 3) return 'Bulutlu';
-    if (code == 45 || code == 48) return 'Sisli';
-    if (code >= 51 && code <= 57) return 'Çisenti';
-    if (code >= 61 && code <= 67) return 'Yağmurlu';
-    if (code >= 71 && code <= 77) return 'Karlı';
-    if (code >= 80 && code <= 82) return 'Sağanak';
-    if (code >= 85 && code <= 86) return 'Kar sağanağı';
-    if (code >= 95) return 'Gök gürültülü';
-    return 'Bilinmiyor';
+    if (code == 0) return tOr('mobile.weather.clear', 'Clear');
+    if (code == 1) return tOr('mobile.weather.mostly_clear', 'Mostly clear');
+    if (code == 2) return tOr('mobile.weather.partly_cloudy', 'Partly cloudy');
+    if (code == 3) return tOr('mobile.weather.cloudy', 'Cloudy');
+    if (code == 45 || code == 48) return tOr('mobile.weather.foggy', 'Foggy');
+    if (code >= 51 && code <= 57) return tOr('mobile.weather.drizzle', 'Drizzle');
+    if (code >= 61 && code <= 67) return tOr('mobile.weather.rainy', 'Rainy');
+    if (code >= 71 && code <= 77) return tOr('mobile.weather.snowy', 'Snowy');
+    if (code >= 80 && code <= 82) return tOr('mobile.weather.showers', 'Showers');
+    if (code >= 85 && code <= 86) return tOr('mobile.weather.snow_showers', 'Snow showers');
+    if (code >= 95) return tOr('mobile.weather.thunderstorm', 'Thunderstorm');
+    return tOr('mobile.weather.unknown', 'Unknown');
   }
 
   /// WMO kodu → Material ikon.

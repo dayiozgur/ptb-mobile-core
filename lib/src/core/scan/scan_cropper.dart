@@ -1,4 +1,5 @@
 import 'package:image_cropper/image_cropper.dart';
+import '../localization/translate_or.dart';
 
 /// OCR ÖNCESİ görüntü kırpma — seçilen/çekilen fotoğrafı native kırpma UI'ı
 /// (iOS TOCropViewController / Android uCrop) ile kullanıcıya çerçeveletir.
@@ -12,7 +13,7 @@ class ScanCropper {
     String sourcePath, {
     double? ratioX,
     double? ratioY,
-    String title = 'Çerçevele',
+    String? title,
   }) async {
     final locked = ratioX != null && ratioY != null;
     try {
@@ -22,12 +23,12 @@ class ScanCropper {
             locked ? CropAspectRatio(ratioX: ratioX, ratioY: ratioY) : null,
         uiSettings: [
           AndroidUiSettings(
-            toolbarTitle: title,
+            toolbarTitle: title ?? tOr('mobile.scan.crop', 'Crop'),
             lockAspectRatio: locked,
             hideBottomControls: false,
           ),
           IOSUiSettings(
-            title: title,
+            title: title ?? tOr('mobile.scan.crop', 'Crop'),
             aspectRatioLockEnabled: locked,
           ),
         ],

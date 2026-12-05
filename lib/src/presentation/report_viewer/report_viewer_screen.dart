@@ -158,7 +158,7 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
         : template.widgets.where((w) => _isSupported(w.widgetType)).toList();
 
     if (targets.isEmpty) {
-      _showSnack('Dışa aktarılacak veri yok');
+      _showSnack(tOr('mobile.ui.no_data_to_export', 'No data to export'));
       return;
     }
 
@@ -178,17 +178,17 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
       final out = blocks.join('\n\n');
       if (!mounted) return;
       if (out.trim().isEmpty) {
-        _showSnack('Dışa aktarılacak veri yok');
+        _showSnack(tOr('mobile.ui.no_data_to_export', 'No data to export'));
         return;
       }
 
       await Clipboard.setData(ClipboardData(text: out));
       if (!mounted) return;
-      _showSnack('Rapor panoya kopyalandı (CSV)');
+      _showSnack(tOr('mobile.ui.report_copied_to_the_clipboard_csv', 'Report copied to the clipboard (CSV)'));
     } catch (e) {
       Logger.error('ReportViewerScreen CSV dışa aktarım başarısız', e);
       if (!mounted) return;
-      _showSnack('Dışa aktarma başarısız: ${_extractMessage(e)}');
+      _showSnack(tOr('mobile.report.export_failed', 'Export failed: {{error}}', params: {'error': _extractMessage(e)}));
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -267,7 +267,7 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
           ? [
               IconButton(
                 icon: const Icon(Icons.ios_share),
-                tooltip: 'Dışa Aktar',
+                tooltip: tOr('mobile.ui.export', 'Export'),
                 color: AppColors.primary,
                 onPressed: _exporting ? null : _exportCsv,
               ),
@@ -279,9 +279,9 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
 
   Widget _buildBody() {
     if (_loading) {
-      return const AppLoadingIndicator(
+      return AppLoadingIndicator(
         centered: true,
-        message: 'Rapor yükleniyor…',
+        message: tOr('mobile.ui.loading_report', 'Loading report…'),
       );
     }
 
@@ -295,17 +295,17 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
 
     final template = _template;
     if (template == null) {
-      return const AppEmptyState(
+      return AppEmptyState(
         icon: Icons.assessment_outlined,
-        title: 'Rapor bulunamadı',
-        message: 'Bu rapor yayınlanmamış olabilir ya da erişiminiz yok.',
+        title: tOr('mobile.ui.report_not_found', 'Report not found'),
+        message: tOr('mobile.ui.this_report_may_not_be_published_or_you', 'This report may not be published, or you do not have access.'),
       );
     }
 
     if (template.widgets.isEmpty) {
-      return const AppEmptyState(
+      return AppEmptyState(
         icon: Icons.widgets_outlined,
-        title: 'Bu raporda görüntülenecek widget yok',
+        title: tOr('mobile.ui.there_are_no_widgets_to_show_in_this_rep', 'There are no widgets to show in this report'),
       );
     }
 
@@ -426,7 +426,7 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
           children: [
             Expanded(
               child: AppDatePicker(
-                label: '${filter.label} (başl.)',
+                label: tOr('mobile.report.filter_from', '{{label}} (from)', params: {'label': filter.label}),
                 value: _parseDate(_filterValues['${filter.code}_from']),
                 onChanged: (d) {
                   if (d == null) {
@@ -706,7 +706,7 @@ class _ReportWidgetCellState extends State<_ReportWidgetCell> {
         return DynWidgetCard(
           title: w.title,
           subtitle: w.subtitle,
-          footer: '${rows.length} kayıt',
+          footer: tOr('mobile.report.record_count', '{{n}} records', params: {'n': rows.length}),
           child: widget.buildChild(w, rows),
         );
       },

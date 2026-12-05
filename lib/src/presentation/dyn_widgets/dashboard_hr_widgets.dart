@@ -9,14 +9,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// widget'lar gri kutu yerine gerçek veriyle görünür. Her tile kendi verisini
 /// çeker (self-contained), [DynWidgetCard] içinde render eder.
 
-const List<String> _trMonths = [
-  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
-];
 
 String _monthYear(int? y, int? m) {
   if (y == null || m == null || m < 1 || m > 12) return '';
-  return '${_trMonths[m - 1]} $y';
+  return '${DateNames.monthLong(m)} $y';
 }
 
 String _money(num v) => '₺${v.toStringAsFixed(2)}';
@@ -78,13 +74,13 @@ class _ProfileCardTileState extends State<ProfileCardTile> {
   String _roleLabel(String? r) {
     switch (r) {
       case 'ROLE_ADMIN':
-        return 'Yönetici';
+        return tOr('mobile.ui.admin', 'Admin');
       case 'ROLE_MANAGER':
-        return 'Müdür';
+        return tOr('mobile.ui.manager', 'Manager');
       case 'ROLE_CUSTOMER':
-        return 'Müşteri';
+        return tOr('mobile.ui.customer', 'Customer');
       case 'ROLE_USER':
-        return 'Kullanıcı';
+        return tOr('mobile.ui.user', 'User');
       default:
         return '';
     }
@@ -92,7 +88,7 @@ class _ProfileCardTileState extends State<ProfileCardTile> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.descriptor.title ?? 'Profil Kartım';
+    final title = widget.descriptor.title ?? tOr('mobile.ui.my_profile_card', 'My profile card');
     if (_loading) return DynWidgetCard(title: title, loading: true);
     final p = _p;
     final name = p?.displayName ?? '';
@@ -157,7 +153,7 @@ class _LeaveBalanceTileState extends State<LeaveBalanceTile> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.descriptor.title ?? 'İzin Bakiyem';
+    final title = widget.descriptor.title ?? tOr('mobile.ui.my_leave_balance', 'My leave balance');
     final b = Theme.of(context).brightness;
     return FutureBuilder<List<LeaveBalance>>(
       future: _future,
@@ -168,7 +164,7 @@ class _LeaveBalanceTileState extends State<LeaveBalanceTile> {
         if (snap.hasError) {
           return DynWidgetCard(
               title: title,
-              error: 'Yüklenemedi',
+              error: tOr('mobile.ui.could_not_be_loaded', 'Could not be loaded'),
               onRetry: () => setState(
                   () => _future = sl<HrEssService>().leaveBalance()));
         }
@@ -190,7 +186,7 @@ class _LeaveBalanceTileState extends State<LeaveBalanceTile> {
                       style: AppTypography.withColor(
                           AppTypography.title1, AppColors.primary)),
                   const SizedBox(width: 6),
-                  Text('/ ${entitled.round()} gün kalan',
+                  Text(tOr('mobile.hr_widgets.days_remaining', '/ {{n}} days left', params: {'n': entitled.round()}),
                       style: AppTypography.withColor(AppTypography.footnote,
                           AppColors.textSecondary(b))),
                 ],
@@ -205,7 +201,7 @@ class _LeaveBalanceTileState extends State<LeaveBalanceTile> {
               ],
               if (rows.isEmpty) ...[
                 const SizedBox(height: 4),
-                Text('İzin türü tanımlı değil',
+                Text(tOr('mobile.ui.no_leave_type_defined', 'No leave type defined'),
                     style: AppTypography.withColor(
                         AppTypography.footnote, AppColors.textSecondary(b))),
               ],
@@ -240,7 +236,7 @@ class _PayslipNetTileState extends State<PayslipNetTile> {
   }
 
   Widget _buildTile(BuildContext context) {
-    final title = widget.descriptor.title ?? 'Son Maaşım';
+    final title = widget.descriptor.title ?? tOr('mobile.ui.my_latest_payslip', 'My latest payslip');
     final b = Theme.of(context).brightness;
     return FutureBuilder<List<Payslip>>(
       future: _future,
@@ -252,7 +248,7 @@ class _PayslipNetTileState extends State<PayslipNetTile> {
         if (snap.hasError || list.isEmpty) {
           return DynWidgetCard(
             title: title,
-            child: Text('Bordro bulunamadı',
+            child: Text(tOr('mobile.ui.no_payroll_found', 'No payroll found'),
                 style: AppTypography.withColor(
                     AppTypography.body, AppColors.textSecondary(b))),
           );
@@ -294,7 +290,7 @@ class _PdksTodayTileState extends State<PdksTodayTile> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.descriptor.title ?? 'Bugün';
+    final title = widget.descriptor.title ?? tOr('mobile.ui.today', 'Today');
     final b = Theme.of(context).brightness;
     return FutureBuilder<List<PdksDay>>(
       future: _future,
@@ -306,11 +302,11 @@ class _PdksTodayTileState extends State<PdksTodayTile> {
         final day = list.isNotEmpty ? list.first : null;
         String status;
         if (day == null) {
-          status = 'Kayıt yok';
+          status = tOr('mobile.ui.no_records', 'No records');
         } else if (day.isHoliday) {
           status = 'Resmi tatil';
         } else if (day.isLeave) {
-          status = 'İzinli';
+          status = tOr('mobile.ui.on_leave', 'On leave');
         } else {
           status = '${_hhmm(day.entryTime)} - ${_hhmm(day.exitTime)}';
         }
@@ -331,7 +327,7 @@ class _PdksTodayTileState extends State<PdksTodayTile> {
                             AppColors.textPrimary(b))),
                     if (worked > 0) ...[
                       const SizedBox(height: 2),
-                      Text('Çalışılan: ${_dur(worked)}',
+                      Text(tOr('mobile.hr_widgets.worked', 'Worked: {{duration}}', params: {'duration': _dur(worked)}),
                           style: AppTypography.withColor(AppTypography.footnote,
                               AppColors.textSecondary(b))),
                     ],
@@ -469,14 +465,14 @@ class _NewsFeedTileState extends State<NewsFeedTile> {
         if (snap.hasError) {
           return DynWidgetCard(
               title: title,
-              error: 'Yüklenemedi',
+              error: tOr('mobile.ui.could_not_be_loaded', 'Could not be loaded'),
               onRetry: () => setState(() => _future = _fetch()));
         }
         final items = snap.data ?? const [];
         if (items.isEmpty) {
           return DynWidgetCard(
             title: title,
-            child: Text('Henüz duyuru yok',
+            child: Text(tOr('mobile.ui.no_announcements_yet', 'No announcements yet'),
                 style: AppTypography.withColor(
                     AppTypography.footnote, AppColors.textSecondary(b))),
           );
@@ -521,7 +517,7 @@ class _NewsFeedTileState extends State<NewsFeedTile> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                         vertical: 4, horizontal: 4),
-                    child: Text('Tümünü gör',
+                    child: Text(tOr('mobile.ui.see_all', 'See all'),
                         style: AppTypography.withColor(
                             AppTypography.footnote, AppColors.primary)),
                   ),
@@ -547,7 +543,7 @@ class LinkCardTile extends StatelessWidget {
     final desc = cfg['description']?.toString() ?? descriptor.subtitle;
     final b = Theme.of(context).brightness;
     return DynWidgetCard(
-      title: descriptor.title ?? 'Bağlantı',
+      title: descriptor.title ?? tOr('mobile.ui.link', 'Link'),
       child: InkWell(
         onTap: (route == null || route.isEmpty || !ScreenResolver.hasScreen(route))
             ? null

@@ -1,3 +1,5 @@
+import '../localization/translate_or.dart';
+
 /// Unit durumu
 enum UnitStatus {
   /// Aktif
@@ -29,22 +31,25 @@ enum UnitStatus {
 
 /// Unit kategorileri
 enum UnitCategory {
-  main('MAIN', 'Ana Alan'),
-  floor('FLOOR', 'Kat'),
-  section('SECTION', 'Bölüm'),
-  room('ROOM', 'Oda'),
-  zone('ZONE', 'Zon'),
-  production('PRODUCTION', 'Üretim'),
-  storage('STORAGE', 'Depolama'),
-  service('SERVICE', 'Servis'),
-  common('COMMON', 'Ortak Alan'),
-  technical('TECHNICAL', 'Teknik'),
-  outdoor('OUTDOOR', 'Dış Mekan'),
-  custom('CUSTOM', 'Özel');
+  main('MAIN', 'Main area'),
+  floor('FLOOR', 'Floor'),
+  section('SECTION', 'Section'),
+  room('ROOM', 'Room'),
+  zone('ZONE', 'Zone'),
+  production('PRODUCTION', 'Production'),
+  storage('STORAGE', 'Storage'),
+  service('SERVICE', 'Service'),
+  common('COMMON', 'Common area'),
+  technical('TECHNICAL', 'Technical'),
+  outdoor('OUTDOOR', 'Outdoor'),
+  custom('CUSTOM', 'Custom');
 
   final String value;
-  final String label;
-  const UnitCategory(this.value, this.label);
+  final String _label;
+  const UnitCategory(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.unit_category.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.unit_category.$name', _label);
 
   static UnitCategory? fromString(String? value) {
     if (value == null) return null;
@@ -547,7 +552,7 @@ class Unit {
   UnitCategory? get category => unitType?.category;
 
   /// Kategori etiketi
-  String get categoryLabel => category?.label ?? 'Bilinmiyor';
+  String get categoryLabel => category?.label ?? tOr('mobile.unit.unknown', 'Unknown');
 
   /// Tam hiyerarşi yolu
   String get fullPath {

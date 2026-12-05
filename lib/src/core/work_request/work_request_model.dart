@@ -1,38 +1,43 @@
+import '../localization/translate_or.dart';
+
 /// İş talebi durumu
 enum WorkRequestStatus {
   /// Taslak
-  draft('DRAFT', 'Taslak'),
+  draft('DRAFT', 'Draft'),
 
   /// Gönderildi (onay bekliyor)
-  submitted('SUBMITTED', 'Gönderildi'),
+  submitted('SUBMITTED', 'Submitted'),
 
   /// Onaylandı
-  approved('APPROVED', 'Onaylandı'),
+  approved('APPROVED', 'Approved'),
 
   /// Reddedildi
-  rejected('REJECTED', 'Reddedildi'),
+  rejected('REJECTED', 'Rejected'),
 
   /// Atandı
-  assigned('ASSIGNED', 'Atandı'),
+  assigned('ASSIGNED', 'Assigned'),
 
   /// Devam ediyor
-  inProgress('IN_PROGRESS', 'Devam Ediyor'),
+  inProgress('IN_PROGRESS', 'In progress'),
 
   /// Beklemede
-  onHold('ON_HOLD', 'Beklemede'),
+  onHold('ON_HOLD', 'On hold'),
 
   /// Tamamlandı
-  completed('COMPLETED', 'Tamamlandı'),
+  completed('COMPLETED', 'Completed'),
 
   /// İptal edildi
-  cancelled('CANCELLED', 'İptal Edildi'),
+  cancelled('CANCELLED', 'Cancelled'),
 
   /// Kapatıldı
-  closed('CLOSED', 'Kapatıldı');
+  closed('CLOSED', 'Closed');
 
   final String value;
-  final String label;
-  const WorkRequestStatus(this.value, this.label);
+  final String _label;
+  const WorkRequestStatus(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.work_request_status.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.work_request_status.$name', _label);
 
   static WorkRequestStatus fromString(String? value) {
     final v = value?.toUpperCase();
@@ -55,29 +60,32 @@ enum WorkRequestStatus {
 /// İş talebi tipi
 enum WorkRequestType {
   /// Arıza bildirimi
-  breakdown('BREAKDOWN', 'Arıza Bildirimi'),
+  breakdown('BREAKDOWN', 'Breakdown report'),
 
   /// Bakım talebi
-  maintenance('MAINTENANCE', 'Bakım Talebi'),
+  maintenance('MAINTENANCE', 'Maintenance request'),
 
   /// Servis talebi
-  service('SERVICE', 'Servis Talebi'),
+  service('SERVICE', 'Service request'),
 
   /// Denetim talebi
-  inspection('INSPECTION', 'Denetim Talebi'),
+  inspection('INSPECTION', 'Inspection request'),
 
   /// Kurulum talebi
-  installation('INSTALLATION', 'Kurulum Talebi'),
+  installation('INSTALLATION', 'Installation request'),
 
   /// Değişiklik talebi
-  modification('MODIFICATION', 'Değişiklik Talebi'),
+  modification('MODIFICATION', 'Change request'),
 
   /// Genel talep
-  general('GENERAL', 'Genel Talep');
+  general('GENERAL', 'General request');
 
   final String value;
-  final String label;
-  const WorkRequestType(this.value, this.label);
+  final String _label;
+  const WorkRequestType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.work_request_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.work_request_type.$name', _label);
 
   static WorkRequestType fromString(String? value) {
     return WorkRequestType.values.firstWhere(
@@ -90,24 +98,27 @@ enum WorkRequestType {
 /// İş talebi önceliği
 enum WorkRequestPriority {
   /// Düşük
-  low('LOW', 'Düşük', 1),
+  low('LOW', 'Low', 1),
 
   /// Normal
   normal('NORMAL', 'Normal', 2),
 
   /// Yüksek
-  high('HIGH', 'Yüksek', 3),
+  high('HIGH', 'High', 3),
 
   /// Acil
-  urgent('URGENT', 'Acil', 4),
+  urgent('URGENT', 'Urgent', 4),
 
   /// Kritik
-  critical('CRITICAL', 'Kritik', 5);
+  critical('CRITICAL', 'Critical', 5);
 
   final String value;
-  final String label;
+  final String _label;
   final int level;
-  const WorkRequestPriority(this.value, this.label, this.level);
+  const WorkRequestPriority(this.value, this._label, this.level);
+
+  /// Localized through the DB keyword `mobile.enum.work_request_priority.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.work_request_priority.$name', _label);
 
   static WorkRequestPriority fromString(String? value) {
     return WorkRequestPriority.values.firstWhere(
@@ -857,23 +868,26 @@ class WorkRequestNote {
 /// Not tipi
 enum WorkRequestNoteType {
   /// Yorum
-  comment('COMMENT', 'Yorum'),
+  comment('COMMENT', 'Comment'),
 
   /// Sistem notu
-  system('SYSTEM', 'Sistem'),
+  system('SYSTEM', 'System'),
 
   /// Durum değişikliği
-  statusChange('STATUS_CHANGE', 'Durum Değişikliği'),
+  statusChange('STATUS_CHANGE', 'Status change'),
 
   /// Atama
-  assignment('ASSIGNMENT', 'Atama'),
+  assignment('ASSIGNMENT', 'Assignment'),
 
   /// Onay
-  approval('APPROVAL', 'Onay');
+  approval('APPROVAL', 'Approval');
 
   final String value;
-  final String label;
-  const WorkRequestNoteType(this.value, this.label);
+  final String _label;
+  const WorkRequestNoteType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.work_request_note_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.work_request_note_type.$name', _label);
 
   static WorkRequestNoteType fromString(String? value) {
     return WorkRequestNoteType.values.firstWhere(

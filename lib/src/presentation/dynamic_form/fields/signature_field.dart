@@ -59,7 +59,7 @@ class _SignatureFieldViewState extends State<_SignatureFieldView> {
 
   Future<void> _save() async {
     if (_controller.isEmpty) {
-      setState(() => _localError = 'Lütfen önce imza atın.');
+      setState(() => _localError = tOr('mobile.ui.please_sign_first', 'Please sign first.'));
       return;
     }
     setState(() {
@@ -69,7 +69,7 @@ class _SignatureFieldViewState extends State<_SignatureFieldView> {
     try {
       final bytes = await _controller.toPngBytes();
       if (bytes == null) {
-        _fail('İmza dışa aktarılamadı.');
+        _fail(tOr('mobile.ui.the_signature_could_not_be_exported', 'The signature could not be exported.'));
         return;
       }
       final fileName =
@@ -94,7 +94,7 @@ class _SignatureFieldViewState extends State<_SignatureFieldView> {
         // TODO(upload): storage kotası/registry hatasında yeniden dene.
         setState(() {
           _uploading = false;
-          _localError = 'Yükleme başarısız: ${result.error ?? ''} (gömülü kaydedildi)';
+          _localError = tOr('mobile.form.upload_failed_embedded', 'Upload failed: {{error}} (embedded copy saved)', params: {'error': result.error ?? ''});
         });
         widget.ctx.onChanged(<String, dynamic>{
           'name': fileName,
@@ -102,7 +102,7 @@ class _SignatureFieldViewState extends State<_SignatureFieldView> {
         });
       }
     } catch (e) {
-      _fail('İmza kaydedilemedi: $e');
+      _fail(tOr('mobile.form.signature_save_failed', 'Could not save the signature: {{error}}', params: {'error': '$e'}));
     }
   }
 

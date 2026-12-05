@@ -57,7 +57,7 @@ class _PersonalDashboardScreenState extends State<PersonalDashboardScreen> {
       Logger.error('Panom yüklenemedi', e);
       if (!mounted) return;
       setState(() {
-        _error = 'Panom yüklenemedi: $e';
+        _error = tOr('mobile.dashboard.load_failed', 'My dashboard could not be loaded: {{error}}', params: {'error': '$e'});
         _loading = false;
       });
     }
@@ -178,7 +178,7 @@ class _PersonalDashboardScreenState extends State<PersonalDashboardScreen> {
     return _scrollableCenter(
       AppEmptyState(
         icon: Icons.dashboard_customize_outlined,
-        title: 'Panonuz boş — widget ekleyin',
+        title: tOr('mobile.ui.your_dashboard_is_empty_add_a_widget', 'Your dashboard is empty: add a widget'),
         actionLabel: 'Widget Ekle',
         onAction: _openCatalog,
       ),
@@ -290,7 +290,7 @@ class _PersonalDashboardScreenState extends State<PersonalDashboardScreen> {
               IconButton(
                 icon: const Icon(Icons.delete_outline),
                 color: AppColors.error,
-                tooltip: 'Kaldır',
+                tooltip: tOr('mobile.ui.remove', 'Remove'),
                 onPressed: () => _remove(w),
               ),
             ],
@@ -345,7 +345,7 @@ class _PersonalDashboardScreenState extends State<PersonalDashboardScreen> {
   String _typeLabel(String type) {
     switch (type) {
       case 'stat_card':
-        return 'İstatistik';
+        return tOr('mobile.ui.statistic', 'Statistic');
       case 'chart_widget':
         return 'Grafik';
       case 'data_table':
@@ -353,11 +353,11 @@ class _PersonalDashboardScreenState extends State<PersonalDashboardScreen> {
       case 'text_block':
         return 'Not / Metin';
       case 'heading':
-        return 'Başlık';
+        return tOr('mobile.ui.heading', 'Heading');
       case 'divider':
-        return 'Ayraç';
+        return tOr('mobile.ui.divider', 'Divider');
       case 'link_card':
-        return 'Bağlantı';
+        return tOr('mobile.ui.link', 'Link');
       case 'calendar':
         return DynI18n.t('page_builder.widget.calendar.label', 'Calendar');
       case 'geo_map':

@@ -1,3 +1,5 @@
+import '../localization/translate_or.dart';
+
 /// İzin kapsamı (hangi seviyede geçerli)
 enum PermissionScope {
   /// Platform geneli (super admin)
@@ -29,35 +31,38 @@ enum PermissionScope {
 /// İzin kategorisi
 enum PermissionCategory {
   /// Kullanıcı yönetimi
-  users('users', 'Kullanıcı Yönetimi'),
+  users('users', 'User management'),
 
   /// Organizasyon yönetimi
-  organizations('organizations', 'Organizasyon Yönetimi'),
+  organizations('organizations', 'Organization management'),
 
   /// Site yönetimi
-  sites('sites', 'Site Yönetimi'),
+  sites('sites', 'Site management'),
 
   /// Unit yönetimi
-  units('units', 'Unit Yönetimi'),
+  units('units', 'Unit management'),
 
   /// Envanter yönetimi
-  inventory('inventory', 'Envanter Yönetimi'),
+  inventory('inventory', 'Inventory management'),
 
   /// Raporlama
-  reports('reports', 'Raporlama'),
+  reports('reports', 'Reporting'),
 
   /// Ayarlar
-  settings('settings', 'Ayarlar'),
+  settings('settings', 'Settings'),
 
   /// Faturalama
-  billing('billing', 'Faturalama'),
+  billing('billing', 'Billing'),
 
   /// Entegrasyonlar
-  integrations('integrations', 'Entegrasyonlar');
+  integrations('integrations', 'Integrations');
 
   final String value;
-  final String displayName;
-  const PermissionCategory(this.value, this.displayName);
+  final String _displayName;
+  const PermissionCategory(this.value, this._displayName);
+
+  /// Localized through the DB keyword `mobile.enum.permission_category.<entry>`; English fallback.
+  String get displayName => tOr('mobile.enum.permission_category.$name', _displayName);
 
   static PermissionCategory fromString(String? value) {
     return PermissionCategory.values.firstWhere(
@@ -70,29 +75,32 @@ enum PermissionCategory {
 /// İzin eylemi
 enum PermissionAction {
   /// Görüntüleme
-  view('view', 'Görüntüle'),
+  view('view', 'View'),
 
   /// Oluşturma
-  create('create', 'Oluştur'),
+  create('create', 'Create'),
 
   /// Güncelleme
-  update('update', 'Güncelle'),
+  update('update', 'Update'),
 
   /// Silme
-  delete('delete', 'Sil'),
+  delete('delete', 'Delete'),
 
   /// Yönetme (tam yetki)
-  manage('manage', 'Yönet'),
+  manage('manage', 'Manage'),
 
   /// Dışa aktarma
-  export('export', 'Dışa Aktar'),
+  export('export', 'Export'),
 
   /// İçe aktarma
-  import('import', 'İçe Aktar');
+  import('import', 'Import');
 
   final String value;
-  final String displayName;
-  const PermissionAction(this.value, this.displayName);
+  final String _displayName;
+  const PermissionAction(this.value, this._displayName);
+
+  /// Localized through the DB keyword `mobile.enum.permission_action.<entry>`; English fallback.
+  String get displayName => tOr('mobile.enum.permission_action.$name', _displayName);
 
   static PermissionAction fromString(String? value) {
     return PermissionAction.values.firstWhere(
@@ -322,8 +330,8 @@ class SystemRoles {
   static Role get owner => Role(
         id: 'system-owner',
         code: ownerCode,
-        name: 'Sahip',
-        description: 'Tenant sahibi, tüm yetkilere sahip',
+        name: tOr('mobile.permission.owner', 'Owner'),
+        description: tOr('mobile.permission.tenant_owner_with_all_permissions', 'Tenant owner with all permissions'),
         level: 100,
         isSystem: true,
         permissions: ['*'], // Tüm izinler
@@ -333,8 +341,8 @@ class SystemRoles {
   static Role get admin => Role(
         id: 'system-admin',
         code: adminCode,
-        name: 'Yönetici',
-        description: 'Yönetici, faturalama hariç tüm yetkilere sahip',
+        name: tOr('mobile.permission.admin', 'Admin'),
+        description: tOr('mobile.permission.admin_with_all_permissions_except_billin', 'Admin with all permissions except billing'),
         level: 80,
         isSystem: true,
         permissions: [
@@ -353,8 +361,8 @@ class SystemRoles {
   static Role get manager => Role(
         id: 'system-manager',
         code: managerCode,
-        name: 'Müdür',
-        description: 'Operasyonel yönetim yetkileri',
+        name: tOr('mobile.permission.manager', 'Manager'),
+        description: tOr('mobile.permission.operational_management_permissions', 'Operational management permissions'),
         level: 60,
         isSystem: true,
         permissions: [
@@ -374,8 +382,8 @@ class SystemRoles {
   static Role get member => Role(
         id: 'system-member',
         code: memberCode,
-        name: 'Üye',
-        description: 'Temel kullanıcı yetkileri',
+        name: tOr('mobile.permission.member', 'Member'),
+        description: tOr('mobile.permission.basic_user_permissions', 'Basic user permissions'),
         level: 40,
         isSystem: true,
         permissions: [
@@ -393,8 +401,8 @@ class SystemRoles {
   static Role get viewer => Role(
         id: 'system-viewer',
         code: viewerCode,
-        name: 'Görüntüleyici',
-        description: 'Sadece görüntüleme yetkisi',
+        name: tOr('mobile.permission.viewer', 'Viewer'),
+        description: tOr('mobile.permission.view_only_permission', 'View-only permission'),
         level: 20,
         isSystem: true,
         permissions: [

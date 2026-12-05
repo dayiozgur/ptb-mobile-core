@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/alarm/alarm_stats_model.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/localization/translate_or.dart';
 
 /// Site bazlı alarm sıralaması - yatay bar chart
 ///
@@ -54,7 +55,7 @@ class AlarmSiteRankingChart extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _LegendDot(color: AppColors.error, label: 'Aktif', brightness: brightness),
+              _LegendDot(color: AppColors.error, label: tOr('mobile.ui.active', 'Active'), brightness: brightness),
               const SizedBox(width: AppSpacing.md),
               _LegendDot(color: AppColors.success, label: 'Reset', brightness: brightness),
             ],

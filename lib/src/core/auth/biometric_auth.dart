@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart' as local_auth;
 
 import '../utils/logger.dart';
+import '../localization/translate_or.dart';
 
 /// Biyometrik authentication türleri
 enum AppBiometricType {
@@ -191,7 +192,7 @@ class BiometricAuth {
         Logger.debug('Biometric authentication cancelled');
         return BiometricResult.failure(
           status: BiometricStatus.unknown,
-          message: 'Doğrulama iptal edildi',
+          message: tOr('mobile.auth.authentication_cancelled', 'Authentication cancelled'),
         );
       }
     } on PlatformException catch (e) {
@@ -225,18 +226,18 @@ class BiometricAuth {
         case AppBiometricType.fingerprint:
           return 'Touch ID';
         default:
-          return 'Biyometrik';
+          return tOr('mobile.auth.biometric', 'Biometric');
       }
     } else {
       switch (type) {
         case AppBiometricType.face:
-          return 'Yüz Tanıma';
+          return tOr('mobile.auth.face_recognition', 'Face recognition');
         case AppBiometricType.fingerprint:
-          return 'Parmak İzi';
+          return tOr('mobile.auth.fingerprint', 'Fingerprint');
         case AppBiometricType.iris:
-          return 'Iris Tarama';
+          return tOr('mobile.auth.iris_scan', 'Iris scan');
         default:
-          return 'Biyometrik';
+          return tOr('mobile.auth.biometric', 'Biometric');
       }
     }
   }
@@ -244,7 +245,7 @@ class BiometricAuth {
   /// Mevcut en güçlü biyometrik türünün adını getir
   Future<String> getPrimaryBiometricName() async {
     final types = await getAvailableTypes();
-    if (types.isEmpty) return 'Biyometrik';
+    if (types.isEmpty) return tOr('mobile.auth.biometric', 'Biometric');
 
     // Face ID/Yüz tanıma öncelikli
     if (types.contains(AppBiometricType.face)) {
@@ -278,22 +279,23 @@ class BiometricAuth {
       case 'NotAvailable':
         return BiometricResult.failure(
           status: BiometricStatus.notSupported,
-          message: 'Biyometrik doğrulama bu cihazda kullanılamıyor',
+          message: tOr('mobile.auth.biometric_unavailable',
+              'Biometric authentication is not available on this device'),
         );
       case 'NotEnrolled':
         return BiometricResult.failure(
           status: BiometricStatus.notEnrolled,
-          message: 'Biyometrik veri kayıtlı değil. Cihaz ayarlarından ekleyin',
+          message: tOr('mobile.auth.no_biometric_data_enrolled_add_it_in_the', 'No biometric data enrolled. Add it in the device settings'),
         );
       case 'LockedOut':
         return BiometricResult.failure(
           status: BiometricStatus.lockedOut,
-          message: 'Çok fazla başarısız deneme. Cihaz şifresi ile giriş yapın',
+          message: tOr('mobile.auth.too_many_failed_attempts_sign_in_with_yo', 'Too many failed attempts. Sign in with your device passcode'),
         );
       case 'PermanentlyLockedOut':
         return BiometricResult.failure(
           status: BiometricStatus.lockedOut,
-          message: 'Biyometrik doğrulama kilitlendi. Cihaz şifresi gerekli',
+          message: tOr('mobile.auth.biometric_authentication_is_locked_a_dev', 'Biometric authentication is locked. A device passcode is required'),
         );
       default:
         return BiometricResult.failure(

@@ -8,6 +8,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import 'dyn_widget_helpers.dart';
 import 'dyn_widget_i18n.dart';
+import '../../core/localization/translate_or.dart';
 
 /// Colour variants of the threshold bands (web `DisplayVariant`).
 enum DynVariant { primary, success, warning, danger }
@@ -129,11 +130,11 @@ class DynMeasure {
   static String variantText(DynVariant v) {
     switch (v) {
       case DynVariant.success:
-        return DynI18n.t('widgets.display.band_normal', 'Normal');
+        return DynI18n.t('widgets.display.band_normal', tOr('mobile.ui.normal', 'Normal'));
       case DynVariant.warning:
         return DynI18n.t('widgets.display.band_warning', 'Warning');
       case DynVariant.danger:
-        return DynI18n.t('widgets.display.band_critical', 'Kritik');
+        return DynI18n.t('widgets.display.band_critical', tOr('mobile.ui.critical', 'Critical'));
       case DynVariant.primary:
         return '';
     }

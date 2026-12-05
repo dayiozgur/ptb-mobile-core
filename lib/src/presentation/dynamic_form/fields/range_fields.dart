@@ -8,6 +8,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../widgets/inputs/app_date_picker.dart';
 import '../field_render_context.dart';
 import 'field_scaffold.dart';
+import '../../../core/localization/translate_or.dart';
 
 /// Değeri Map'e çevir (Map ise aynen; JSON string ise decode; aksi → {}).
 Map<String, dynamic> _asMap(dynamic value) {
@@ -57,7 +58,7 @@ class DateRangeFieldWidget extends FieldWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Başlangıç',
+            tOr('mobile.ui.start', 'Start'),
             style: AppTypography.caption1.copyWith(
               color: AppColors.textSecondary(brightness),
             ),
@@ -73,7 +74,7 @@ class DateRangeFieldWidget extends FieldWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Bitiş',
+            tOr('mobile.ui.end', 'End'),
             style: AppTypography.caption1.copyWith(
               color: AppColors.textSecondary(brightness),
             ),

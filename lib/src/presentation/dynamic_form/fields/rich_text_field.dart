@@ -156,11 +156,11 @@ class _Toolbar extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _btn(Icons.format_bold, 'Kalın', onBold),
-          _btn(Icons.format_italic, 'İtalik', onItalic),
+          _btn(Icons.format_bold, tOr('mobile.ui.bold', 'Bold'), onBold),
+          _btn(Icons.format_italic, tOr('mobile.ui.italic', 'Italic'), onItalic),
           _btn(Icons.format_list_bulleted, 'Madde', onBullet),
-          _btn(Icons.title, 'Başlık', onHeading),
-          _btn(Icons.link, 'Bağlantı', onLink),
+          _btn(Icons.title, tOr('mobile.ui.heading', 'Heading'), onHeading),
+          _btn(Icons.link, tOr('mobile.ui.link', 'Link'), onLink),
         ],
       ),
     );

@@ -164,7 +164,7 @@ class SupabaseReplayDispatcher {
         }
         if (!_allowedRpcFunctions.contains(fn)) {
           Logger.warning(
-              'genericRpc replay REDDEDİLDİ: "$fn" allow-list dışı (${op.id})');
+              'genericRpc replay REJECTED: "$fn" not on the allow-list (${op.id})');
           return false;
         }
         final dynamic res;
@@ -197,7 +197,7 @@ class SupabaseReplayDispatcher {
         }
         if (!_allowedTables.contains(table)) {
           Logger.warning(
-              'tableInsert replay REDDEDİLDİ: "$table" allow-list dışı (${op.id})');
+              'tableInsert replay REJECTED: "$table" not on the allow-list (${op.id})');
           return false;
         }
         if (_clientIdTables.contains(table)) {

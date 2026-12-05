@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import 'dyn_widget_helpers.dart';
+import '../../core/localization/translate_or.dart';
 
 /// Dinamik veri tablosu widget'ı.
 ///
@@ -85,7 +86,7 @@ class DynDataTableWidget extends StatelessWidget {
         if (overflow > 0) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '+$overflow kayıt daha',
+            tOr('mobile.dyn_table.more_records', '+{{n}} more records', params: {'n': overflow}),
             style: AppTypography.withColor(
               AppTypography.caption1,
               textSecondary,

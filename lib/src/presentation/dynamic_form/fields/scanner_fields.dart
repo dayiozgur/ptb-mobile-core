@@ -89,8 +89,8 @@ class _ScannerFieldViewState extends State<_ScannerFieldView> {
         setState(() {
           _scanning = false;
           _localError = widget.qrOnly
-              ? 'QR kod okunamadı — tekrar deneyin veya elle girin'
-              : 'Barkod okunamadı — tekrar deneyin veya elle girin';
+              ? tOr('mobile.ui.could_not_read_the_qr_code_try_again_or', 'Could not read the QR code: try again or enter it manually')
+              : tOr('mobile.ui.could_not_read_the_barcode_try_again_or', 'Could not read the barcode: try again or enter it manually');
         });
         return;
       }
@@ -101,7 +101,7 @@ class _ScannerFieldViewState extends State<_ScannerFieldView> {
       if (!mounted) return;
       setState(() {
         _scanning = false;
-        _localError = 'Tarama hatası: $e';
+        _localError = tOr('mobile.form.scan_error', 'Scan error: {{error}}', params: {'error': '$e'});
       });
     } finally {
       await scanner.close();
@@ -148,7 +148,7 @@ class _ScannerFieldViewState extends State<_ScannerFieldView> {
             child: AppTextField(
               controller: _controller,
               placeholder: field.placeholder ??
-                  (widget.qrOnly ? 'QR değeri' : 'Barkod değeri'),
+                  (widget.qrOnly ? tOr('mobile.ui.qr_value', 'QR value') : tOr('mobile.ui.barcode_value', 'Barcode value')),
               enabled: enabled,
               onChanged: widget.ctx.onChanged,
             ),

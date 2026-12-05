@@ -26,9 +26,9 @@ void main() {
     });
 
     test('has correct labels', () {
-      expect(AppThemeMode.system.label, 'Sistem');
-      expect(AppThemeMode.light.label, 'Açık');
-      expect(AppThemeMode.dark.label, 'Koyu');
+      expect(AppThemeMode.system.label, 'System');
+      expect(AppThemeMode.light.label, 'Light');
+      expect(AppThemeMode.dark.label, 'Dark');
     });
 
     // API drift: AppThemeMode.fromValue(...) was renamed to fromString(...)

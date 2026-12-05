@@ -23,12 +23,12 @@ void main() {
     });
 
     test('has correct labels', () {
-      expect(SearchEntityType.organization.label, 'Organizasyon');
-      expect(SearchEntityType.site.label, 'Tesis');
-      expect(SearchEntityType.unit.label, 'Ünite');
-      expect(SearchEntityType.user.label, 'Kullanıcı');
-      expect(SearchEntityType.activity.label, 'Aktivite');
-      expect(SearchEntityType.all.label, 'Tümü');
+      expect(SearchEntityType.organization.label, 'Organization');
+      expect(SearchEntityType.site.label, 'Facility');
+      expect(SearchEntityType.unit.label, 'Unit');
+      expect(SearchEntityType.user.label, 'User');
+      expect(SearchEntityType.activity.label, 'Activity');
+      expect(SearchEntityType.all.label, 'All');
     });
 
     test('has correct icons', () {

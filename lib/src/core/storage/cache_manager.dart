@@ -40,7 +40,7 @@ class CacheManager {
       Logger.debug('CacheManager initialized (encrypted)');
     } catch (e) {
       throw CacheException(
-        message: 'Cache başlatılamadı',
+        message: 'Cache could not be started',
         originalError: e,
       );
     }
@@ -50,7 +50,7 @@ class CacheManager {
   void _ensureInitialized() {
     if (!_isInitialized) {
       throw const CacheException(
-        message: 'CacheManager henüz başlatılmadı. initialize() çağırın.',
+        message: 'CacheManager is not initialized yet. Call initialize().',
       );
     }
   }
@@ -81,7 +81,7 @@ class CacheManager {
       Logger.debug('Cache set: $key (TTL: ${ttl.inMinutes} min)');
     } catch (e) {
       throw CacheException(
-        message: 'Cache yazma hatası: $key',
+        message: 'Cache write error: $key',
         originalError: e,
       );
     }
@@ -126,7 +126,7 @@ class CacheManager {
       Logger.debug('Cache deleted: $key');
     } catch (e) {
       throw CacheException(
-        message: 'Cache silme hatası: $key',
+        message: 'Cache delete error: $key',
         originalError: e,
       );
     }
@@ -142,7 +142,7 @@ class CacheManager {
       Logger.debug('Cache cleared');
     } catch (e) {
       throw CacheException(
-        message: 'Cache temizleme hatası',
+        message: 'Cache clear error',
         originalError: e,
       );
     }

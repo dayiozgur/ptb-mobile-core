@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../localization/translate_or.dart';
 
 /// Alarm öncelik (priority) modeli
 ///
@@ -54,7 +55,7 @@ class Priority {
 
   /// Ham (çevrilmemiş) etiket — DB `name`, yoksa `code`. Ekranda
   /// [localizedLabel] kullanın (web ile aynı `alarm.priority.<code>` anahtarı).
-  String get label => name ?? code ?? 'Bilinmiyor';
+  String get label => name ?? code ?? tOr('mobile.priority.unknown', 'Unknown');
 
   /// i18n anahtarı: `alarm.priority.<code>` (küçük harf); kodsuz → `undefined`.
   String get labelKey => priorityLabelKey(code);

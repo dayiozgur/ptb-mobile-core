@@ -68,8 +68,8 @@ void main() {
     });
 
     test('label property returns Turkish label', () {
-      expect(WorkRequestType.breakdown.label, 'Arıza Bildirimi');
-      expect(WorkRequestType.maintenance.label, 'Bakım Talebi');
+      expect(WorkRequestType.breakdown.label, 'Breakdown report');
+      expect(WorkRequestType.maintenance.label, 'Maintenance request');
     });
   });
 

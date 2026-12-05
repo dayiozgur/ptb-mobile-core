@@ -3,6 +3,7 @@ import 'dart:ui' show Color;
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/localization/translate_or.dart';
 
 /// Dinamik widget'lar için ortak yardımcılar: config okuma, tip-güvenli
 /// sayı/tarih biçimlendirme (UI dili) ve varsayılan renk paleti.
@@ -118,7 +119,7 @@ class DynWidgetHelpers {
     if (n != null && value is! bool) {
       return formatNumber(n);
     }
-    if (value is bool) return value ? 'Evet' : 'Hayır';
+    if (value is bool) return value ? tOr('mobile.ui.yes', 'Yes') : tOr('mobile.ui.no', 'No');
     return value.toString();
   }
 

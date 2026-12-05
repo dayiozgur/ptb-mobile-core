@@ -125,8 +125,8 @@ void main() {
     test(
         'null → em-dash', () => expect(DynWidgetHelpers.formatCell(null), '—'));
     test('bool → Evet/Hayır', () {
-      expect(DynWidgetHelpers.formatCell(true), 'Evet');
-      expect(DynWidgetHelpers.formatCell(false), 'Hayır');
+      expect(DynWidgetHelpers.formatCell(true), 'Yes');
+      expect(DynWidgetHelpers.formatCell(false), 'No');
     });
     test('ISO tarih → dd.MM.yyyy', () {
       expect(DynWidgetHelpers.formatCell('2026-09-02'), '02.09.2026');

@@ -155,6 +155,7 @@ export 'src/core/search/search_service.dart';
 
 // Core - Localization
 export 'src/core/localization/localization_service.dart';
+export 'src/core/localization/date_names.dart';
 export 'src/core/localization/translate_or.dart';
 export 'src/core/localization/app_localizations.dart';
 export 'src/core/localization/language_service.dart';

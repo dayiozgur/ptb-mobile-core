@@ -179,7 +179,7 @@ class _LookupFieldViewState extends State<_LookupFieldView> {
             ),
             const SizedBox(width: AppSpacing.sm),
             Text(
-              'Aranıyor…',
+              tOr('mobile.ui.searching', 'Searching…'),
               style: AppTypography.caption1.copyWith(
                 color: AppColors.textSecondary(brightness),
               ),
@@ -193,7 +193,7 @@ class _LookupFieldViewState extends State<_LookupFieldView> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Text(
-          'Sonuç bulunamadı',
+          tOr('mobile.ui.no_results_found', 'No results found'),
           style: AppTypography.caption1.copyWith(
             color: AppColors.textSecondary(brightness),
           ),

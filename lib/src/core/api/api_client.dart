@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide MultipartFile;
 import '../errors/exceptions.dart';
 import '../utils/logger.dart';
 import 'api_response.dart';
+import '../localization/translate_or.dart';
 
 /// API Client
 ///
@@ -260,7 +261,7 @@ class ApiClient {
     } catch (e) {
       Logger.error('Supabase query error: $table', e);
       throw ServerException(
-        message: 'Supabase sorgu hatası',
+        message: tOr('mobile.api.query_failed', 'Query failed'),
         originalError: e,
       );
     }
@@ -289,7 +290,7 @@ class ApiClient {
     } catch (e) {
       Logger.error('Supabase single query error: $table', e);
       throw ServerException(
-        message: 'Supabase sorgu hatası',
+        message: tOr('mobile.api.query_failed', 'Query failed'),
         originalError: e,
       );
     }
@@ -312,7 +313,7 @@ class ApiClient {
     } catch (e) {
       Logger.error('Supabase insert error: $table', e);
       throw ServerException(
-        message: 'Supabase insert hatası',
+        message: tOr('mobile.api.insert_failed', 'Insert failed'),
         originalError: e,
       );
     }
@@ -338,7 +339,7 @@ class ApiClient {
     } catch (e) {
       Logger.error('Supabase update error: $table', e);
       throw ServerException(
-        message: 'Supabase update hatası',
+        message: tOr('mobile.api.update_failed', 'Update failed'),
         originalError: e,
       );
     }
@@ -361,7 +362,7 @@ class ApiClient {
     } catch (e) {
       Logger.error('Supabase delete error: $table', e);
       throw ServerException(
-        message: 'Supabase delete hatası',
+        message: tOr('mobile.api.delete_failed', 'Delete failed'),
         originalError: e,
       );
     }
@@ -408,14 +409,14 @@ class ApiClient {
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
         return ApiError(
-          message: 'Bağlantı zaman aşımına uğradı',
+          message: tOr('mobile.api.the_connection_timed_out', 'The connection timed out'),
           code: 'TIMEOUT',
           originalError: error,
         );
 
       case DioExceptionType.connectionError:
         return ApiError(
-          message: 'İnternet bağlantısı yok',
+          message: tOr('mobile.api.no_internet_connection', 'No internet connection'),
           code: 'NETWORK_ERROR',
           originalError: error,
         );
@@ -424,7 +425,7 @@ class ApiClient {
         final statusCode = error.response?.statusCode;
         final responseData = error.response?.data;
 
-        String message = 'Sunucu hatası';
+        String message = tOr('mobile.api.server_error', 'Server error');
         Map<String, dynamic>? details;
 
         if (responseData is Map<String, dynamic>) {
@@ -443,7 +444,7 @@ class ApiClient {
 
       case DioExceptionType.cancel:
         return ApiError(
-          message: 'İstek iptal edildi',
+          message: tOr('mobile.api.request_cancelled', 'Request cancelled'),
           code: 'CANCELLED',
           originalError: error,
         );

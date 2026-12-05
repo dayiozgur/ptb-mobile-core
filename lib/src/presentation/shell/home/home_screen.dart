@@ -126,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return MetricCard(
       title: 'Alarm',
       value: '${_alarmCount ?? 0}',
-      subtitle: 'Aktif',
+      subtitle: tOr('mobile.ui.active', 'Active'),
       icon: Icons.warning_amber_outlined,
       color: AppColors.error,
     );

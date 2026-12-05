@@ -347,7 +347,7 @@ class _GridFieldViewState extends State<_GridFieldView> {
         helpText: field.helpText,
         errorText: widget.ctx.errorText,
         child: Text(
-          'Kolon tanımı yok',
+          tOr('mobile.ui.no_column_definition', 'No column definition'),
           style: AppTypography.caption1.copyWith(
             color: AppColors.textSecondary(brightness),
           ),
@@ -378,7 +378,7 @@ class _GridFieldViewState extends State<_GridFieldView> {
                 child: TextButton.icon(
                   onPressed: _addRow,
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Satır Ekle'),
+                  label: Text(tOr('mobile.ui.add_row', 'Add row')),
                 ),
               ),
             ),
@@ -488,7 +488,7 @@ class _GridFieldViewState extends State<_GridFieldView> {
                     size: 16, color: AppColors.textSecondary(brightness)),
                 const SizedBox(width: AppSpacing.sm),
                 Text(
-                  (label != null && label.isNotEmpty) ? label : 'Tarih seç',
+                  (label != null && label.isNotEmpty) ? label : tOr('mobile.ui.select_date', 'Select date'),
                   style: AppTypography.body.copyWith(
                     color: (label != null && label.isNotEmpty)
                         ? AppColors.textPrimary(brightness)

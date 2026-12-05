@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../errors/exceptions.dart';
+import '../localization/translate_or.dart';
 
 /// Güvenli anahtar-değer depolama servisi
 ///
@@ -42,7 +43,7 @@ class SecureStorage {
       await _storage.write(key: key, value: value);
     } catch (e) {
       throw StorageException(
-        message: 'Değer yazılamadı: $key',
+        message: 'Could not write value: $key',
         originalError: e,
       );
     }
@@ -54,7 +55,7 @@ class SecureStorage {
       return await _storage.read(key: key);
     } catch (e) {
       throw StorageException(
-        message: 'Değer okunamadı: $key',
+        message: 'Could not read value: $key',
         originalError: e,
       );
     }
@@ -66,7 +67,7 @@ class SecureStorage {
       await _storage.delete(key: key);
     } catch (e) {
       throw StorageException(
-        message: 'Değer silinemedi: $key',
+        message: 'Could not delete value: $key',
         originalError: e,
       );
     }
@@ -78,7 +79,7 @@ class SecureStorage {
       await _storage.deleteAll();
     } catch (e) {
       throw StorageException(
-        message: 'Tüm değerler silinemedi',
+        message: tOr('mobile.storage.could_not_delete_all_values', 'Could not delete all values'),
         originalError: e,
       );
     }
@@ -102,7 +103,7 @@ class SecureStorage {
       return await _storage.readAll();
     } catch (e) {
       throw StorageException(
-        message: 'Tüm değerler okunamadı',
+        message: tOr('mobile.storage.could_not_read_all_values', 'Could not read all values'),
         originalError: e,
       );
     }
@@ -130,7 +131,7 @@ class SecureStorage {
       return jsonDecode(jsonString) as Map<String, dynamic>;
     } catch (e) {
       throw StorageException(
-        message: 'JSON parse hatası: $key',
+        message: 'JSON parse error: $key',
         originalError: e,
       );
     }
@@ -155,7 +156,7 @@ class SecureStorage {
       return list.cast<Map<String, dynamic>>();
     } catch (e) {
       throw StorageException(
-        message: 'JSON list parse hatası: $key',
+        message: 'JSON list parse error: $key',
         originalError: e,
       );
     }

@@ -4,6 +4,7 @@ import '../di/service_locator.dart';
 import '../tenant/tenant_service.dart';
 import '../utils/logger.dart';
 import 'orgchart_models.dart';
+import '../localization/translate_or.dart';
 
 export 'orgchart_models.dart';
 
@@ -27,7 +28,7 @@ class OrgChartService {
     final fn = (r['first_name'] ?? '').toString().trim();
     final ln = (r['last_name'] ?? '').toString().trim();
     final full = '$fn $ln'.trim();
-    return full.isEmpty ? 'İsimsiz' : full;
+    return full.isEmpty ? tOr('mobile.orgchart.unnamed', 'Unnamed') : full;
   }
 
   Future<List<Map<String, dynamic>>> _fetchStaffs() async {
