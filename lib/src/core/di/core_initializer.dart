@@ -25,6 +25,7 @@ import '../observability/error_reporting_service.dart';
 import '../organization/organization_service.dart';
 import '../provider/provider_service.dart';
 import '../push/push_notification_service.dart';
+import '../push/push_registrar.dart';
 import '../search/search_service.dart';
 import '../site/site_service.dart';
 import '../storage/cache_manager.dart';
@@ -678,6 +679,15 @@ class CoreInitializer {
     if (!_isInitialized) return;
 
     try {
+      // Push cihaz kaydını pasifleştir (Android FCM); oturum HENÜZ açıkken.
+      try {
+        if (sl.isRegistered<PushRegistrar>()) {
+          await sl<PushRegistrar>().unregister();
+        }
+      } catch (e) {
+        Logger.warning('Push unregister hata: $e');
+      }
+
       // Auth çıkış
       final authService = sl<AuthService>();
       await authService.signOut();

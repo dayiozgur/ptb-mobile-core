@@ -1,2 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- FCM notification messages without an explicit android.notification.channel_id land in
+             this channel. It is created at runtime by LocalNotificationService.ensureChannels
+             (name/description from i18n). Merged into every app that uses protoolbag_core. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="default" />
+    </application>
 </manifest>

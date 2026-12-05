@@ -15,6 +15,16 @@ at marketing version `1.0.0`; their build number is raised per store upload
 released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
+
+### Android push (FCM)
+
+- Added `PushRegistrar` (iOS -> unchanged `ApnsRegistrar`, Android -> new `FcmRegistrar`). Firebase is
+  initialised only on Android and only when `google-services.json` exists; otherwise Android push is
+  skipped. google-services Gradle plugin is applied conditionally in each example app. See
+  `docs/push/ANDROID-FCM.md`.
+- `LocalNotificationService.show` lost its `channelName` parameter (channel names now come from i18n,
+  `push.channel.*`); `NotificationChannel` gained `nameKey`/`descriptionKey`. No hard-coded Turkish names.
+
 ### Added
 - **Lock / field-permission refusals are calm states (2026-12-04, MB-02).** The
   server now refuses writes to a record in a locked status and writes of a
