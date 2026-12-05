@@ -95,7 +95,8 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
         });
       }
     } catch (e) {
-      Logger.error('Failed to load entity (${widget.typeCode}/${widget.id})', e);
+      Logger.error(
+          'Failed to load entity (${widget.typeCode}/${widget.id})', e);
       if (mounted) {
         setState(() {
           _errorMessage =
@@ -215,7 +216,7 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
       return Center(
         child: AppEmptyState(
           icon: Icons.inbox_outlined,
-          title: _t('common.no_records', 'Kayıt bulunamadı'),
+          title: _t('common.no_records', 'No records'),
         ),
       );
     }
@@ -225,7 +226,7 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
       return Center(
         child: AppEmptyState(
           icon: Icons.description_outlined,
-          title: _t('entity.no_form', 'Bu tip için form tanımlı değil'),
+          title: _t('entity.no_form', 'No form defined for this type'),
         ),
       );
     }
@@ -293,7 +294,7 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
     if (transitions.isEmpty) {
       messenger.showSnackBar(SnackBar(
           content: Text(_t('fixflow.mobile.no_transitions',
-              'Yapabileceğiniz bir durum değişikliği yok.'))));
+              'No status change is available to you.'))));
       return;
     }
     String nameOf(String code) {
@@ -337,9 +338,9 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
           ? entity.code!
           : nameOf(choice.transition.toCode);
       messenger.showSnackBar(SnackBar(
-          content: Text(_t('fixflow.kanban.status_updated',
-                  '{{code}} durumu güncellendi')
-              .replaceAll('{{code}}', label))));
+          content: Text(
+              _t('fixflow.kanban.status_updated', '{{code}} status updated')
+                  .replaceAll('{{code}}', label))));
       final after = plan.afterSuccess;
       if (after != null) await after(context);
       if (mounted) _loadData();
@@ -359,12 +360,13 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
     }
     if (AccessErrors.isDenied(e) || s.contains('ERR_FORBIDDEN')) {
       return _t('fixflow.mobile.transition_forbidden',
-          'Bu değişikliği yapma yetkiniz yok.');
+          'You are not allowed to make this change.');
     }
     if (s.contains('ERR_INVALID_TRANSITION')) {
-      return _t('fixflow.kanban.invalid_transition', 'Bu durum geçişi yapılamaz');
+      return _t('fixflow.kanban.invalid_transition',
+          'This status transition is not allowed');
     }
-    return _t('fixflow.kanban.transition_error', 'Durum geçişi başarısız');
+    return _t('fixflow.kanban.transition_error', 'Status transition failed');
   }
 
   Widget _buildHeader(GenericEntity entity) {
@@ -462,7 +464,8 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
     if (chips.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.sm),
-      child: Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: chips),
+      child: Wrap(
+          spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: chips),
     );
   }
 

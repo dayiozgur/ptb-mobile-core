@@ -31,10 +31,8 @@ class CrmCompanyDetailScreen extends StatefulWidget {
 }
 
 class _CrmCompanyDetailScreenState extends State<CrmCompanyDetailScreen> {
-  late final CrmCompaniesService _svc =
-      widget.service ?? CrmCompaniesService();
-  late final CrmStageService _stages =
-      widget.stageService ?? CrmStageService();
+  late final CrmCompaniesService _svc = widget.service ?? CrmCompaniesService();
+  late final CrmStageService _stages = widget.stageService ?? CrmStageService();
 
   bool _loading = true;
   String? _error;
@@ -95,7 +93,7 @@ class _CrmCompanyDetailScreenState extends State<CrmCompanyDetailScreen> {
       actions: [
         AppIconButton(
           icon: Icons.open_in_new,
-          tooltip: crmT('crm.companies.open_record', 'Kaydı aç'),
+          tooltip: crmT('crm.companies.open_record', 'Open record'),
           onPressed: _openRecord,
         ),
         AppIconButton(icon: Icons.refresh, onPressed: _load),
@@ -110,7 +108,7 @@ class _CrmCompanyDetailScreenState extends State<CrmCompanyDetailScreen> {
       return Center(
         child: AppEmptyState(
           icon: Icons.error_outline,
-          title: crmT('crm.companies.error_title', 'Firma yüklenemedi'),
+          title: crmT('crm.companies.error_title', 'Could not load account'),
           actionLabel: crmT('common.retry', 'Yeniden dene'),
           onAction: _load,
         ),
@@ -131,34 +129,35 @@ class _CrmCompanyDetailScreenState extends State<CrmCompanyDetailScreen> {
               padding: AppSpacing.cardInsets,
               child: Column(
                 children: [
-                  _kv(crmT('crm.reports.kpi_open_pipeline', 'Açık Fırsat Değeri'),
+                  _kv(crmT('crm.reports.kpi_open_pipeline', 'Open Pipeline'),
                       crmMoney(k.openPipeline)),
-                  _kv(crmT('crm.reports.kpi_weighted', 'Ağırlıklı Tahmin'),
+                  _kv(crmT('crm.reports.kpi_weighted', 'Weighted Forecast'),
                       crmMoney(k.weighted)),
-                  _kv(crmT('crm.reports.kpi_won', 'Kazanılan'), crmMoney(k.won)),
-                  _kv(crmT('crm.companies.kpi_deals', 'Fırsat'),
+                  _kv(crmT('crm.reports.kpi_won', 'Won'), crmMoney(k.won)),
+                  _kv(crmT('crm.companies.kpi_deals', 'Deals'),
                       '${k.dealCount}'),
                 ],
               ),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          _sectionTitle(crmT('crm.companies.col_deal', 'Fırsat')),
+          _sectionTitle(crmT('crm.companies.col_deal', 'Deal')),
           if (_deals.isEmpty)
             AppEmptyState(
               compact: true,
               icon: Icons.inbox_outlined,
-              title: crmT('crm.companies.no_deals', 'Bu firmada fırsat yok'),
+              title:
+                  crmT('crm.companies.no_deals', 'No deals for this account'),
             )
           else
             for (final d in _deals) _dealTile(d),
           const SizedBox(height: AppSpacing.md),
-          _sectionTitle(crmT('crm.companies.contacts_title', 'Kişiler')),
+          _sectionTitle(crmT('crm.companies.contacts_title', 'Contacts')),
           if (_contacts.isEmpty)
             AppEmptyState(
               compact: true,
               icon: Icons.person_off_outlined,
-              title: crmT('crm.companies.no_contacts', 'Kişi yok'),
+              title: crmT('crm.companies.no_contacts', 'No contacts'),
             )
           else
             for (final c in _contacts) _contactTile(c),
@@ -191,8 +190,7 @@ class _CrmCompanyDetailScreenState extends State<CrmCompanyDetailScreen> {
       child: ListTile(
         title: Text(d.subject.isNotEmpty ? d.subject : '—',
             maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text(
-            '${crmMoney(d.amount)} · %${d.probability.round()}'),
+        subtitle: Text('${crmMoney(d.amount)} · %${d.probability.round()}'),
         trailing: d.status.isEmpty
             ? null
             : AppBadge(
@@ -212,13 +210,12 @@ class _CrmCompanyDetailScreenState extends State<CrmCompanyDetailScreen> {
         child: ListTile(
           leading: const Icon(Icons.person_outline),
           title: Text(c.displayName),
-          subtitle: [c.title, c.email]
-                  .where((s) => (s ?? '').isNotEmpty)
-                  .isEmpty
-              ? null
-              : Text([c.title, c.email]
-                  .where((s) => (s ?? '').isNotEmpty)
-                  .join(' · ')),
+          subtitle:
+              [c.title, c.email].where((s) => (s ?? '').isNotEmpty).isEmpty
+                  ? null
+                  : Text([c.title, c.email]
+                      .where((s) => (s ?? '').isNotEmpty)
+                      .join(' · ')),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => ContactDetailScreen(contactId: c.id))),
         ),

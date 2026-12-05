@@ -55,7 +55,8 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> {
       Logger.error('Failed to load leave data', e);
       if (mounted) {
         setState(() {
-          _errorMessage = essT('common.data_load_error', 'Veriler yüklenemedi');
+          _errorMessage = essT(
+              'common.data_load_error', 'An error occurred while loading data');
           _isLoading = false;
         });
       }
@@ -76,7 +77,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.leave.title', 'İzinlerim'),
+      title: essT('hr.leave.title', 'My leave'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _loadData),
@@ -132,7 +133,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> {
     if (_balances.isEmpty) {
       return _emptyScroll(
         icon: Icons.beach_access_outlined,
-        title: essT('hr.leave.no_balance', 'İzin bakiyesi bulunamadı'),
+        title: essT('hr.leave.no_balance', 'No leave balance found'),
       );
     }
     return ListView.separated(
@@ -147,9 +148,10 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> {
     if (_requests.isEmpty) {
       return _emptyScroll(
         icon: Icons.event_busy_outlined,
-        title: essT('hr.leave.no_requests', 'İzin talebiniz yok'),
+        title: essT('hr.leave.no_requests', 'No leave requests'),
         // İlk talep CTA'sı (web empty-state parity).
-        actionLabel: essT('hr.leave.create_first', 'İlk izin talebini oluştur'),
+        actionLabel:
+            essT('hr.leave.create_first', 'Create your first leave request'),
         onAction: _openCreateForm,
       );
     }
@@ -196,11 +198,10 @@ class _BalanceCard extends StatelessWidget {
     final entitled = balance.entitled;
     final remaining = balance.remaining;
     final used = balance.used;
-    final ratio = entitled > 0
-        ? (remaining / entitled).clamp(0.0, 1.0).toDouble()
-        : 0.0;
-    final name = balance.leaveTypeName ??
-        essT('hr.leave.leave_type', 'İzin türü');
+    final ratio =
+        entitled > 0 ? (remaining / entitled).clamp(0.0, 1.0).toDouble() : 0.0;
+    final name =
+        balance.leaveTypeName ?? essT('hr.leave.leave_type', 'Leave type');
 
     return AppCard(
       child: Padding(
@@ -219,8 +220,8 @@ class _BalanceCard extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 AppBadge(
                   label: balance.isPaid
-                      ? essT('hr.leave.paid', 'Ücretli')
-                      : essT('hr.leave.unpaid', 'Ücretsiz'),
+                      ? essT('hr.leave.paid', 'Paid')
+                      : essT('hr.leave.unpaid', 'Unpaid'),
                   variant: balance.isPaid
                       ? AppBadgeVariant.success
                       : AppBadgeVariant.neutral,
@@ -234,7 +235,8 @@ class _BalanceCard extends StatelessWidget {
               children: [
                 Text(
                   _fmtNum(remaining),
-                  style: AppTypography.title1.copyWith(color: AppColors.primary),
+                  style:
+                      AppTypography.title1.copyWith(color: AppColors.primary),
                 ),
                 const SizedBox(width: 4),
                 Padding(
@@ -263,8 +265,7 @@ class _BalanceCard extends StatelessWidget {
                 value: ratio,
                 minHeight: 6,
                 backgroundColor: AppColors.separator(context),
-                valueColor:
-                    AlwaysStoppedAnimation<Color>(AppColors.primary),
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
             if (balance.pending > 0) ...[
@@ -292,8 +293,8 @@ class _RequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = request.leaveTypeName ??
-        essT('hr.leave.leave_type', 'İzin türü');
+    final name =
+        request.leaveTypeName ?? essT('hr.leave.leave_type', 'Leave type');
     final dc = request.dayCount;
     final dcStr = dc == dc.roundToDouble() ? dc.toInt().toString() : '$dc';
 

@@ -23,7 +23,7 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('nav.phr_my_profile', 'İK Profilim'),
+      title: essT('nav.phr_my_profile', 'My Profile'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -31,14 +31,15 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
       child: AsyncView<StaffProfile?>(
         controller: _ctrl,
         load: () => hrProfileService.myStaffProfile(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d == null,
         emptyBuilder: (context) => Center(
           child: AppEmptyState(
             icon: Icons.person_off_outlined,
-            title: essT('hr.profile.no_staff_title', 'Personel kaydı yok'),
+            title: essT('hr.profile.no_staff_title', 'No staff record'),
             message: essT('hr.profile.no_staff_message',
-                'Hesabınıza bağlı bir personel kaydı bulunamadı.'),
+                'Your account is not linked to a staff record. Please contact HR.'),
           ),
         ),
         builder: (context, d) => _content(context, d!),
@@ -55,7 +56,7 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
         _section(
           context,
           icon: Icons.badge_outlined,
-          title: essT('hr.profile.section_employment', 'İstihdam'),
+          title: essT('hr.profile.section_employment', 'Employment'),
           rows: [
             _Row(essT('hr.profile.field_title', 'Unvan'), _txt(p.title)),
             _Row(essT('hr.profile.field_department', 'Departman'),
@@ -64,9 +65,9 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
                 _txt(p.positionName)),
             _Row(essT('hr.profile.field_organization', 'Organizasyon'),
                 _txt(p.organizationName)),
-            _Row(essT('hr.profile.field_manager', 'Yönetici'),
+            _Row(essT('hr.profile.field_manager', 'Manager'),
                 _txt(p.managerName)),
-            _Row(essT('hr.profile.field_hire_date', 'İşe giriş'),
+            _Row(essT('hr.profile.field_hire_date', 'Hire Date'),
                 p.hireDate != null ? essDate(p.hireDate) : '—'),
           ],
         ),
@@ -74,18 +75,20 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
         _section(
           context,
           icon: Icons.contact_mail_outlined,
-          title: essT('hr.profile.section_contact', 'İletişim'),
+          title: essT('hr.profile.section_contact', 'Contact'),
           rows: [
             _Row(essT('hr.profile.field_email', 'E-posta'), _txt(p.email)),
             _Row(essT('hr.profile.field_phone', 'Telefon'), _txt(p.phone)),
             _Row(essT('hr.profile.field_address', 'Adres'), _txt(p.address)),
-            _Row(essT('hr.profile.field_town', 'İlçe/Şehir'), _txt(p.town)),
-            _Row(essT('hr.profile.field_emergency_name', 'Acil durum kişisi'),
+            _Row(essT('hr.profile.field_town', 'Town / City'), _txt(p.town)),
+            _Row(essT('hr.profile.field_emergency_name', 'Emergency Contact'),
                 _txt(p.emergencyContactName)),
-            _Row(essT('hr.profile.field_emergency_phone', 'Acil durum telefonu'),
+            _Row(
+                essT('hr.profile.field_emergency_phone', 'Acil durum telefonu'),
                 _txt(p.emergencyContactPhone)),
             _Row(
-                essT('hr.profile.field_emergency_relation', 'Yakınlık'),
+                essT('hr.profile.field_emergency_relation',
+                    'Emergency Relation'),
                 _enumTxt(p.emergencyContactRelation, _relationMap)),
           ],
         ),
@@ -93,7 +96,7 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
         _section(
           context,
           icon: Icons.person_outline,
-          title: essT('hr.profile.section_personnel', 'Kişisel'),
+          title: essT('hr.profile.section_personnel', 'Personnel'),
           rows: [
             _Row(essT('hr.profile.field_gender', 'Cinsiyet'),
                 _enumTxt(p.gender, _genderMap)),
@@ -101,7 +104,7 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
                 _enumTxt(p.maritalStatus, _maritalMap)),
             _Row(essT('hr.profile.field_blood_type', 'Kan grubu'),
                 _txt(p.bloodType)),
-            _Row(essT('hr.profile.field_education', 'Eğitim'),
+            _Row(essT('hr.profile.field_education', 'Education Level'),
                 _enumTxt(p.educationLevel, _educationMap)),
             _Row(essT('hr.profile.field_military', 'Askerlik'),
                 _enumTxt(p.militaryStatus, _militaryMap)),
@@ -115,7 +118,7 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
             title: essT('hr.profile.section_sensitive', 'Hassas Bilgiler'),
             rows: [
               _Row(
-                essT('hr.profile.field_gross_salary', 'Brüt maaş'),
+                essT('hr.profile.field_gross_salary', 'Gross Salary'),
                 p.personnel!.grossSalary != null
                     ? essMoney(p.personnel!.grossSalary!)
                     : '—',
@@ -127,14 +130,14 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
               _Row(essT('hr.profile.field_sgk', 'SGK Sicil No'),
                   _txt(p.personnel!.sgkSicilNo)),
               _Row(
-                essT('hr.profile.field_birth_date', 'Doğum tarihi'),
+                essT('hr.profile.field_birth_date', 'Birth Date'),
                 p.personnel!.birthDate != null
                     ? essDate(p.personnel!.birthDate)
                     : '—',
               ),
             ],
             footnote: essT('hr.profile.sensitive_note',
-                'Bu bilgiler yalnızca size görünür. Değişiklik için İK ile iletişime geçin.'),
+                'Only you and HR can view this information.'),
           ),
         ],
         if (p.personnel == null && p.personnelDenied) ...[
@@ -145,7 +148,7 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
             title: essT('hr.profile.section_sensitive', 'Hassas Bilgiler'),
             rows: const [],
             footnote: essT('hr.profile.sensitive_denied',
-                'Hassas bilgileri (maaş, kimlik no, IBAN) görme yetkiniz yok.'),
+                'You are not authorised to see the sensitive details (salary, ID number, IBAN).'),
           ),
         ],
         const SizedBox(height: AppSpacing.md),
@@ -181,8 +184,7 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
                     Row(
                       children: [
                         Icon(Icons.account_tree_outlined,
-                            size: 14,
-                            color: AppColors.tertiaryLabel(context)),
+                            size: 14, color: AppColors.tertiaryLabel(context)),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
@@ -282,40 +284,72 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
   }
 
   static const Map<String, String> _genderMap = {
-    'male': 'Erkek', 'erkek': 'Erkek',
-    'female': 'Kadın', 'kadın': 'Kadın', 'kadin': 'Kadın',
-    'other': 'Diğer', 'diğer': 'Diğer', 'diger': 'Diğer',
+    'male': 'Erkek',
+    'erkek': 'Erkek',
+    'female': 'Kadın',
+    'kadın': 'Kadın',
+    'kadin': 'Kadın',
+    'other': 'Diğer',
+    'diğer': 'Diğer',
+    'diger': 'Diğer',
     'prefer_not': 'Belirtmek istemiyor',
   };
   static const Map<String, String> _maritalMap = {
-    'single': 'Bekar', 'bekar': 'Bekar', 'bekâr': 'Bekar',
-    'married': 'Evli', 'evli': 'Evli',
-    'divorced': 'Boşanmış', 'boşanmış': 'Boşanmış', 'bosanmis': 'Boşanmış',
-    'widowed': 'Dul', 'dul': 'Dul',
+    'single': 'Bekar',
+    'bekar': 'Bekar',
+    'bekâr': 'Bekar',
+    'married': 'Evli',
+    'evli': 'Evli',
+    'divorced': 'Boşanmış',
+    'boşanmış': 'Boşanmış',
+    'bosanmis': 'Boşanmış',
+    'widowed': 'Dul',
+    'dul': 'Dul',
   };
   static const Map<String, String> _educationMap = {
-    'primary': 'İlkokul', 'ilkokul': 'İlkokul',
-    'secondary': 'Ortaokul', 'ortaokul': 'Ortaokul',
-    'high_school': 'Lise', 'lise': 'Lise',
-    'associate': 'Ön Lisans', 'önlisans': 'Ön Lisans',
-    'onlisans': 'Ön Lisans', 'ön lisans': 'Ön Lisans',
-    'bachelor': 'Lisans', 'lisans': 'Lisans',
-    'master': 'Yüksek Lisans', 'yüksek lisans': 'Yüksek Lisans',
+    'primary': 'İlkokul',
+    'ilkokul': 'İlkokul',
+    'secondary': 'Ortaokul',
+    'ortaokul': 'Ortaokul',
+    'high_school': 'Lise',
+    'lise': 'Lise',
+    'associate': 'Ön Lisans',
+    'önlisans': 'Ön Lisans',
+    'onlisans': 'Ön Lisans',
+    'ön lisans': 'Ön Lisans',
+    'bachelor': 'Lisans',
+    'lisans': 'Lisans',
+    'master': 'Yüksek Lisans',
+    'yüksek lisans': 'Yüksek Lisans',
     'yuksek lisans': 'Yüksek Lisans',
-    'phd': 'Doktora', 'doktora': 'Doktora',
+    'phd': 'Doktora',
+    'doktora': 'Doktora',
   };
   static const Map<String, String> _militaryMap = {
-    'done': 'Yapıldı', 'yapıldı': 'Yapıldı', 'yapildi': 'Yapıldı',
-    'exempt': 'Muaf', 'muaf': 'Muaf',
-    'deferred': 'Tecilli', 'tecilli': 'Tecilli', 'tecil': 'Tecilli',
+    'done': 'Yapıldı',
+    'yapıldı': 'Yapıldı',
+    'yapildi': 'Yapıldı',
+    'exempt': 'Muaf',
+    'muaf': 'Muaf',
+    'deferred': 'Tecilli',
+    'tecilli': 'Tecilli',
+    'tecil': 'Tecilli',
     'not_applicable': 'Uygulanamaz',
   };
   static const Map<String, String> _relationMap = {
-    'spouse': 'Eş', 'eş': 'Eş', 'es': 'Eş',
-    'mother': 'Anne', 'anne': 'Anne',
-    'father': 'Baba', 'baba': 'Baba',
-    'sibling': 'Kardeş', 'kardeş': 'Kardeş', 'kardes': 'Kardeş',
-    'child': 'Çocuk', 'çocuk': 'Çocuk', 'cocuk': 'Çocuk',
+    'spouse': 'Eş',
+    'eş': 'Eş',
+    'es': 'Eş',
+    'mother': 'Anne',
+    'anne': 'Anne',
+    'father': 'Baba',
+    'baba': 'Baba',
+    'sibling': 'Kardeş',
+    'kardeş': 'Kardeş',
+    'kardes': 'Kardeş',
+    'child': 'Çocuk',
+    'çocuk': 'Çocuk',
+    'cocuk': 'Çocuk',
   };
 }
 

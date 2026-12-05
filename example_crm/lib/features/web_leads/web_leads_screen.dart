@@ -72,7 +72,7 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
   Future<void> _convert(WebLead w) async {
     if (sl.isRegistered<ConnectivityService>() &&
         sl<ConnectivityService>().isOffline) {
-      _toast(crmT('common.offline', 'Çevrimdışı'));
+      _toast(crmT('common.offline', 'Offline'));
       return;
     }
     setState(() => _busyId = w.id);
@@ -80,16 +80,16 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
       final leadId = await _svc.convert(w.id);
       if (!mounted) return;
       setState(() => _busyId = null);
-      _toast(crmT('crm.web_leads.converted',
-          'Web başvurusundan potansiyel oluşturuldu'));
+      _toast(
+          crmT('crm.web_leads.converted', 'Lead created from web submission'));
       await _load();
       if (leadId != null && leadId.isNotEmpty && mounted) _openLead(leadId);
     } catch (e) {
       WebLeadsService.log('convert', e);
       if (!mounted) return;
       setState(() => _busyId = null);
-      _toast(crmT('crm.web_leads.convert_error',
-          'Bu potansiyel dönüştürülemedi'));
+      _toast(
+          crmT('crm.web_leads.convert_error', 'Could not convert this lead'));
     }
   }
 
@@ -97,22 +97,22 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dctx) => AlertDialog(
-        title: Text(crmT('crm.web_leads.mark_spam', 'Spam İşaretle')),
+        title: Text(crmT('crm.web_leads.mark_spam', 'Mark Spam')),
         content: Text(crmT('crm.web_leads.mark_spam_confirm',
-            'Bu başvuru spam olarak işaretlensin mi?')),
+            'Mark this submission as spam?')),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dctx).pop(false),
-              child: Text(crmT('crm.common.cancel', 'Vazgeç'))),
+              child: Text(crmT('crm.common.cancel', 'Cancel'))),
           TextButton(
               onPressed: () => Navigator.of(dctx).pop(true),
-              child: Text(crmT('crm.web_leads.mark_spam', 'Spam İşaretle'))),
+              child: Text(crmT('crm.web_leads.mark_spam', 'Mark Spam'))),
         ],
       ),
     );
     if (ok != true) return;
-    await _setStatus(w, 'spam',
-        crmT('crm.web_leads.marked_spam', 'Spam olarak işaretlendi'));
+    await _setStatus(
+        w, 'spam', crmT('crm.web_leads.marked_spam', 'Marked as spam'));
   }
 
   Future<void> _setStatus(WebLead w, String status, String okMsg) async {
@@ -127,7 +127,7 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
       WebLeadsService.log('setStatus', e);
       if (!mounted) return;
       setState(() => _busyId = null);
-      _toast(crmT('crm.web_leads.action_error', 'İşlem başarısız'));
+      _toast(crmT('crm.web_leads.action_error', 'Action failed'));
     }
   }
 
@@ -151,8 +151,8 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
                     label: Text(crmT('crm.web_leads.f_new', 'Yeni'))),
                 ButtonSegment(
                     value: WebLeadFilter.converted,
-                    label: Text(
-                        crmT('crm.web_leads.f_converted', 'Dönüştürülen'))),
+                    label:
+                        Text(crmT('crm.web_leads.f_converted', 'Converted'))),
                 ButtonSegment(
                     value: WebLeadFilter.spam,
                     label: Text(crmT('crm.web_leads.f_spam', 'Spam'))),
@@ -177,13 +177,13 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
       return Center(
         child: AppEmptyState(
           icon: _notAuthorized ? Icons.lock_outline : Icons.error_outline,
-          title: crmT('crm.web_leads.load_error',
-              'Web potansiyelleri yüklenemedi.'),
+          title: crmT('crm.web_leads.load_error', 'Failed to load web leads.'),
           message: _notAuthorized
               ? crmT('crm.web_leads.admin_only',
-                  'Bu liste yalnız yöneticilere açıktır.')
+                  'Only administrators can see this list.')
               : null,
-          actionLabel: _notAuthorized ? null : crmT('common.retry', 'Yeniden dene'),
+          actionLabel:
+              _notAuthorized ? null : crmT('common.retry', 'Yeniden dene'),
           onAction: _notAuthorized ? null : _load,
         ),
       );
@@ -197,8 +197,7 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
             const SizedBox(height: 120),
             AppEmptyState(
               icon: Icons.inbox_outlined,
-              title: crmT('crm.web_leads.empty',
-                  'Bu görünümde web potansiyeli yok.'),
+              title: crmT('crm.web_leads.empty', 'No web leads in this view.'),
             ),
           ],
         ),
@@ -235,7 +234,8 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
                     overflow: TextOverflow.ellipsis),
               ),
               AppBadge(
-                label: crmT('crm.web_leads.form_type.${w.formType}', w.formType),
+                label:
+                    crmT('crm.web_leads.form_type.${w.formType}', w.formType),
                 variant: w.formType == 'contact'
                     ? AppBadgeVariant.neutral
                     : AppBadgeVariant.info,
@@ -291,11 +291,11 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
             key: ValueKey('wl-convert-${w.id}'),
             onPressed: () => _convert(w),
             icon: const Icon(Icons.person_add_alt_1, size: 18),
-            label: Text(crmT('crm.web_leads.convert', 'Dönüştür')),
+            label: Text(crmT('crm.web_leads.convert', 'Convert')),
           ),
           OutlinedButton(
             onPressed: () => _markSpam(w),
-            child: Text(crmT('crm.web_leads.mark_spam', 'Spam İşaretle')),
+            child: Text(crmT('crm.web_leads.mark_spam', 'Mark Spam')),
           ),
         ]);
       case 'converted':
@@ -304,7 +304,7 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               AppBadge(
-                label: crmT('crm.web_leads.status_converted', 'Dönüştürüldü'),
+                label: crmT('crm.web_leads.status_converted', 'Converted'),
                 variant: AppBadgeVariant.success,
                 size: AppBadgeSize.small,
               ),
@@ -312,7 +312,7 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
                 TextButton(
                   onPressed: () => _openLead(w.convertedLeadId!),
                   child: Text(
-                      crmT('crm.web_leads.detail.open_lead', 'Potansiyeli aç')),
+                      crmT('crm.web_leads.detail.open_lead', 'Open the lead')),
                 ),
             ]);
       default:
@@ -326,9 +326,9 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
                 size: AppBadgeSize.small,
               ),
               TextButton(
-                onPressed: () => _setStatus(w, 'new',
-                    crmT('crm.web_leads.reopened', 'Yeniden açıldı')),
-                child: Text(crmT('crm.web_leads.reopen', 'Yeniden Aç')),
+                onPressed: () => _setStatus(
+                    w, 'new', crmT('crm.web_leads.reopened', 'Reopened')),
+                child: Text(crmT('crm.web_leads.reopen', 'Reopen')),
               ),
             ]);
     }

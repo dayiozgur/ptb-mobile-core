@@ -27,7 +27,7 @@ class PayslipDetailScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     Text(
-                      essT('hr.payroll.net_payable', 'Net ödenecek'),
+                      essT('hr.payroll.net_payable', 'Net payable'),
                       style: AppTypography.subhead
                           .copyWith(color: AppColors.secondaryLabel(context)),
                     ),
@@ -49,12 +49,12 @@ class PayslipDetailScreen extends StatelessWidget {
                 padding: AppSpacing.cardInsets,
                 child: Column(
                   children: [
-                    _row(context, essT('hr.payroll.gross', 'Brüt maaş'),
+                    _row(context, essT('hr.payroll.gross', 'Gross salary'),
                         essMoney(payslip.grossSalary)),
                     _divider(context),
                     _row(
                       context,
-                      essT('hr.payroll.sgk', 'SGK işçi payı'),
+                      essT('hr.payroll.sgk', 'Employee social security'),
                       '- ${essMoney(payslip.sgkEmployee)}',
                       valueColor: AppColors.error,
                     ),
@@ -66,12 +66,12 @@ class PayslipDetailScreen extends StatelessWidget {
                       valueColor: AppColors.error,
                     ),
                     _divider(context),
-                    _row(context, essT('hr.payroll.net', 'Net maaş'),
+                    _row(context, essT('hr.payroll.net', 'Net salary'),
                         essMoney(payslip.netSalary)),
                     _divider(context),
                     _row(
                       context,
-                      essT('hr.payroll.net_payable', 'Net ödenecek'),
+                      essT('hr.payroll.net_payable', 'Net payable'),
                       essMoney(payslip.netPayable),
                       emphasize: true,
                     ),
@@ -86,7 +86,7 @@ class PayslipDetailScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: MetricCard(
-                    title: essT('hr.payroll.worked_days', 'Çalışılan gün'),
+                    title: essT('hr.payroll.worked_days', 'Days worked'),
                     value: _fmtNum(payslip.workedDays),
                     icon: Icons.work_outline,
                     color: AppColors.primary,
@@ -95,7 +95,7 @@ class PayslipDetailScreen extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: MetricCard(
-                    title: essT('hr.payroll.absent_days', 'Devamsız gün'),
+                    title: essT('hr.payroll.absent_days', 'Days absent'),
                     value: _fmtNum(payslip.absentDays),
                     icon: Icons.event_busy_outlined,
                     color: AppColors.error,

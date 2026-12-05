@@ -32,10 +32,12 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
       child: AsyncView<List<MyHrDocument>>(
         controller: _ctrl,
         load: () => hrDocumentsService.myDocuments(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.folder_open_outlined,
-        emptyTitle: essT('hr.my_docs.empty', 'Belge bulunamadı'),
+        emptyTitle:
+            essT('hr.my_docs.empty', 'You have no documents assigned yet.'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -71,9 +73,9 @@ String _docTypeLabel(String docType) {
     case 'hr_asset':
       return essT('hr.my_docs.assets', 'Zimmet');
     case 'hr_contract':
-      return essT('hr.my_docs.contracts', 'Sözleşme');
+      return essT('hr.my_docs.contracts', 'My Contracts');
     case 'hr_training':
-      return essT('hr.my_docs.trainings', 'Eğitim');
+      return essT('hr.my_docs.trainings', 'My Trainings');
     default:
       return essT('hr.my_docs.other', 'Belge');
   }

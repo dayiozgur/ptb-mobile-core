@@ -49,10 +49,10 @@ Widget? pemResolve(MenuItem item) {
           title: pemT('energy.cockpit.title', 'Enerji Kokpiti'));
     case '/admin/energy/benchmarking':
       return PemSitesScreen(
-          title: pemT('energy.benchmark.title', 'Saha Kıyaslama'));
+          title: pemT('energy.benchmark.title', 'Site Benchmarking'));
     case '/admin/energy/consumption':
       return PemSitesScreen(
-          title: pemT('nav.energy_consumption', 'Tüketim'));
+          title: pemT('nav.energy_consumption', 'Consumption'));
     case '/admin/energy/alarms':
       return const PemAlarmsScreen();
     case '/admin/energy/anomalies':

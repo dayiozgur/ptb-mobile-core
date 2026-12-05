@@ -85,7 +85,8 @@ class ErrorBoundary extends StatefulWidget {
   final Widget child;
 
   /// Hata durumunda gösterilecek widget
-  final Widget Function(BuildContext context, ErrorDetails details, VoidCallback retry)?
+  final Widget Function(
+          BuildContext context, ErrorDetails details, VoidCallback retry)?
       errorBuilder;
 
   /// Hata callback'i
@@ -142,7 +143,8 @@ class _ErrorBoundaryState extends State<ErrorBoundary> {
   }
 
   Future<void> _reportError(ErrorDetails details) async {
-    Logger.error('ErrorBoundary caught: ${details.message}', details.error, details.stackTrace);
+    Logger.error('ErrorBoundary caught: ${details.message}', details.error,
+        details.stackTrace);
 
     if (widget.reportErrors && widget.onError != null) {
       try {
@@ -217,7 +219,7 @@ class _DefaultErrorView extends StatelessWidget {
 
                 // Başlık
                 Text(
-                  _boundaryTr('error.generic_title', 'Bir Hata Oluştu'),
+                  _boundaryTr('error.generic_title', 'An Error Occurred'),
                   style: AppTypography.title2,
                   textAlign: TextAlign.center,
                 ),
@@ -227,7 +229,7 @@ class _DefaultErrorView extends StatelessWidget {
                 // Mesaj
                 Text(
                   _boundaryTr('error.boundary_message',
-                      'Üzgünüz, beklenmeyen bir hata oluştu.'),
+                      'Sorry, an unexpected error occurred.'),
                   style: AppTypography.body.copyWith(
                     color: AppColors.secondaryLabel(context),
                   ),
@@ -247,7 +249,7 @@ class _DefaultErrorView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _boundaryTr('error.detail_label', 'Hata Detayı:'),
+                          _boundaryTr('error.detail_label', 'Error Detail:'),
                           style: AppTypography.caption1.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -403,10 +405,11 @@ class SafeFutureBuilder<T> extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.error_outline, color: AppColors.error, size: 48),
+                    const Icon(Icons.error_outline,
+                        color: AppColors.error, size: 48),
                     const SizedBox(height: AppSpacing.md),
                     Text(
-                      _boundaryTr('error.occurred', 'Bir hata oluştu'),
+                      _boundaryTr('error.occurred', 'An error occurred'),
                       style: const TextStyle(color: AppColors.error),
                     ),
                   ],
@@ -447,7 +450,8 @@ class SafeStreamBuilder<T> extends StatelessWidget {
       stream: stream,
       initialData: initialData,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
           return loadingBuilder?.call(context) ??
               const Center(child: CircularProgressIndicator());
         }
@@ -459,10 +463,11 @@ class SafeStreamBuilder<T> extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.error_outline, color: AppColors.error, size: 48),
+                    const Icon(Icons.error_outline,
+                        color: AppColors.error, size: 48),
                     const SizedBox(height: AppSpacing.md),
                     Text(
-                      _boundaryTr('error.occurred', 'Bir hata oluştu'),
+                      _boundaryTr('error.occurred', 'An error occurred'),
                       style: const TextStyle(color: AppColors.error),
                     ),
                   ],

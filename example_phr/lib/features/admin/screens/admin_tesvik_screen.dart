@@ -24,7 +24,7 @@ class _AdminTesvikScreenState extends State<AdminTesvikScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('tesvik.title', 'Teşvikler (SGK/Ar-Ge)'),
+      title: essT('tesvik.title', 'Incentives (social security / R&D)'),
       showBackButton: true,
       onBack: () => context.pop(),
       actions: [
@@ -33,10 +33,11 @@ class _AdminTesvikScreenState extends State<AdminTesvikScreen> {
       child: AsyncView<List<TesvikAccrualRow>>(
         controller: _ctrl,
         load: () => adminTesvikKvkkService.tesvikRecords(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (rows) => rows.isEmpty,
         emptyIcon: Icons.savings_outlined,
-        emptyTitle: essT('tesvik.empty', 'Teşvik kaydı bulunamadı'),
+        emptyTitle: essT('tesvik.empty', 'No incentive records found'),
         builder: (context, rows) => _content(context, rows),
       ),
     );
@@ -56,17 +57,17 @@ class _AdminTesvikScreenState extends State<AdminTesvikScreen> {
 String tesvikRuleCodeLabel(String code) {
   switch (code) {
     case 'arge_indirimi':
-      return essT('tesvik.rule.arge_indirimi', 'Ar-Ge İndirimi');
+      return essT('tesvik.rule.arge_indirimi', 'R&D discount');
     case 'sgk_isveren':
-      return essT('tesvik.rule.sgk_isveren', 'SGK İşveren');
+      return essT('tesvik.rule.sgk_isveren', 'Employer social security');
     case 'gv_stopaj':
       return essT('tesvik.rule.gv_stopaj', 'GV Stopaj');
     case 'damga_vergisi':
       return essT('tesvik.rule.damga_vergisi', 'Damga Vergisi');
     case 'gv_istisna':
-      return essT('tesvik.rule.gv_istisna', 'GV İstisna');
+      return essT('tesvik.rule.gv_istisna', 'Income tax exemption');
     case 'kdv_istisna':
-      return essT('tesvik.rule.kdv_istisna', 'KDV İstisna');
+      return essT('tesvik.rule.kdv_istisna', 'VAT exemption');
     default:
       return code;
   }
@@ -115,9 +116,9 @@ AppBadgeVariant tesvikStatusVariant(String status) {
 String tesvikStatusLabel(String status) {
   switch (status) {
     case 'finalized':
-      return essT('tesvik.status.finalized', 'Kesinleşti');
+      return essT('tesvik.status.finalized', 'Finalized');
     case 'approved':
-      return essT('tesvik.status.approved', 'Onaylandı');
+      return essT('tesvik.status.approved', 'Approved');
     case 'draft':
       return essT('tesvik.status.draft', 'Taslak');
     default:
@@ -142,8 +143,7 @@ class _TesvikCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    row.staffName ??
-                        essT('tesvik.no_staff', 'Personel'),
+                    row.staffName ?? essT('tesvik.no_staff', 'Personel'),
                     style: AppTypography.headline,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -188,8 +188,8 @@ class _TesvikCard extends StatelessWidget {
                 const Spacer(),
                 Text(
                   essMoney(row.incentiveAmount),
-                  style: AppTypography.headline
-                      .copyWith(color: AppColors.success),
+                  style:
+                      AppTypography.headline.copyWith(color: AppColors.success),
                 ),
               ],
             ),

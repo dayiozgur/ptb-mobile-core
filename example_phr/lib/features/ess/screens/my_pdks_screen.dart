@@ -48,7 +48,8 @@ class _MyPdksScreenState extends State<MyPdksScreen> {
       Logger.error('Failed to load pdks range', e);
       if (mounted) {
         setState(() {
-          _errorMessage = essT('common.data_load_error', 'Veriler yüklenemedi');
+          _errorMessage = essT(
+              'common.data_load_error', 'An error occurred while loading data');
           _isLoading = false;
         });
       }
@@ -67,14 +68,14 @@ class _MyPdksScreenState extends State<MyPdksScreen> {
       final String msg;
       switch (r) {
         case ManualPunchResult.clockedIn:
-          msg = essT('hr.pdks.punched_in', 'Giriş kaydedildi ✓');
+          msg = essT('hr.pdks.punched_in', 'Clock-in recorded ✓');
         case ManualPunchResult.clockedOut:
-          msg = essT('hr.pdks.punched_out', 'Çıkış kaydedildi ✓');
+          msg = essT('hr.pdks.punched_out', 'Clock-out recorded ✓');
         case ManualPunchResult.queuedIn:
           msg = essT('hr.pdks.punch_queued',
-              'Çevrimdışı — giriş kuyruğa alındı, bağlantı gelince gönderilecek');
+              'Offline - clock-in queued, it will be sent when you are back online');
         case ManualPunchResult.done:
-          msg = essT('hr.pdks.punch_done', 'Bugün için giriş/çıkış tamamlandı');
+          msg = essT('hr.pdks.punch_done', 'Clock in/out complete for today');
         case ManualPunchResult.periodLocked:
           msg = PdksErrors.periodLockedText();
         case ManualPunchResult.denied:
@@ -83,13 +84,14 @@ class _MyPdksScreenState extends State<MyPdksScreen> {
           msg = PdksErrors.notChangedText();
         case ManualPunchResult.geoOutOfRange:
           msg = essT('hr.pdks.geo_close_at_workplace',
-              'Bu giriş konumla yapıldı; çıkışı işyerinde konumla yapın veya yöneticinizden düzeltme isteyin.');
+              'This clock-in was made by location; clock out at the workplace or ask your manager for a correction.');
         case ManualPunchResult.geoNoPosition:
-          msg = essT('geo.error.no_position', 'Konum alınamadı.');
+          msg = essT('geo.error.no_position',
+              'Your location could not be determined.');
         case ManualPunchResult.noStaff:
-          msg = essT('geo.error.no_staff', 'Personel kaydı bulunamadı.');
+          msg = essT('geo.error.no_staff', 'No staff record found.');
         case ManualPunchResult.failed:
-          msg = essT('hr.pdks.action_failed', 'İşlem başarısız');
+          msg = essT('hr.pdks.action_failed', 'Operation failed');
       }
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       await _loadData();
@@ -101,7 +103,7 @@ class _MyPdksScreenState extends State<MyPdksScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.pdks.title', 'Puantajım'),
+      title: essT('hr.pdks.title', 'My timesheet'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _loadData),
@@ -124,7 +126,7 @@ class _MyPdksScreenState extends State<MyPdksScreen> {
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.md, AppSpacing.sm, AppSpacing.md, 0),
               child: AppButton(
-                label: essT('hr.pdks.manual_punch', 'Manuel Giriş / Çıkış'),
+                label: essT('hr.pdks.manual_punch', 'Manual clock in / out'),
                 isLoading: _punching,
                 onPressed: _punching ? null : _manualPunch,
               ),
@@ -196,7 +198,7 @@ class _MyPdksScreenState extends State<MyPdksScreen> {
           child: Center(
             child: AppEmptyState(
               icon: Icons.punch_clock_outlined,
-              title: essT('hr.pdks.no_records', 'Puantaj kaydı yok'),
+              title: essT('hr.pdks.no_records', 'No timesheet records'),
             ),
           ),
         ),
@@ -234,13 +236,13 @@ class _PdksCard extends StatelessWidget {
     }
     if (day.isLeave) {
       return (
-        label: essT('hr.pdks.on_leave', 'İzinli'),
+        label: essT('hr.pdks.on_leave', 'On leave'),
         variant: AppBadgeVariant.info
       );
     }
     if (!day.isWorkingDay) {
       return (
-        label: essT('hr.pdks.non_working', 'Çalışma dışı'),
+        label: essT('hr.pdks.non_working', 'Non-working'),
         variant: AppBadgeVariant.neutral
       );
     }
@@ -443,7 +445,7 @@ class _DayPunchesSheetState extends State<_DayPunchesSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                 child: Text(
-                  essT('hr.pdks.no_punches', 'Bu gün için hareket kaydı yok'),
+                  essT('hr.pdks.no_punches', 'No clock events for this day'),
                   style: AppTypography.footnote
                       .copyWith(color: AppColors.secondaryLabel(context)),
                 ),

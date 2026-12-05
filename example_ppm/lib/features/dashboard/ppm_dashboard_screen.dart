@@ -16,7 +16,7 @@ class PpmDashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final tenantId = sl<TenantService>().currentTenantId;
     return SummaryScreen(
-      title: ppmT('ppm.dashboard.title', 'Portföy Özeti'),
+      title: ppmT('ppm.dashboard.title', 'Dashboard'),
       actions: [
         Builder(
           builder: (ctx) => AppIconButton(
@@ -31,21 +31,22 @@ class PpmDashboardScreen extends StatelessWidget {
       cards: [
         // Tenant-geneli KPI (tüm projeler; p_root boş → hepsi).
         KpiRowCard(
-          title: ppmT('ppm.dashboard.overview', 'Genel Bakış'),
+          title: ppmT('ppm.dashboard.overview', 'Overview'),
           rpc: 'fn_ppm_project_overview',
           params: {'p_tenant_id': tenantId},
           kpis: [
-            KpiSpec(ppmT('ppm.dashboard.total_issues', 'Toplam İş'), 'total'),
+            KpiSpec(
+                ppmT('ppm.dashboard.total_issues', 'Total Issues'), 'total'),
             KpiSpec(ppmT('ppm.dashboard.done', 'Tamamlanan'), 'done'),
-            KpiSpec(ppmT('ppm.dashboard.pts_total', 'Puan (Toplam)'),
-                'pts_total'),
+            KpiSpec(
+                ppmT('ppm.dashboard.pts_total', 'Puan (Toplam)'), 'pts_total'),
           ],
         ),
         // Projelere göre iş ilerlemesi — tamamlanan vs açık (yığılmış bar).
         AggregateChartCard(
-          title: ppmT('ppm.dashboard.project_progress', 'Proje İlerlemesi'),
+          title: ppmT('ppm.dashboard.project_progress', 'Project Progress'),
           subtitle: ppmT('ppm.dashboard.project_progress_sub',
-              'Projeye göre tamamlanan / açık iş'),
+              'Completed / open issues by project'),
           rpc: 'fn_ppm_portfolio_rollup',
           chartKind: 'stacked_bar',
           visualConfig: const {
@@ -58,7 +59,7 @@ class PpmDashboardScreen extends StatelessWidget {
         AggregateChartCard(
           title: ppmT('ppm.dashboard.story_point', 'Story Point'),
           subtitle: ppmT('ppm.dashboard.story_point_sub',
-              'Projeye göre toplam / tamamlanan puan'),
+              'Total / completed points by project'),
           rpc: 'fn_ppm_portfolio_rollup',
           chartKind: 'bar_chart',
           visualConfig: const {

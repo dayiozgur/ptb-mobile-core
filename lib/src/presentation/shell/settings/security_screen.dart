@@ -65,22 +65,22 @@ class _SecurityScreenState extends State<SecurityScreen> {
     switch (code) {
       case 'RATE_LIMITED':
         return _t('account.security.mfa.email_rate_limited',
-            'Çok fazla deneme. Lütfen bir süre sonra tekrar deneyin.');
+            'Too many code requests. Please wait a while and try again.');
       case 'TOO_SOON':
         return _t('account.security.mfa.email_too_soon',
-            'Yeni kod istemek için lütfen biraz bekleyin.');
+            'Please wait a moment before requesting another code.');
       case 'NO_EMAIL':
         return _t('account.security.mfa.email_no_email',
-            'Hesabınıza bağlı bir e-posta adresi yok.');
+            'No email address is on file for this account.');
       case 'INVALID_CODE':
         return _t('account.security.mfa.email_invalid',
-            'Girdiğiniz kod hatalı.');
+            'That code is incorrect. Please try again.');
       case 'NO_CHALLENGE':
         return _t('account.security.mfa.email_no_challenge',
-            'Aktif bir kod bulunamadı. Lütfen yeni kod isteyin.');
+            'No active code. Request a new one and try again.');
       case 'TOO_MANY_ATTEMPTS':
         return _t('account.security.mfa.email_too_many',
-            'Çok fazla hatalı deneme. Lütfen yeni kod isteyin.');
+            'Too many incorrect attempts. Request a new code.');
       default:
         return _msg(e);
     }
@@ -134,7 +134,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
     try {
       // Yarım kalmış (unverified) faktörleri temizle — aksi halde her deneme
       // yeni bir kayıt bırakır (web davranışıyla aynı).
-      for (final f in _factors.where((f) => f.status != FactorStatus.verified)) {
+      for (final f
+          in _factors.where((f) => f.status != FactorStatus.verified)) {
         try {
           await authService.unenrollFactor(f.id);
         } catch (_) {
@@ -184,7 +185,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
       AppSnackbar.showSuccess(
         context,
         message: _t('account.security.mfa.totp_enabled_success',
-            'İki adımlı doğrulama etkinleştirildi.'),
+            'Two-factor authentication enabled.'),
       );
       await _loadFactors();
     } catch (e) {
@@ -199,10 +200,10 @@ class _SecurityScreenState extends State<SecurityScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(_t('account.security.mfa.remove_confirm_title',
-            'İki Adımlı Doğrulama')),
+            'Two-Factor Authentication')),
         content: Text(
           _t('account.security.mfa.remove_confirm_message',
-              'Bu doğrulama yöntemini kaldırmak istediğinize emin misiniz?'),
+              'Are you sure you want to remove this verification method?'),
         ),
         actions: [
           TextButton(
@@ -212,7 +213,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(_t('account.security.mfa.remove', 'Kaldır')),
+            child: Text(_t('account.security.mfa.remove', 'Remove')),
           ),
         ],
       ),
@@ -226,7 +227,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
       setState(() => _removingId = null);
       AppSnackbar.showSuccess(context,
           message: _t('account.security.mfa.removed_success',
-              'Doğrulama yöntemi kaldırıldı.'));
+              'Two-factor authentication removed'));
       await _loadFactors();
     } catch (e) {
       if (!mounted) return;
@@ -263,7 +264,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
       setState(() => _emailBusy = false);
       AppSnackbar.showSuccess(context,
           message: _t('account.security.mfa.email_resent_success',
-              'Yeni kod gönderildi.'));
+              'A new code has been sent.'));
     } catch (e) {
       if (!mounted) return;
       setState(() => _emailBusy = false);
@@ -286,7 +287,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
       AppSnackbar.showSuccess(
         context,
         message: _t('account.security.mfa.email_enabled_success',
-            'E-posta ile doğrulama etkinleştirildi.'),
+            'Email codes enabled.'),
       );
       await _loadFactors();
     } catch (e) {
@@ -307,11 +308,10 @@ class _SecurityScreenState extends State<SecurityScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(_t('account.security.mfa.email_title',
-            'E-posta ile Doğrulama')),
+        title: Text(_t('account.security.mfa.email_title', 'Email codes')),
         content: Text(
           _t('account.security.mfa.email_disable_confirm_message',
-              'E-posta ile doğrulamayı kapatmak istediğinize emin misiniz?'),
+              'Are you sure you want to turn off email verification?'),
         ),
         actions: [
           TextButton(
@@ -321,8 +321,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(_t('account.security.mfa.email_disable_confirm_action',
-                'Kapat')),
+            child: Text(_t(
+                'account.security.mfa.email_disable_confirm_action', 'Kapat')),
           ),
         ],
       ),
@@ -336,7 +336,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
       setState(() => _emailBusy = false);
       AppSnackbar.showSuccess(context,
           message: _t('account.security.mfa.email_disabled_success',
-              'E-posta ile doğrulama kapatıldı.'));
+              'Email codes disabled.'));
       await _loadFactors();
     } catch (e) {
       if (!mounted) return;
@@ -352,35 +352,32 @@ class _SecurityScreenState extends State<SecurityScreen> {
   String _passwordChangeError(PasswordChangeOutcome outcome) {
     switch (outcome) {
       case PasswordChangeOutcome.wrongCurrentPassword:
-        return _t(
-            'account.security.password.current_wrong', 'Mevcut şifre hatalı.');
+        return _t('account.security.password.current_wrong',
+            'Current password is incorrect');
       case PasswordChangeOutcome.samePassword:
         return _t('account.security.password.same_as_current',
-            'Yeni şifre mevcut şifreden farklı olmalı.');
+            'The new password must be different from the current one');
       case PasswordChangeOutcome.weakPassword:
         return _t('account.security.password.weak',
-            'Şifre en az 8 karakter olmalı ve harf ile rakam içermelidir.');
+            'Password must be at least 8 characters and contain letters and digits');
       case PasswordChangeOutcome.rateLimited:
         return _t('account.security.password.rate_limited',
-            'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.');
+            'Too many attempts. Please wait a moment and try again');
       case PasswordChangeOutcome.reauthenticationNeeded:
-        return _t(
-            'profile.password_reauth_required',
-            'Güvenliğiniz için çıkış yapıp yeniden giriş yapın, ardından şifrenizi tekrar değiştirmeyi deneyin.');
+        return _t('profile.password_reauth_required',
+            'For your security, sign out and sign in again, then try changing your password again.');
       case PasswordChangeOutcome.mfaRequired:
-        return _t(
-            'account.security.password.mfa_required',
-            'İki adımlı doğrulamanız açık. Şifrenizi değiştirmek için doğrulama uygulamanızdaki 6 haneli kodu girin.');
+        return _t('account.security.password.mfa_required',
+            'Two-step verification is on for your account. To change your password, enter the 6-digit code from your authenticator app.');
       case PasswordChangeOutcome.mfaCodeInvalid:
-        return _t(
-            'auth.mfa.email_error_invalid_code',
-            'Girdiğiniz kod hatalı.');
+        return _t('auth.mfa.email_error_invalid_code',
+            'The code you entered is incorrect.');
       case PasswordChangeOutcome.success:
       case PasswordChangeOutcome.networkError:
       case PasswordChangeOutcome.sessionMissing:
       case PasswordChangeOutcome.failed:
-        return _t(
-            'account.security.password.update_failed', 'Şifre güncellenemedi.');
+        return _t('account.security.password.update_failed',
+            'Could not update password.');
     }
   }
 
@@ -408,7 +405,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
             bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
           ),
           child: AppBottomSheet(
-            title: _t('account.security.password.change', 'Şifre Değiştir'),
+            title: _t('account.security.password.change', 'Change Password'),
             child: Padding(
               padding: AppSpacing.screenPadding,
               child: Form(
@@ -420,14 +417,14 @@ class _SecurityScreenState extends State<SecurityScreen> {
                     AppTextField(
                       key: const Key('security.password.current'),
                       controller: currentController,
-                      label: _t(
-                          'account.security.password.current', 'Mevcut Şifre'),
+                      label: _t('account.security.password.current',
+                          'Current Password'),
                       obscureText: true,
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return _t(
                               'account.security.password.current_required',
-                              'Mevcut şifrenizi girin.');
+                              'Enter your current password');
                         }
                         return currentError;
                       },
@@ -436,7 +433,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
                     AppTextField(
                       key: const Key('security.password.new'),
                       controller: newController,
-                      label: _t('account.security.password.new', 'Yeni Şifre'),
+                      label:
+                          _t('account.security.password.new', 'New Password'),
                       obscureText: true,
                       validator: (value) {
                         final base = Validators.password()(value);
@@ -453,12 +451,12 @@ class _SecurityScreenState extends State<SecurityScreen> {
                       key: const Key('security.password.confirm'),
                       controller: confirmController,
                       label: _t('account.security.password.confirm',
-                          'Yeni Şifre (Tekrar)'),
+                          'New Password (Repeat)'),
                       obscureText: true,
                       validator: (value) {
                         if (value != newController.text) {
                           return _t('account.security.password.mismatch',
-                              'Şifreler eşleşmiyor.');
+                              'Passwords do not match.');
                         }
                         return null;
                       },
@@ -468,16 +466,14 @@ class _SecurityScreenState extends State<SecurityScreen> {
                       AppTextField(
                         key: const Key('security.password.mfa_code'),
                         controller: mfaController,
-                        label: _t(
-            'auth.mfa.code_label',
-            'Doğrulama kodu'),
+                        label: _t('auth.mfa.code_label', 'Verification code'),
                         keyboardType: TextInputType.number,
                         maxLength: 6,
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return _t(
-            'account.security.password.mfa_code_required',
-            'Doğrulama kodunu girin.');
+                                'account.security.password.mfa_code_required',
+                                'Enter the verification code.');
                           }
                           return mfaError;
                         },
@@ -494,7 +490,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                     const SizedBox(height: AppSpacing.lg),
                     AppButton(
                       label: _t('account.security.password.update',
-                          'Şifreyi Güncelle'),
+                          'Update Password'),
                       isLoading: submitting,
                       onPressed: submitting
                           ? null
@@ -530,7 +526,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                                     context,
                                     message: _t(
                                         'account.security.password.updated_success',
-                                        'Şifreniz güncellendi.'),
+                                        'Your password has been updated.'),
                                   );
                                 case PasswordChangeOutcome.wrongCurrentPassword:
                                   currentError =
@@ -553,7 +549,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
                                   mfaError =
                                       _passwordChangeError(result.outcome);
                                   formKey.currentState?.validate();
-                                case PasswordChangeOutcome.reauthenticationNeeded:
+                                case PasswordChangeOutcome
+                                      .reauthenticationNeeded:
                                 case PasswordChangeOutcome.rateLimited:
                                 case PasswordChangeOutcome.networkError:
                                 case PasswordChangeOutcome.sessionMissing:
@@ -583,7 +580,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
 
   Widget _buildScaffold(BuildContext context) {
     return AppScaffold(
-      title: _t('account.security.title', 'Güvenlik'),
+      title: _t('account.security.title', 'Security'),
       showBackButton: true,
       child: SingleChildScrollView(
         padding: AppSpacing.screenPadding,
@@ -592,7 +589,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
           children: [
             AppSectionHeader(
                 title: _t('account.security.mfa.section_title',
-                    'İki Adımlı Doğrulama (2FA)')),
+                    'Two-Factor Authentication (2FA)')),
             const SizedBox(height: AppSpacing.sm),
             AppCard(
               child: Padding(
@@ -602,8 +599,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
             ),
             const SizedBox(height: AppSpacing.lg),
             AppSectionHeader(
-                title: _t('account.security.mfa.email_title',
-                    'E-posta ile Doğrulama')),
+                title: _t('account.security.mfa.email_title', 'Email codes')),
             const SizedBox(height: AppSpacing.sm),
             AppCard(
               child: Padding(
@@ -613,7 +609,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
             ),
             const SizedBox(height: AppSpacing.lg),
             AppSectionHeader(
-                title: _t('account.security.password.section_title', 'Şifre')),
+                title:
+                    _t('account.security.password.section_title', 'Password')),
             const SizedBox(height: AppSpacing.sm),
             AppCard(
               child: AppListTile(
@@ -625,7 +622,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
                   ),
                   child: Icon(Icons.lock_outline, color: AppColors.primary),
                 ),
-                title: _t('account.security.password.change', 'Şifre Değiştir'),
+                title:
+                    _t('account.security.password.change', 'Change Password'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _showChangePasswordDialog,
               ),
@@ -674,14 +672,13 @@ class _SecurityScreenState extends State<SecurityScreen> {
         children: [
           Text(
             _t('account.security.mfa.totp_hint',
-                'Hesabınızı authenticator uygulamasıyla ekstra bir katmanla '
-                'koruyun. Girişte 6 haneli bir kod istenir.'),
+                'Protect your account with an extra layer using an authenticator app. A 6-digit code is required at sign-in.'),
             style: AppTypography.subheadline
                 .copyWith(color: AppColors.secondaryLabel(context)),
           ),
           const SizedBox(height: AppSpacing.md),
           AppButton(
-            label: _t('account.security.mfa.totp_enable', 'Etkinleştir'),
+            label: _t('account.security.mfa.totp_enable', 'Enable'),
             icon: Icons.shield_outlined,
             isLoading: _enrolling,
             onPressed: _busy ? null : _startEnroll,
@@ -737,7 +734,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(_t('account.security.mfa.remove', 'Kaldır')),
+                : Text(_t('account.security.mfa.remove', 'Remove')),
           ),
         ],
       ),
@@ -786,7 +783,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(_t('account.security.mfa.remove', 'Kaldır')),
+                : Text(_t('account.security.mfa.remove', 'Remove')),
           ),
         ],
       );
@@ -799,15 +796,14 @@ class _SecurityScreenState extends State<SecurityScreen> {
         children: [
           Text(
             _t('account.security.mfa.email_sent_instructions',
-                'Hesabınızın e-posta adresine 6 haneli bir kod gönderdik. '
-                'Etkinleştirmek için kodu girin.'),
+                'Enter the 6-digit code we emailed you.'),
             style: AppTypography.subheadline
                 .copyWith(color: AppColors.secondaryLabel(context)),
           ),
           const SizedBox(height: AppSpacing.lg),
           AppTextField(
             controller: _emailCodeController,
-            label: _t('auth.mfa.code_label', 'Doğrulama kodu'),
+            label: _t('auth.mfa.code_label', 'Verification code'),
             placeholder: '000000',
             keyboardType: TextInputType.number,
             maxLength: 6,
@@ -819,7 +815,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           AppButton(
-            label: _t('auth.mfa.verify', 'Doğrula'),
+            label: _t('auth.mfa.verify', 'Verify and continue'),
             isLoading: _emailBusy,
             onPressed:
                 (_emailBusy || _emailCodeController.text.trim().length != 6)
@@ -828,8 +824,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
-            label: _t('account.security.mfa.email_resend',
-                'Kodu yeniden gönder'),
+            label: _t('account.security.mfa.email_resend', 'Resend code'),
             variant: AppButtonVariant.secondary,
             onPressed: _emailBusy ? null : _resendEmailCode,
           ),
@@ -848,14 +843,13 @@ class _SecurityScreenState extends State<SecurityScreen> {
       children: [
         Text(
           _t('account.security.mfa.email_enable_hint',
-              'Girişte hesabınızın e-posta adresine gönderilen 6 haneli bir '
-              'kodla doğrulama yapın.'),
+              'We will email a code to confirm this method.'),
           style: AppTypography.subheadline
               .copyWith(color: AppColors.secondaryLabel(context)),
         ),
         const SizedBox(height: AppSpacing.md),
         AppButton(
-          label: _t('account.security.mfa.email_enable', 'Etkinleştir'),
+          label: _t('account.security.mfa.email_enable', 'Enable email codes'),
           icon: Icons.mail_outline,
           isLoading: _emailBusy,
           onPressed: _emailBusy ? null : _startEmailEnroll,
@@ -864,7 +858,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
     );
   }
 
-  Widget _buildEnrollBox(BuildContext context, AuthMFAEnrollResponse enrollment) {
+  Widget _buildEnrollBox(
+      BuildContext context, AuthMFAEnrollResponse enrollment) {
     final totp = enrollment.totp;
     final qr = totp?.qrCode;
     final secret = totp?.secret;
@@ -874,8 +869,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
       children: [
         Text(
           _t('account.security.mfa.totp_enroll_instruction',
-              'Authenticator uygulamanızla QR kodu tarayın veya gizli anahtarı '
-              'elle ekleyin, ardından gösterilen 6 haneli kodu girin.'),
+              'Scan the QR code with your authenticator app or enter the secret key manually, then enter the 6-digit code shown.'),
           style: AppTypography.subheadline
               .copyWith(color: AppColors.secondaryLabel(context)),
         ),
@@ -927,7 +921,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
         const SizedBox(height: AppSpacing.lg),
         AppTextField(
           controller: _codeController,
-          label: _t('auth.mfa.code_label', 'Doğrulama kodu'),
+          label: _t('auth.mfa.code_label', 'Verification code'),
           placeholder: '000000',
           keyboardType: TextInputType.number,
           maxLength: 6,
@@ -939,7 +933,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
         AppButton(
-          label: _t('auth.mfa.verify', 'Doğrula'),
+          label: _t('auth.mfa.verify', 'Verify and continue'),
           isLoading: _verifying,
           onPressed: (_busy || _codeController.text.trim().length != 6)
               ? null

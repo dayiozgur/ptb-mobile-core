@@ -44,10 +44,11 @@ class _MyGoalsScreenState extends State<MyGoalsScreen> {
       child: AsyncView<List<EmployeeGoal>>(
         controller: _ctrl,
         load: () => hrEssService.myGoals(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.flag_outlined,
-        emptyTitle: essT('hr.performance.no_goals', 'Hedef bulunamadı'),
+        emptyTitle: essT('hr.performance.no_goals', 'No goals found'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -70,10 +71,10 @@ class _MyGoalsScreenState extends State<MyGoalsScreen> {
 String _goalStatusLabel(String? status) {
   switch (status?.toLowerCase()) {
     case 'done':
-      return essT('performance.goal_status.done', 'Tamamlandı');
+      return essT('performance.goal_status.done', 'Done');
     case 'cancelled':
     case 'canceled':
-      return essT('performance.goal_status.cancelled', 'İptal edildi');
+      return essT('performance.goal_status.cancelled', 'Cancelled');
     case 'active':
       return essT('performance.goal_status.active', 'Devam ediyor');
     default:
@@ -105,7 +106,7 @@ class _GoalCard extends StatelessWidget {
                   child: Text(
                     goal.title.isNotEmpty
                         ? goal.title
-                        : essT('hr.performance.untitled_goal', 'Başlıksız hedef'),
+                        : essT('hr.performance.untitled_goal', 'Untitled goal'),
                     style: AppTypography.headline,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -198,7 +199,7 @@ class _GoalDetailSheet extends StatelessWidget {
                   child: Text(
                     goal.title.isNotEmpty
                         ? goal.title
-                        : essT('hr.performance.untitled_goal', 'Başlıksız hedef'),
+                        : essT('hr.performance.untitled_goal', 'Untitled goal'),
                     style: AppTypography.title3,
                   ),
                 ),
@@ -212,15 +213,15 @@ class _GoalDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             _DetailRow(
-              label: essT('performance.review.cycle', 'Dönem'),
+              label: essT('performance.review.cycle', 'Cycle'),
               value: goal.cycleName ?? '-',
             ),
             _DetailRow(
-              label: essT('performance.goal.col_weight', 'Ağırlık'),
+              label: essT('performance.goal.col_weight', 'Weight'),
               value: '$weightStr%',
             ),
             _DetailRow(
-              label: essT('performance.goal.col_progress', 'İlerleme'),
+              label: essT('performance.goal.col_progress', 'Progress'),
               value: '$progress%',
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -236,7 +237,7 @@ class _GoalDetailSheet extends StatelessWidget {
             if (goal.description != null && goal.description!.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
               Text(
-                essT('performance.goal.description', 'Açıklama'),
+                essT('performance.goal.description', 'Description'),
                 style: AppTypography.footnote
                     .copyWith(color: AppColors.secondaryLabel(context)),
               ),

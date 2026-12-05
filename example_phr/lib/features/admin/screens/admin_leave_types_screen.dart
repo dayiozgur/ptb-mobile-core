@@ -21,7 +21,7 @@ class _AdminLeaveTypesScreenState extends State<AdminLeaveTypesScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.leave.types_title', 'İzin Türleri'),
+      title: essT('hr.leave.types_title', 'Leave types'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -29,10 +29,11 @@ class _AdminLeaveTypesScreenState extends State<AdminLeaveTypesScreen> {
       child: AsyncView<List<LeaveTypeRow>>(
         controller: _ctrl,
         load: () => adminLeaveService.leaveTypes(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.category_outlined,
-        emptyTitle: essT('hr.leave.no_types', 'İzin türü yok'),
+        emptyTitle: essT('hr.leave.no_types', 'No leave types'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -108,8 +109,8 @@ class _LeaveTypeCard extends StatelessWidget {
               children: [
                 AppBadge(
                   label: row.isPaid
-                      ? essT('hr.leave.paid', 'Ücretli')
-                      : essT('hr.leave.unpaid', 'Ücretsiz'),
+                      ? essT('hr.leave.paid', 'Paid')
+                      : essT('hr.leave.unpaid', 'Unpaid'),
                   variant: row.isPaid
                       ? AppBadgeVariant.success
                       : AppBadgeVariant.neutral,

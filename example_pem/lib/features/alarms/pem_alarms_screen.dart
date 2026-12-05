@@ -62,7 +62,7 @@ class _PemAlarmsScreenState extends State<PemAlarmsScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: widget.title ?? pemT('energy.alarm.title', 'Enerji Alarmları'),
+      title: widget.title ?? pemT('energy.alarm.title', 'Energy Alarms'),
       onBack: () => Navigator.of(context).maybePop(),
       actions: [
         AppIconButton(
@@ -102,8 +102,8 @@ class _PemAlarmsScreenState extends State<PemAlarmsScreen> {
     if (_loading) return const Center(child: AppLoadingIndicator());
     if (_error != null) {
       return PemErrorState(
-        title: pemT('pem.mobile.alarms_load_error',
-            'Enerji alarmları yüklenemedi'),
+        title: pemT(
+            'pem.mobile.alarms_load_error', 'Could not load energy alarms'),
         onRetry: () => _load(),
       );
     }
@@ -113,7 +113,7 @@ class _PemAlarmsScreenState extends State<PemAlarmsScreen> {
         onRefresh: () => _load(silent: true),
         child: PemScrollableEmpty(
           icon: Icons.check_circle_outline,
-          title: pemT('energy.alarm.fired_empty', 'Tetiklenen enerji alarmı yok'),
+          title: pemT('energy.alarm.fired_empty', 'No fired energy alarms'),
         ),
       );
     }
@@ -170,10 +170,12 @@ class _PemAlarmsScreenState extends State<PemAlarmsScreen> {
                   runSpacing: AppSpacing.xxs,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (a.priority != null)
-                      _chip(a.priority!.label, pColor),
-                    _chip(a.statusLabel,
-                        a.isOpen ? theme.colorScheme.error : theme.colorScheme.outline),
+                    if (a.priority != null) _chip(a.priority!.label, pColor),
+                    _chip(
+                        a.statusLabel,
+                        a.isOpen
+                            ? theme.colorScheme.error
+                            : theme.colorScheme.outline),
                     Text(pemDateTime(a.startTime),
                         style: theme.textTheme.labelSmall),
                   ],

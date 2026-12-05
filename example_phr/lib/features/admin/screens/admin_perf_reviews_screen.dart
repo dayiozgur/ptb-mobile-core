@@ -36,7 +36,7 @@ class _AdminPerfReviewsScreenState extends State<AdminPerfReviewsScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('performance.reviews_admin.title', 'Tüm Değerlendirmeler'),
+      title: essT('performance.reviews_admin.title', 'Performance Reviews'),
       showBackButton: true,
       onBack: () => context.pop(),
       actions: [
@@ -45,11 +45,11 @@ class _AdminPerfReviewsScreenState extends State<AdminPerfReviewsScreen> {
       child: AsyncView<List<AdminPerformanceReview>>(
         controller: _ctrl,
         load: () => adminPerformanceService.allReviews(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (reviews) => reviews.isEmpty,
         emptyIcon: Icons.assignment_outlined,
-        emptyTitle:
-            essT('performance.reviews_admin.empty', 'Değerlendirme bulunamadı'),
+        emptyTitle: essT('performance.reviews_admin.empty', 'No reviews found'),
         builder: (context, reviews) => _content(context, reviews),
       ),
     );
@@ -74,12 +74,12 @@ String _reviewStatusLabel(String? status) {
     case 'pending':
       return essT('performance.review_status.pending', 'Beklemede');
     case 'self_submitted':
-      return essT('performance.review_status.self_submitted', 'Öz-değerlendirildi');
+      return essT('performance.review_status.self_submitted', 'Self-assessed');
     case 'manager_submitted':
       return essT(
-          'performance.review_status.manager_submitted', 'Yönetici değerlendirdi');
+          'performance.review_status.manager_submitted', 'Manager reviewed');
     case 'finalized':
-      return essT('performance.review_status.finalized', 'Sonuçlandı');
+      return essT('performance.review_status.finalized', 'Finalized');
     default:
       return essStatusLabel(status);
   }
@@ -130,7 +130,7 @@ class _ReviewCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     review.revieweeName ??
-                        essT('performance.review.no_reviewee', 'Değerlendirilen'),
+                        essT('performance.review.no_reviewee', 'Reviewee'),
                     style: AppTypography.headline,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -148,7 +148,7 @@ class _ReviewCard extends StatelessWidget {
             Text(
               review.cycleName?.isNotEmpty == true
                   ? review.cycleName!
-                  : essT('performance.common.unknown_cycle', 'Dönem'),
+                  : essT('performance.common.unknown_cycle', 'Unknown cycle'),
               style: AppTypography.footnote
                   .copyWith(color: AppColors.secondaryLabel(context)),
               maxLines: 1,
@@ -163,7 +163,7 @@ class _ReviewCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     review.reviewerName ??
-                        essT('performance.review.no_reviewer', 'Atanmadı'),
+                        essT('performance.review.no_reviewer', 'Not assigned'),
                     style: AppTypography.footnote
                         .copyWith(color: AppColors.secondaryLabel(context)),
                     maxLines: 1,
@@ -218,7 +218,7 @@ class _ReviewDetailSheet extends StatelessWidget {
                 Expanded(
                   child: Text(
                     review.revieweeName ??
-                        essT('performance.review.no_reviewee', 'Değerlendirilen'),
+                        essT('performance.review.no_reviewee', 'Reviewee'),
                     style: AppTypography.title3,
                   ),
                 ),
@@ -232,11 +232,11 @@ class _ReviewDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             _DetailRow(
-              label: essT('performance.common.unknown_cycle', 'Dönem'),
+              label: essT('performance.common.unknown_cycle', 'Unknown cycle'),
               value: review.cycleName ?? '-',
             ),
             _DetailRow(
-              label: essT('performance.review.col_reviewer', 'Değerlendiren'),
+              label: essT('performance.review.col_reviewer', 'Reviewer'),
               value: review.reviewerName ?? '-',
             ),
             if (review.displayDate != null)
@@ -252,11 +252,12 @@ class _ReviewDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xxs),
             _DetailRow(
-              label: essT('performance.review.self_rating', 'Öz değerlendirme'),
+              label: essT('performance.review.self_rating', 'Self rating'),
               value: _ratingStr(review.selfRating),
             ),
             _DetailRow(
-              label: essT('performance.review.manager_rating', 'Yönetici'),
+              label:
+                  essT('performance.review.manager_rating', 'Manager rating'),
               value: _ratingStr(review.managerRating),
             ),
             _DetailRow(

@@ -51,7 +51,8 @@ class _AdminPdksScreenState extends State<AdminPdksScreen> {
       if (mounted) {
         setState(() {
           _denied = AccessErrors.isDenied(e);
-          _errorMessage = essT('common.data_load_error', 'Veriler yüklenemedi');
+          _errorMessage = essT(
+              'common.data_load_error', 'An error occurred while loading data');
           _isLoading = false;
         });
       }
@@ -76,7 +77,7 @@ class _AdminPdksScreenState extends State<AdminPdksScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.pdks.admin_title', 'PDKS (Yönetim)'),
+      title: essT('hr.pdks.admin_title', 'Attendance (admin)'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _load),
@@ -144,12 +145,10 @@ class _AdminPdksScreenState extends State<AdminPdksScreen> {
               AppColors.success),
           _kpi(essT('hr.pdks.stat_absent', 'Gelmedi'), _countStatus('absent'),
               AppColors.error),
-          _kpi(essT('hr.pdks.stat_leave', 'İzinli'), _countStatus('leave'),
+          _kpi(essT('hr.pdks.stat_leave', 'On leave'), _countStatus('leave'),
               AppColors.primary),
-          _kpi(
-              essT('hr.pdks.stat_off', 'Tatil'),
-              _countStatus('off') + _countStatus('holiday'),
-              AppColors.warning),
+          _kpi(essT('hr.pdks.stat_off', 'Tatil'),
+              _countStatus('off') + _countStatus('holiday'), AppColors.warning),
         ],
       ),
     );
@@ -191,7 +190,7 @@ class _AdminPdksScreenState extends State<AdminPdksScreen> {
     if (_rows.isEmpty) {
       return pdksEmptyScroll(
         icon: Icons.groups_outlined,
-        title: essT('hr.pdks.no_staff_records', 'Bu gün için kayıt yok'),
+        title: essT('hr.pdks.no_staff_records', 'No records for this day'),
       );
     }
     return ListView.separated(
@@ -273,7 +272,9 @@ class _BoardCard extends StatelessWidget {
                 runSpacing: AppSpacing.xxs,
                 children: [
                   if (row.workedMinutes > 0)
-                    pdksChip(context, Icons.timelapse,
+                    pdksChip(
+                        context,
+                        Icons.timelapse,
                         essDuration(row.workedMinutes),
                         AppColors.secondaryLabel(context)),
                   if (row.lateMinutes > 0)

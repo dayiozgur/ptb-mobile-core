@@ -13,23 +13,25 @@ import 'crm_deal_reason.dart';
 /// bir kez çağrılır. Backend RPC'leri web ile birebir (fn_crm_*).
 void registerCrmEntityActions() {
   // Deal: sonraki-adım + aktivite-ekle
-  EntityDetailExtensions.registerActions('deal', (ctx, e, reload) => [
-        AppIconButton(
-          icon: Icons.event_outlined,
-          onPressed: () => _logNextStep(ctx, e.id, reload),
-        ),
-        AppIconButton(
-          icon: Icons.add_comment_outlined,
-          onPressed: () => _logActivity(ctx, dealId: e.id, reload: reload),
-        ),
-      ]);
+  EntityDetailExtensions.registerActions(
+      'deal',
+      (ctx, e, reload) => [
+            AppIconButton(
+              icon: Icons.event_outlined,
+              onPressed: () => _logNextStep(ctx, e.id, reload),
+            ),
+            AppIconButton(
+              icon: Icons.add_comment_outlined,
+              onPressed: () => _logActivity(ctx, dealId: e.id, reload: reload),
+            ),
+          ]);
   // Deal: final (kazanıldı/kaybedildi) duruma geçişte neden sor (web deal
   // workspace close modal); neden geçiş BAŞARILI olduktan sonra
   // fn_crm_set_deal_reason ile yazılır.
   EntityDetailExtensions.registerTransitionHook('deal', (ctx, e, t) async {
     if (t.toRow['is_final'] != true) return EntityTransitionPlan.proceed;
-    final save = await CrmDealReason.collect(ctx,
-        dealId: e.id, finalStatus: t.toCode);
+    final save =
+        await CrmDealReason.collect(ctx, dealId: e.id, finalStatus: t.toCode);
     if (save == null) return null;
     return EntityTransitionPlan(afterSuccess: save);
   });
@@ -37,28 +39,32 @@ void registerCrmEntityActions() {
   // lead→converted yalnız dönüştürme sihirbazındadır (web
   // `/crm/leads/:id/convert`, `crm-lead-to-deal-convert` otomasyonu); genel
   // durum kontrolleri bu hedefi sunmaz. Web-lead dönüşümü: WebLeadsScreen.
-  EntityDetailExtensions.registerActions('lead', (ctx, e, reload) => [
-        AppIconButton(
-          icon: Icons.arrow_circle_right_outlined,
-          tooltip: crmT('crm.leads.convert', 'Fırsata Dönüştür'),
-          onPressed: () => openLeadConvert(ctx, e.id, onDone: reload),
-        ),
-        AppIconButton(
-          icon: Icons.speed_outlined,
-          onPressed: () => _rescoreLead(ctx, e.id, reload),
-        ),
-        AppIconButton(
-          icon: Icons.add_comment_outlined,
-          onPressed: () => _logActivity(ctx, dealId: e.id, reload: reload),
-        ),
-      ]);
+  EntityDetailExtensions.registerActions(
+      'lead',
+      (ctx, e, reload) => [
+            AppIconButton(
+              icon: Icons.arrow_circle_right_outlined,
+              tooltip: crmT('crm.leads.convert', 'Convert to Deal'),
+              onPressed: () => openLeadConvert(ctx, e.id, onDone: reload),
+            ),
+            AppIconButton(
+              icon: Icons.speed_outlined,
+              onPressed: () => _rescoreLead(ctx, e.id, reload),
+            ),
+            AppIconButton(
+              icon: Icons.add_comment_outlined,
+              onPressed: () => _logActivity(ctx, dealId: e.id, reload: reload),
+            ),
+          ]);
   // Activity: tamamla
-  EntityDetailExtensions.registerActions('activity', (ctx, e, reload) => [
-        AppIconButton(
-          icon: Icons.check_circle_outline,
-          onPressed: () => _completeActivity(ctx, e.id, reload),
-        ),
-      ]);
+  EntityDetailExtensions.registerActions(
+      'activity',
+      (ctx, e, reload) => [
+            AppIconButton(
+              icon: Icons.check_circle_outline,
+              onPressed: () => _completeActivity(ctx, e.id, reload),
+            ),
+          ]);
   // Aktivite-feed bölümü — deal / lead / company detayında.
   // (Dosyalar kartı çekirdek `registerMicrosoftFilesSection()` ile '*' altında
   // tüm entity tiplerine yayılır; burada yalnız CRM'e özel feed kalır.)
@@ -103,7 +109,7 @@ Future<void> _logNextStep(
   if (!ctx.mounted) return;
   ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
       content: Text(ok
-          ? crmT('crm.deal.next_step_saved', 'Sonraki adım kaydedildi ✓')
+          ? crmT('crm.deal.next_step_saved', 'Next step saved ✓')
           : crmT('crm.common.save_failed', 'Kaydedilemedi'))));
   if (ok) await reload();
 }
@@ -117,7 +123,7 @@ Future<void> _rescoreLead(
   ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
       content: Text(score != null
           ? '${crmT('crm.lead.scored', 'Lead skorlandı')}: $score'
-          : crmT('crm.common.action_failed', 'İşlem başarısız'))));
+          : crmT('crm.common.action_failed', 'Action failed'))));
   if (score != null) await reload();
 }
 
@@ -127,8 +133,8 @@ Future<void> _completeActivity(
   if (!ctx.mounted) return;
   ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
       content: Text(ok
-          ? crmT('crm.activity.completed', 'Aktivite tamamlandı ✓')
-          : crmT('crm.common.action_failed', 'İşlem başarısız'))));
+          ? crmT('crm.activity.completed', 'Activity completed ✓')
+          : crmT('crm.common.action_failed', 'Action failed'))));
   if (ok) await reload();
 }
 
@@ -181,7 +187,8 @@ class _LogActivitySheetState extends State<_LogActivitySheet> {
     } else {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(crmT('crm.activity.add_failed', 'Aktivite eklenemedi'))));
+          content:
+              Text(crmT('crm.activity.add_failed', 'Aktivite eklenemedi'))));
     }
   }
 
@@ -264,8 +271,10 @@ class _LeadScoreSectionState extends State<_LeadScoreSection> {
 
   Future<Map<String, dynamic>?> _load() async {
     try {
-      final res = await _sb.rpc('fn_crm_entity_score',
-          params: {'p_entity_type': 'lead', 'p_submission_id': widget.entityId});
+      final res = await _sb.rpc('fn_crm_entity_score', params: {
+        'p_entity_type': 'lead',
+        'p_submission_id': widget.entityId
+      });
       final list = (res as List?) ?? const [];
       if (list.isEmpty) return null;
       return Map<String, dynamic>.from(list.first as Map);
@@ -298,7 +307,8 @@ class _LeadScoreSectionState extends State<_LeadScoreSection> {
                 const Spacer(),
                 if (band != null && band.isNotEmpty) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
@@ -396,12 +406,13 @@ class _ActivityFeedSectionState extends State<_ActivityFeedSection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(a.subject,
-                    style: AppTypography.footnote, maxLines: 2,
+                    style: AppTypography.footnote,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis),
                 if (a.occurredAt != null)
                   Text(AppClock.date(a.occurredAt!),
-                      style: AppTypography.caption2.copyWith(
-                          color: AppColors.tertiaryLabel(context))),
+                      style: AppTypography.caption2
+                          .copyWith(color: AppColors.tertiaryLabel(context))),
               ],
             ),
           ),

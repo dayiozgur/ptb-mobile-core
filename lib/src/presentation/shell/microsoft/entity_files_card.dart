@@ -123,7 +123,8 @@ class _EntityFilesCardState extends State<EntityFilesCard> {
       await _load();
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(_t('crm.files.browse_failed', 'Kaldırılamadı')),
+          content: Text(_t('crm.files.browse_failed',
+              'Could not load files. Please try again.')),
           backgroundColor: Colors.red.shade700));
     }
   }
@@ -134,7 +135,8 @@ class _EntityFilesCardState extends State<EntityFilesCard> {
       UrlActions.openUrl(url);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(_t('crm.files.browse_failed', 'Açılamadı')),
+          content: Text(_t('crm.files.browse_failed',
+              'Could not load files. Please try again.')),
           backgroundColor: Colors.red.shade700));
     }
   }
@@ -221,7 +223,7 @@ class _EntityFilesCardState extends State<EntityFilesCard> {
               if (total == 0 && _loadError == null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(_t('crm.files.empty', 'Henüz dosya yok.'),
+                  child: Text(_t('crm.files.empty', 'No files linked yet.'),
                       style: AppTypography.footnote
                           .copyWith(color: AppColors.tertiaryLabel(context))),
                 )
@@ -308,7 +310,7 @@ class _EntityFilesCardState extends State<EntityFilesCard> {
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               padding: EdgeInsets.zero,
-              tooltip: _t('common.remove', 'Kaldır'),
+              tooltip: _t('common.remove', 'Remove'),
               onPressed: () => _remove(f),
             ),
           ],

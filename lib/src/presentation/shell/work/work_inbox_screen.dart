@@ -116,7 +116,7 @@ class _WorkInboxScreenState extends State<WorkInboxScreen> {
           Center(
             child: AppEmptyState(
               icon: Icons.inbox_outlined,
-              title: _tr('work_inbox.empty', 'Atanmış iş yok'),
+              title: _tr('work_inbox.empty', 'No work assigned to you'),
             ),
           ),
         ],

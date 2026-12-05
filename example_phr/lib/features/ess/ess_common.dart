@@ -70,22 +70,22 @@ String essStatusLabel(String? status) {
     case 'pending':
       return essT('common.pending', 'Beklemede');
     case 'approved':
-      return essT('common.approved', 'Onaylandı');
+      return essT('common.approved', 'Approved');
     case 'rejected':
       return essT('common.rejected', 'Reddedildi');
     case 'cancelled':
     case 'canceled':
-      return essT('common.cancelled', 'İptal edildi');
+      return essT('common.cancelled', 'Cancelled');
     case 'completed':
     case 'done':
-      return essT('common.completed', 'Tamamlandı');
+      return essT('common.completed', 'Completed');
     case 'in_progress':
     case 'in-progress':
       return essT('common.in_progress', 'Devam ediyor');
     case 'todo':
     case 'open':
     case 'new':
-      return essT('common.todo', 'Yapılacak');
+      return essT('common.todo', 'To do');
     default:
       return status ?? '-';
   }

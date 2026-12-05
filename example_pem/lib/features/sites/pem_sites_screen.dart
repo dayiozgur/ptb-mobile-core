@@ -130,7 +130,7 @@ class _PemSitesScreenState extends State<PemSitesScreen> {
     if (_loading) return const Center(child: AppLoadingIndicator());
     if (_error != null) {
       return PemErrorState(
-        title: pemT('pem.mobile.sites_load_error', 'Sahalar yüklenemedi'),
+        title: pemT('pem.mobile.sites_load_error', 'Could not load sites'),
         onRetry: () => _load(),
       );
     }
@@ -141,11 +141,11 @@ class _PemSitesScreenState extends State<PemSitesScreen> {
         child: PemScrollableEmpty(
           icon: Icons.location_city_outlined,
           title: _all.isEmpty
-              ? pemT('energy.meter.no_sites_title', 'Henüz tesis yok')
+              ? pemT('energy.meter.no_sites_title', 'No sites yet')
               : pemT('common.no_data', 'Veri yok'),
           message: _all.isEmpty
               ? pemT('energy.meter.no_sites_hint',
-                  'Enerji verisi girmeye başlamak için önce bir tesis oluşturun.')
+                  'Create a site first to start entering energy data.')
               : null,
         ),
       );
@@ -193,8 +193,7 @@ class _PemSitesScreenState extends State<PemSitesScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.w600)),
-                if (sub.isNotEmpty)
-                  Text(sub, style: theme.textTheme.bodySmall),
+                if (sub.isNotEmpty) Text(sub, style: theme.textTheme.bodySmall),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   s.consumptionKwh != null

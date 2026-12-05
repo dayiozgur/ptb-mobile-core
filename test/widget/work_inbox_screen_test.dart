@@ -78,14 +78,14 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    expect(find.text('Atanmış iş yok'), findsNothing);
+    expect(find.text('No work assigned to you'), findsNothing);
     expect(find.byType(AppLoadFailedView), findsOneWidget);
     expect(find.byType(AppErrorView), findsOneWidget);
 
     // yenile → gerçekten boş
     await tester.tap(find.byIcon(Icons.refresh).first);
     await tester.pumpAndSettle();
-    expect(find.text('Atanmış iş yok'), findsOneWidget);
+    expect(find.text('No work assigned to you'), findsOneWidget);
   });
 
   testWidgets('atanmış iş yoksa boş-durum', (tester) async {
@@ -95,7 +95,7 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    expect(find.text('Atanmış iş yok'), findsOneWidget);
+    expect(find.text('No work assigned to you'), findsOneWidget);
   });
 
   testWidgets('öğeleri gruplara (GECİKMİŞ/BUGÜN) ayırıp başlık+alt-başlık+rozet '

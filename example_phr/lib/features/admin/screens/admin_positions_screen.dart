@@ -29,10 +29,11 @@ class _AdminPositionsScreenState extends State<AdminPositionsScreen> {
       child: AsyncView<List<AdminPosition>>(
         controller: _ctrl,
         load: () => adminOrgService.positions(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (positions) => positions.isEmpty,
         emptyIcon: Icons.badge_outlined,
-        emptyTitle: essT('hr.positions.empty', 'Pozisyon bulunamadı'),
+        emptyTitle: essT('hr.positions.empty', 'No positions found'),
         builder: (context, positions) => _content(context, positions),
       ),
     );
@@ -108,7 +109,8 @@ class _PositionCard extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             if (position.level != null)
               AppBadge(
-                label: '${essT('hr.positions.level', 'Kademe')} ${position.level}',
+                label:
+                    '${essT('hr.positions.level', 'Kademe')} ${position.level}',
                 variant: AppBadgeVariant.neutral,
                 size: AppBadgeSize.small,
               ),

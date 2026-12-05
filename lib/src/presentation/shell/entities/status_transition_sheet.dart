@@ -55,7 +55,7 @@ Future<StatusTransitionChoice?> showStatusTransitionFlow(
               child: Row(children: [
                 Expanded(
                   child: Text(
-                    _t('fixflow.mobile.change_status', 'Durumu değiştir'),
+                    _t('fixflow.mobile.change_status', 'Change status'),
                     style: AppTypography.headline,
                   ),
                 ),
@@ -69,7 +69,8 @@ Future<StatusTransitionChoice?> showStatusTransitionFlow(
               ListTile(
                 key: ValueKey('status-transition-${t.toCode}'),
                 leading: Icon(Icons.circle,
-                    size: 14, color: colorOf?.call(t.toCode) ?? AppColors.primary),
+                    size: 14,
+                    color: colorOf?.call(t.toCode) ?? AppColors.primary),
                 title: Text(nameOf(t.toCode)),
                 trailing: const Icon(Icons.arrow_forward, size: 18),
                 onTap: () => Navigator.of(ctx).pop(t),
@@ -81,8 +82,8 @@ Future<StatusTransitionChoice?> showStatusTransitionFlow(
   );
   if (picked == null || !context.mounted) return null;
 
-  final message = _t('fixflow.kanban.moving_to', '"{{status}}" durumuna taşınacak',
-      {'status': nameOf(picked.toCode)});
+  final message = _t('fixflow.kanban.moving_to',
+      'Moving to "{{status}}" status', {'status': nameOf(picked.toCode)});
   if (picked.requiresComment) {
     final comment = await _promptComment(context, message);
     if (comment == null || comment.trim().isEmpty) return null;
@@ -92,12 +93,12 @@ Future<StatusTransitionChoice?> showStatusTransitionFlow(
     final ok = await showDialog<bool>(
       context: context,
       builder: (dctx) => AlertDialog(
-        title: Text(_t('fixflow.kanban.confirm_move', 'Durum Değişikliği')),
+        title: Text(_t('fixflow.kanban.confirm_move', 'Status Change')),
         content: Text(message),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dctx).pop(false),
-              child: Text(_t('common.cancel', 'İptal'))),
+              child: Text(_t('common.cancel', 'Cancel'))),
           TextButton(
               key: const Key('status-transition-confirm'),
               onPressed: () => Navigator.of(dctx).pop(true),
@@ -118,7 +119,7 @@ Future<String?> _promptComment(BuildContext context, String message) {
   return showDialog<String>(
     context: context,
     builder: (dctx) => AlertDialog(
-      title: Text(_t('fixflow.kanban.confirm_move', 'Durum Değişikliği')),
+      title: Text(_t('fixflow.kanban.confirm_move', 'Status Change')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,9 +132,10 @@ Future<String?> _promptComment(BuildContext context, String message) {
             autofocus: true,
             maxLines: 3,
             decoration: InputDecoration(
-              labelText: _t('fixflow.kanban.comment_required', 'Yorum (zorunlu)'),
+              labelText:
+                  _t('fixflow.kanban.comment_required', 'Yorum (zorunlu)'),
               hintText: _t('fixflow.kanban.comment_placeholder',
-                  'Durum değişikliği için açıklama yazın...'),
+                  'Enter a reason for the status change...'),
               border: const OutlineInputBorder(),
               isDense: true,
             ),
@@ -143,7 +145,7 @@ Future<String?> _promptComment(BuildContext context, String message) {
       actions: [
         TextButton(
             onPressed: () => Navigator.of(dctx).pop(),
-            child: Text(_t('common.cancel', 'İptal'))),
+            child: Text(_t('common.cancel', 'Cancel'))),
         TextButton(
             key: const Key('status-transition-confirm'),
             onPressed: () => Navigator.of(dctx).pop(ctrl.text.trim()),

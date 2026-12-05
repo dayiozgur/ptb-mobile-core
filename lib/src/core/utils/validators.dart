@@ -1,3 +1,5 @@
+import '../localization/translate_or.dart';
+
 /// Form doğrulama yardımcıları
 ///
 /// Form alanları için standart doğrulama fonksiyonları.
@@ -12,7 +14,8 @@ class Validators {
   /// Email doğrulama (doğrudan validator olarak kullanılabilir)
   static String? emailValidator(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Email adresi gerekli';
+      return tOr(
+          'mobile.validation.email_required', 'Email address is required');
     }
 
     final emailRegex = RegExp(
@@ -20,7 +23,8 @@ class Validators {
     );
 
     if (!emailRegex.hasMatch(value)) {
-      return 'Geçerli bir email adresi girin';
+      return tOr(
+          'mobile.validation.email_invalid', 'Enter a valid email address');
     }
 
     return null;
@@ -30,7 +34,9 @@ class Validators {
   static String? Function(String?) email([String? errorMessage]) {
     return (String? value) {
       if (value == null || value.isEmpty) {
-        return errorMessage ?? 'Email adresi gerekli';
+        return errorMessage ??
+            tOr('mobile.validation.email_required',
+                'Email address is required');
       }
 
       final emailRegex = RegExp(
@@ -38,7 +44,9 @@ class Validators {
       );
 
       if (!emailRegex.hasMatch(value)) {
-        return errorMessage ?? 'Geçerli bir email adresi girin';
+        return errorMessage ??
+            tOr('mobile.validation.email_invalid',
+                'Enter a valid email address');
       }
 
       return null;
@@ -65,28 +73,35 @@ class Validators {
   }) {
     return (String? value) {
       if (value == null || value.isEmpty) {
-        return 'Şifre gerekli';
+        return tOr(
+            'mobile.validation.password_required', 'Password is required');
       }
 
       if (value.length < minLength) {
-        return 'Şifre en az $minLength karakter olmalı';
+        return tOr('mobile.validation.password_min_length',
+            'Password must be at least {{n}} characters',
+            params: {'n': minLength});
       }
 
       if (requireNumber && !RegExp(r'[0-9]').hasMatch(value)) {
-        return 'Şifre en az bir rakam içermeli';
+        return tOr('mobile.validation.password_digit',
+            'Password must contain at least one digit');
       }
 
       if (requireSpecialChar &&
           !RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(value)) {
-        return 'Şifre en az bir özel karakter içermeli';
+        return tOr('mobile.validation.password_special',
+            'Password must contain at least one special character');
       }
 
       if (requireUppercase && !RegExp(r'[A-Z]').hasMatch(value)) {
-        return 'Şifre en az bir büyük harf içermeli';
+        return tOr('mobile.validation.password_upper',
+            'Password must contain at least one uppercase letter');
       }
 
       if (requireLowercase && !RegExp(r'[a-z]').hasMatch(value)) {
-        return 'Şifre en az bir küçük harf içermeli';
+        return tOr('mobile.validation.password_lower',
+            'Password must contain at least one lowercase letter');
       }
 
       return null;
@@ -97,11 +112,14 @@ class Validators {
   static String? Function(String?) passwordSimple({int minLength = 6}) {
     return (String? value) {
       if (value == null || value.isEmpty) {
-        return 'Şifre gerekli';
+        return tOr(
+            'mobile.validation.password_required', 'Password is required');
       }
 
       if (value.length < minLength) {
-        return 'Şifre en az $minLength karakter olmalı';
+        return tOr('mobile.validation.password_min_length',
+            'Password must be at least {{n}} characters',
+            params: {'n': minLength});
       }
 
       return null;
@@ -112,11 +130,13 @@ class Validators {
   static String? Function(String?) passwordMatch(String password) {
     return (String? value) {
       if (value == null || value.isEmpty) {
-        return 'Şifre tekrarı gerekli';
+        return tOr('mobile.validation.password_confirm_required',
+            'Please repeat the password');
       }
 
       if (value != password) {
-        return 'Şifreler eşleşmiyor';
+        return tOr(
+            'mobile.validation.password_mismatch', 'Passwords do not match');
       }
 
       return null;
@@ -131,7 +151,8 @@ class Validators {
   static String? Function(String?) required([String? errorMessage]) {
     return (String? value) {
       if (value == null || value.trim().isEmpty) {
-        return errorMessage ?? 'Bu alan gerekli';
+        return errorMessage ??
+            tOr('mobile.validation.field_required', 'This field is required');
       }
       return null;
     };
@@ -140,7 +161,10 @@ class Validators {
   /// Zorunlu alan doğrulama (doğrudan kullanım)
   static String? requiredField(String? value, {String? fieldName}) {
     if (value == null || value.trim().isEmpty) {
-      return fieldName != null ? '$fieldName gerekli' : 'Bu alan gerekli';
+      return fieldName != null
+          ? tOr('mobile.validation.named_required', '{{name}} is required',
+              params: {'name': fieldName})
+          : tOr('mobile.validation.field_required', 'This field is required');
     }
     return null;
   }
@@ -157,8 +181,11 @@ class Validators {
       }
 
       if (value.length < length) {
-        final name = fieldName ?? 'Bu alan';
-        return '$name en az $length karakter olmalı';
+        final name =
+            fieldName ?? tOr('mobile.validation.this_field', 'This field');
+        return tOr('mobile.validation.named_min_length',
+            '{{name}} must be at least {{n}} characters',
+            params: {'name': name, 'n': length});
       }
 
       return null;
@@ -173,8 +200,11 @@ class Validators {
       }
 
       if (value.length > length) {
-        final name = fieldName ?? 'Bu alan';
-        return '$name en fazla $length karakter olabilir';
+        final name =
+            fieldName ?? tOr('mobile.validation.this_field', 'This field');
+        return tOr('mobile.validation.named_max_length',
+            '{{name}} can be at most {{n}} characters',
+            params: {'name': name, 'n': length});
       }
 
       return null;
@@ -192,10 +222,13 @@ class Validators {
         return null;
       }
 
-      final name = fieldName ?? 'Bu alan';
+      final name =
+          fieldName ?? tOr('mobile.validation.this_field', 'This field');
 
       if (value.length < min) {
-        return '$name en az $min karakter olmalı';
+        return tOr('mobile.validation.named_min_length',
+            '{{name}} must be at least {{n}} characters',
+            params: {'name': name, 'n': min});
       }
 
       if (value.length > max) {
@@ -213,7 +246,8 @@ class Validators {
   /// Telefon numarası doğrulama (Türkiye formatı)
   static String? phone(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Telefon numarası gerekli';
+      return tOr(
+          'mobile.validation.phone_required', 'Phone number is required');
     }
 
     // Sadece rakamları al
@@ -221,7 +255,8 @@ class Validators {
 
     // Türkiye telefon numarası: 10 veya 11 haneli
     if (digits.length < 10 || digits.length > 11) {
-      return 'Geçerli bir telefon numarası girin';
+      return tOr(
+          'mobile.validation.phone_invalid', 'Enter a valid phone number');
     }
 
     return null;
@@ -230,14 +265,16 @@ class Validators {
   /// Uluslararası telefon numarası doğrulama
   static String? phoneInternational(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Telefon numarası gerekli';
+      return tOr(
+          'mobile.validation.phone_required', 'Phone number is required');
     }
 
     final phoneRegex = RegExp(r'^\+?[1-9]\d{6,14}$');
     final digits = value.replaceAll(RegExp(r'[^0-9+]'), '');
 
     if (!phoneRegex.hasMatch(digits)) {
-      return 'Geçerli bir telefon numarası girin';
+      return tOr(
+          'mobile.validation.phone_invalid', 'Enter a valid phone number');
     }
 
     return null;
@@ -250,7 +287,7 @@ class Validators {
   /// URL doğrulama
   static String? url(String? value) {
     if (value == null || value.isEmpty) {
-      return 'URL gerekli';
+      return tOr('mobile.validation.url_required', 'URL is required');
     }
 
     final urlRegex = RegExp(
@@ -258,7 +295,7 @@ class Validators {
     );
 
     if (!urlRegex.hasMatch(value)) {
-      return 'Geçerli bir URL girin';
+      return tOr('mobile.validation.url_invalid', 'Enter a valid URL');
     }
 
     return null;
@@ -275,8 +312,10 @@ class Validators {
     }
 
     if (double.tryParse(value) == null) {
-      final name = fieldName ?? 'Bu alan';
-      return '$name sayı olmalı';
+      final name =
+          fieldName ?? tOr('mobile.validation.this_field', 'This field');
+      return tOr('mobile.validation.named_number', '{{name}} must be a number',
+          params: {'name': name});
     }
 
     return null;
@@ -289,8 +328,11 @@ class Validators {
     }
 
     if (int.tryParse(value) == null) {
-      final name = fieldName ?? 'Bu alan';
-      return '$name tam sayı olmalı';
+      final name =
+          fieldName ?? tOr('mobile.validation.this_field', 'This field');
+      return tOr(
+          'mobile.validation.named_integer', '{{name}} must be a whole number',
+          params: {'name': name});
     }
 
     return null;
@@ -305,12 +347,14 @@ class Validators {
 
       final number = num.tryParse(value);
       if (number == null) {
-        return 'Geçerli bir sayı girin';
+        return tOr('mobile.validation.number_invalid', 'Enter a valid number');
       }
 
       if (number < min) {
-        final name = fieldName ?? 'Değer';
-        return '$name en az $min olmalı';
+        final name = fieldName ?? tOr('mobile.validation.value', 'Value');
+        return tOr('mobile.validation.named_min_value',
+            '{{name}} must be at least {{n}}',
+            params: {'name': name, 'n': min});
       }
 
       return null;
@@ -326,12 +370,14 @@ class Validators {
 
       final number = num.tryParse(value);
       if (number == null) {
-        return 'Geçerli bir sayı girin';
+        return tOr('mobile.validation.number_invalid', 'Enter a valid number');
       }
 
       if (number > max) {
-        final name = fieldName ?? 'Değer';
-        return '$name en fazla $max olabilir';
+        final name = fieldName ?? tOr('mobile.validation.value', 'Value');
+        return tOr('mobile.validation.named_max_value',
+            '{{name}} can be at most {{n}}',
+            params: {'name': name, 'n': max});
       }
 
       return null;
@@ -353,7 +399,8 @@ class Validators {
       }
 
       if (!RegExp(pattern).hasMatch(value)) {
-        return errorMessage ?? 'Geçersiz format';
+        return errorMessage ??
+            tOr('mobile.validation.format_invalid', 'Invalid format');
       }
 
       return null;

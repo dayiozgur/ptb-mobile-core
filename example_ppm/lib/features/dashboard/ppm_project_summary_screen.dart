@@ -30,20 +30,20 @@ class PpmProjectSummaryScreen extends StatelessWidget {
       title: title,
       cards: [
         KpiRowCard(
-          title: ppmT('ppm.dashboard.overview', 'Genel Bakış'),
+          title: ppmT('ppm.dashboard.overview', 'Overview'),
           rpc: 'fn_ppm_project_overview',
           params: params,
           kpis: [
-            KpiSpec(ppmT('ppm.dashboard.total_issues', 'Toplam İş'), 'total'),
+            KpiSpec(
+                ppmT('ppm.dashboard.total_issues', 'Total Issues'), 'total'),
             KpiSpec(ppmT('ppm.dashboard.done', 'Tamamlanan'), 'done'),
-            KpiSpec(ppmT('ppm.dashboard.pts_total', 'Puan (Toplam)'),
-                'pts_total'),
+            KpiSpec(
+                ppmT('ppm.dashboard.pts_total', 'Puan (Toplam)'), 'pts_total'),
           ],
         ),
         AggregateChartCard(
-          title: ppmT('ppm.summary.status_dist', 'Durum Dağılımı'),
-          subtitle: ppmT(
-              'ppm.summary.status_dist_sub', 'İşlerin duruma göre dağılımı'),
+          title: ppmT('ppm.summary.status_dist', 'Status Distribution'),
+          subtitle: ppmT('ppm.summary.status_dist_sub', 'Issues by status'),
           rpc: 'fn_ppm_project_overview',
           params: params,
           chartKind: 'donut_chart',
@@ -55,9 +55,9 @@ class PpmProjectSummaryScreen extends StatelessWidget {
           height: 220,
         ),
         AggregateChartCard(
-          title: ppmT('ppm.summary.type_dist', 'Tür Dağılımı'),
+          title: ppmT('ppm.summary.type_dist', 'Type Distribution'),
           subtitle: ppmT(
-              'ppm.summary.type_dist_sub', 'Epik / story / task / alt-görev'),
+              'ppm.summary.type_dist_sub', 'Epic / story / task / sub-task'),
           rpc: 'fn_ppm_project_overview',
           params: params,
           chartKind: 'bar_chart',

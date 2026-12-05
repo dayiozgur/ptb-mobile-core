@@ -30,14 +30,14 @@ class _AdminPuantajApprovalsScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(essT('hr.puantaj.approve_title', 'Puantajı onayla')),
+        title: Text(essT('hr.puantaj.approve_title', 'Approve timesheet')),
         content: Text(
           '$label ${essT('hr.puantaj.approve_confirm', 'dönemini onaylamak (kilitlemek) istiyor musunuz?')}',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(essT('common.cancel', 'İptal')),
+            child: Text(essT('common.cancel', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -55,7 +55,7 @@ class _AdminPuantajApprovalsScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(essT('hr.puantaj.approved_ok', 'Puantaj onaylandı')),
+            content: Text(essT('hr.puantaj.approved_ok', 'Timesheet approved')),
             backgroundColor: AppColors.success,
           ),
         );
@@ -70,7 +70,8 @@ class _AdminPuantajApprovalsScreenState
             // Refused for this role → translated "no permission"; never the raw
             // exception text.
             content: Text(AccessErrors.actionMessage(e,
-                fallback: essT('hr.puantaj.approve_failed', 'Onay başarısız'))),
+                fallback:
+                    essT('hr.puantaj.approve_failed', 'Approval failed'))),
             backgroundColor: AppColors.error,
           ),
         );
@@ -98,19 +99,20 @@ class _AdminPuantajApprovalsScreenState
     final String msg;
     switch (outcome) {
       case PdksWriteOutcome.ok:
-        msg = essT('hr.puantaj.reopened_ok', 'Dönem yeniden açıldı');
+        msg = essT('hr.puantaj.reopened_ok', 'The month was reopened');
       case PdksWriteOutcome.nothingToDo:
-        msg = essT('hr.puantaj.not_locked', 'Bu dönem kilitli değil');
+        msg = essT('hr.puantaj.not_locked', 'This month is not locked');
       case PdksWriteOutcome.denied:
         msg = AccessErrors.deniedActionText();
       case PdksWriteOutcome.notChanged:
         msg = PdksErrors.notChangedText();
       case PdksWriteOutcome.reasonRequired:
         msg = essT('hr.puantaj.reopen_reason_required',
-            'Gerekçe en az 3 karakter olmalı');
+            'The reason must be at least 3 characters');
       case PdksWriteOutcome.periodLocked:
       case PdksWriteOutcome.failed:
-        msg = essT('hr.puantaj.reopen_failed', 'Dönem yeniden açılamadı');
+        msg =
+            essT('hr.puantaj.reopen_failed', 'The month could not be reopened');
     }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
@@ -122,7 +124,7 @@ class _AdminPuantajApprovalsScreenState
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.puantaj.approvals_title', 'Puantaj Onayları'),
+      title: essT('hr.puantaj.approvals_title', 'Timesheet approvals'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -130,11 +132,12 @@ class _AdminPuantajApprovalsScreenState
       child: AsyncView<List<AttendanceLockRow>>(
         controller: _ctrl,
         load: () => adminAttendanceService.puantajApprovals(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (rows) => rows.isEmpty,
         emptyBuilder: (_) => pdksEmptyScroll(
           icon: Icons.fact_check_outlined,
-          title: essT('hr.puantaj.no_periods', 'Onay dönemi yok'),
+          title: essT('hr.puantaj.no_periods', 'No approval periods'),
         ),
         builder: (context, rows) => _content(context, rows),
       ),
@@ -211,13 +214,13 @@ class _PeriodCard extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             if (row.locked) ...[
               AppBadge(
-                label: essT('hr.puantaj.approved', 'Onaylandı'),
+                label: essT('hr.puantaj.approved', 'Approved'),
                 variant: AppBadgeVariant.success,
                 size: AppBadgeSize.small,
               ),
               AppIconButton(
                 icon: Icons.lock_open_outlined,
-                tooltip: essT('hr.puantaj.reopen', 'Yeniden aç'),
+                tooltip: essT('hr.puantaj.reopen', 'Reopen'),
                 onPressed: busy ? null : onReopen,
               ),
             ] else
@@ -267,7 +270,7 @@ class _ReopenReasonDialogState extends State<_ReopenReasonDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(essT('hr.puantaj.reopen_title', 'Dönemi yeniden aç')),
+      title: Text(essT('hr.puantaj.reopen_title', 'Reopen the month')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,7 +287,7 @@ class _ReopenReasonDialogState extends State<_ReopenReasonDialog> {
             minLines: 1,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              labelText: essT('hr.puantaj.reopen_reason', 'Gerekçe'),
+              labelText: essT('hr.puantaj.reopen_reason', 'Reason'),
             ),
           ),
         ],
@@ -292,13 +295,13 @@ class _ReopenReasonDialogState extends State<_ReopenReasonDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(essT('common.cancel', 'İptal')),
+          child: Text(essT('common.cancel', 'Cancel')),
         ),
         TextButton(
           onPressed: _valid
               ? () => Navigator.of(context).pop(_text.text.trim())
               : null,
-          child: Text(essT('hr.puantaj.reopen', 'Yeniden aç')),
+          child: Text(essT('hr.puantaj.reopen', 'Reopen')),
         ),
       ],
     );

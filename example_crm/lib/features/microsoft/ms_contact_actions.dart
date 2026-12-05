@@ -26,7 +26,7 @@ Future<void> showMsContactActions(
   if (connected == null) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(crmT('crm.files.not_connected',
-          'OneDrive / Teams için Microsoft hesabınızı Ayarlar → Entegrasyonlar\'dan bağlayın.')),
+          'Connect your Microsoft account to attach OneDrive / SharePoint files.')),
     ));
     return;
   }
@@ -46,13 +46,16 @@ class _MsActionsSheet extends StatelessWidget {
   final String contactId;
   final String? contactName;
   final String? contactEmail;
-  const _MsActionsSheet({required this.contactId, this.contactName, this.contactEmail});
+  const _MsActionsSheet(
+      {required this.contactId, this.contactName, this.contactEmail});
 
   MicrosoftIntegrationService get _svc => sl<MicrosoftIntegrationService>();
 
   void _snack(BuildContext c, String msg, {bool error = false}) {
     ScaffoldMessenger.of(c).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: error ? Colors.red.shade700 : null),
+      SnackBar(
+          content: Text(msg),
+          backgroundColor: error ? Colors.red.shade700 : null),
     );
   }
 
@@ -76,7 +79,7 @@ class _MsActionsSheet extends StatelessWidget {
         children: [
           ListTile(
             leading: const Icon(Icons.video_call_outlined),
-            title: Text(crmT('crm.teams.meeting_action', 'Teams Toplantısı')),
+            title: Text(crmT('crm.teams.meeting_action', 'Teams Meeting')),
             onTap: () => _teamsMeeting(context),
           ),
           ListTile(
@@ -87,7 +90,8 @@ class _MsActionsSheet extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.outgoing_mail),
-            title: Text(crmT('crm.outlook_reply.compose', 'Outlook ile e-posta')),
+            title:
+                Text(crmT('crm.outlook_reply.compose', 'Outlook ile e-posta')),
             enabled: (contactEmail ?? '').isNotEmpty,
             onTap: () => _outlookEmail(context),
           ),
@@ -108,26 +112,33 @@ class _MsActionsSheet extends StatelessWidget {
     final res = await _svc.graphCall('POST', '/me/onlineMeetings', body: {
       'startDateTime': now.add(const Duration(hours: 1)).toIso8601String(),
       'endDateTime': now.add(const Duration(hours: 2)).toIso8601String(),
-      'subject': crmT('crm.teams.meeting_subject', 'Toplantı')
+      'subject': crmT('crm.teams.meeting_subject', 'Meeting: {{name}}')
           .replaceAll('{{name}}', contactName ?? ''),
     });
     if (!context.mounted) return;
-    final join = (res.ok && res.data is Map) ? (res.data['joinWebUrl'] as String?) : null;
+    final join = (res.ok && res.data is Map)
+        ? (res.data['joinWebUrl'] as String?)
+        : null;
     if (join == null) {
-      _fail(context, res, crmT('crm.teams.meeting_failed', 'Teams toplantısı oluşturulamadı'));
+      _fail(
+          context,
+          res,
+          crmT('crm.teams.meeting_failed',
+              'Could not create the Teams meeting'));
       return;
     }
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(crmT('crm.teams.meeting_title', 'Teams toplantısı oluşturuldu')),
+        title: Text(crmT('crm.teams.meeting_title', 'Teams meeting created')),
         content: SelectableText(join),
         actions: [
           TextButton(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: join));
               if (ctx.mounted) Navigator.pop(ctx);
-              if (context.mounted) _snack(context, crmT('crm.teams.copied', 'Bağlantı kopyalandı'));
+              if (context.mounted)
+                _snack(context, crmT('crm.teams.copied', 'Link copied'));
             },
             child: Text(crmT('crm.teams.copy', 'Kopyala')),
           ),
@@ -136,7 +147,7 @@ class _MsActionsSheet extends StatelessWidget {
               UrlActions.openUrl(join);
               Navigator.pop(ctx);
             },
-            child: Text(crmT('crm.teams.open', 'Aç')),
+            child: Text(crmT('crm.teams.open', 'Open')),
           ),
         ],
       ),
@@ -149,11 +160,12 @@ class _MsActionsSheet extends StatelessWidget {
     final email = contactEmail!;
     final msg = await _promptText(context,
         title: crmT('crm.teams.chat_title', 'Teams\'te Mesaj'),
-        hint: crmT('crm.teams.message_ph', 'Mesajınızı yazın…'),
+        hint: crmT('crm.teams.message_ph', 'Type your message…'),
         multiline: true);
     if (msg == null || msg.trim().isEmpty || !context.mounted) return;
 
-    final u = await _svc.graphCall('GET', '/users/${Uri.encodeComponent(email)}',
+    final u = await _svc.graphCall(
+        'GET', '/users/${Uri.encodeComponent(email)}',
         query: {'\$select': 'id,displayName'});
     final targetId = (u.ok && u.data is Map) ? (u.data['id'] as String?) : null;
     if (targetId == null) {
@@ -161,16 +173,23 @@ class _MsActionsSheet extends StatelessWidget {
       // 404 = the address is not a Microsoft user of this directory. Anything
       // else (reconnect / missing consent / throttled) is NOT "user not found".
       if (u.ok || u.status == 404) {
-        _snack(context, crmT('crm.teams.user_not_found', 'Bu e-posta bir Microsoft kullanıcısına eşleşmiyor'), error: true);
+        _snack(
+            context,
+            crmT('crm.teams.user_not_found',
+                'This email does not match a Microsoft user'),
+            error: true);
       } else {
-        _fail(context, u, crmT('crm.teams.chat_failed', 'Teams mesajı gönderilemedi'));
+        _fail(context, u,
+            crmT('crm.teams.chat_failed', 'Could not send the Teams message'));
       }
       return;
     }
     final me = await _svc.graphCall('GET', '/me', query: {'\$select': 'id'});
     final myId = (me.ok && me.data is Map) ? (me.data['id'] as String?) : null;
     if (myId == null) {
-      if (context.mounted) _fail(context, me, crmT('crm.teams.chat_failed', 'Teams mesajı gönderilemedi'));
+      if (context.mounted)
+        _fail(context, me,
+            crmT('crm.teams.chat_failed', 'Could not send the Teams message'));
       return;
     }
     final chat = await _svc.graphCall('POST', '/chats', body: {
@@ -179,7 +198,8 @@ class _MsActionsSheet extends StatelessWidget {
         {
           '@odata.type': '#microsoft.graph.aadUserConversationMember',
           'roles': ['owner'],
-          'user@odata.bind': "https://graph.microsoft.com/v1.0/users('$targetId')",
+          'user@odata.bind':
+              "https://graph.microsoft.com/v1.0/users('$targetId')",
         },
         {
           '@odata.type': '#microsoft.graph.aadUserConversationMember',
@@ -188,25 +208,36 @@ class _MsActionsSheet extends StatelessWidget {
         },
       ],
     });
-    final chatId = (chat.ok && chat.data is Map) ? (chat.data['id'] as String?) : null;
+    final chatId =
+        (chat.ok && chat.data is Map) ? (chat.data['id'] as String?) : null;
     if (chatId == null) {
       if (!context.mounted) return;
       final kind = chat.problem?.kind;
-      if (kind == null || kind == GraphProblemKind.forbidden || kind == GraphProblemKind.failed || kind == GraphProblemKind.notFound) {
+      if (kind == null ||
+          kind == GraphProblemKind.forbidden ||
+          kind == GraphProblemKind.failed ||
+          kind == GraphProblemKind.notFound) {
         // Most common cause: the recipient is a shared mailbox / not Teams-licensed.
-        _snack(context, crmT('crm.teams.chat_no_teams', 'Bu kişiyle Teams sohbeti açılamadı (Teams hesabı olmayabilir).'), error: true);
+        _snack(
+            context,
+            crmT('crm.teams.chat_no_teams',
+                'Could not open a Teams chat with this person (they may not have Teams).'),
+            error: true);
       } else {
-        _fail(context, chat, crmT('crm.teams.chat_failed', 'Teams mesajı gönderilemedi'));
+        _fail(context, chat,
+            crmT('crm.teams.chat_failed', 'Could not send the Teams message'));
       }
       return;
     }
-    final sent = await _svc.graphCall('POST', '/chats/$chatId/messages',
-        body: {'body': {'content': msg.trim()}});
+    final sent = await _svc.graphCall('POST', '/chats/$chatId/messages', body: {
+      'body': {'content': msg.trim()}
+    });
     if (!context.mounted) return;
     if (sent.ok) {
-      _snack(context, crmT('crm.teams.chat_sent', 'Teams\'te mesaj gönderildi'));
+      _snack(context, crmT('crm.teams.chat_sent', 'Message sent on Teams'));
     } else {
-      _fail(context, sent, crmT('crm.teams.chat_failed', 'Teams mesajı gönderilemedi'));
+      _fail(context, sent,
+          crmT('crm.teams.chat_failed', 'Could not send the Teams message'));
     }
   }
 
@@ -225,23 +256,28 @@ class _MsActionsSheet extends StatelessWidget {
         'subject': composed.subject,
         'body': {'contentType': 'Text', 'content': composed.body},
         'toRecipients': [
-          {'emailAddress': {'address': email}}
+          {
+            'emailAddress': {'address': email}
+          }
         ],
       },
       'saveToSentItems': true,
     });
     if (!context.mounted) return;
     if (res.ok) {
-      _snack(context, '${crmT('crm.outlook_reply.sent', 'E-posta gönderildi')}: $email');
+      _snack(context,
+          '${crmT('crm.outlook_reply.sent', 'E-posta gönderildi')}: $email');
     } else {
-      _fail(context, res, crmT('crm.outlook_reply.failed', 'E-posta gönderilemedi'));
+      _fail(context, res,
+          crmT('crm.outlook_reply.failed', 'Email could not be sent'));
     }
   }
 
   // ── OneDrive attach ─────────────────────────────────────────────────────────
   Future<void> _attachFile(BuildContext context) async {
     Navigator.pop(context);
-    await showMsOneDrivePicker(context, entityType: 'contact', entityId: contactId);
+    await showMsOneDrivePicker(context,
+        entityType: 'contact', entityId: contactId);
   }
 
   // ── helpers ──────────────────────────────────────────────────────────────────
@@ -259,8 +295,12 @@ class _MsActionsSheet extends StatelessWidget {
           decoration: InputDecoration(hintText: hint),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(crmT('common.cancel', 'İptal'))),
-          TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: Text(crmT('crm.teams.send', 'Gönder'))),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(crmT('common.cancel', 'Cancel'))),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, ctrl.text),
+              child: Text(crmT('crm.teams.send', 'Send'))),
         ],
       ),
     );
@@ -295,7 +335,9 @@ class _ComposeSheetState extends State<_ComposeSheet> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        left: 16, right: 16, top: 16,
+        left: 16,
+        right: 16,
+        top: 16,
         bottom: MediaQuery.of(context).viewInsets.bottom + 16,
       ),
       child: Column(
@@ -307,22 +349,25 @@ class _ComposeSheetState extends State<_ComposeSheet> {
           const SizedBox(height: 8),
           TextField(
             controller: _subject,
-            decoration: InputDecoration(labelText: crmT('crm.outlook_reply.subject', 'Konu')),
+            decoration: InputDecoration(
+                labelText: crmT('crm.outlook_reply.subject', 'Konu')),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _body,
             maxLines: 5,
-            decoration: InputDecoration(labelText: crmT('crm.outlook_reply.body', 'Mesaj')),
+            decoration: InputDecoration(
+                labelText: crmT('crm.outlook_reply.body', 'Mesaj')),
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: () {
               if (_body.text.trim().isEmpty) return;
-              Navigator.pop(context, _Email(_subject.text.trim(), _body.text.trim()));
+              Navigator.pop(
+                  context, _Email(_subject.text.trim(), _body.text.trim()));
             },
             icon: const Icon(Icons.send),
-            label: Text(crmT('crm.teams.send', 'Gönder')),
+            label: Text(crmT('crm.teams.send', 'Send')),
           ),
         ],
       ),

@@ -42,7 +42,8 @@ class _MyOnboardingScreenState extends State<MyOnboardingScreen> {
       Logger.error('Failed to load onboarding tasks', e);
       if (mounted) {
         setState(() {
-          _errorMessage = essT('common.data_load_error', 'Veriler yüklenemedi');
+          _errorMessage = essT(
+              'common.data_load_error', 'An error occurred while loading data');
           _isLoading = false;
         });
       }
@@ -74,7 +75,7 @@ class _MyOnboardingScreenState extends State<MyOnboardingScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(essT('common.action_error', 'İşlem başarısız')),
+            content: Text(essT('common.action_error', 'Action failed')),
           ),
         );
       }
@@ -115,7 +116,8 @@ class _MyOnboardingScreenState extends State<MyOnboardingScreen> {
             child: Center(
               child: AppEmptyState(
                 icon: Icons.checklist_rtl,
-                title: essT('hr.onboarding.no_tasks', 'Oryantasyon görevi yok'),
+                title: essT(
+                    'hr.onboarding.no_tasks', 'No tasks on this checklist'),
               ),
             ),
           ),
@@ -124,7 +126,8 @@ class _MyOnboardingScreenState extends State<MyOnboardingScreen> {
     }
 
     final done = _tasks
-        .where((t) => t.status?.toLowerCase() == 'completed' ||
+        .where((t) =>
+            t.status?.toLowerCase() == 'completed' ||
             t.status?.toLowerCase() == 'done')
         .length;
 
@@ -165,7 +168,7 @@ class _ProgressHeader extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  essT('hr.onboarding.progress', 'İlerleme'),
+                  essT('hr.onboarding.progress', 'Progress'),
                   style: AppTypography.subhead
                       .copyWith(color: AppColors.secondaryLabel(context)),
                 ),
@@ -268,8 +271,7 @@ class _TaskCardState extends State<_TaskCard> {
                     children: [
                       Expanded(
                         child: Text(
-                          task.title ??
-                              essT('hr.onboarding.task', 'Görev'),
+                          task.title ?? essT('hr.onboarding.task', 'Task'),
                           style: AppTypography.headline,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -318,7 +320,7 @@ class _TaskCardState extends State<_TaskCard> {
                         if (task.overdue && !_isDone) ...[
                           const SizedBox(width: 6),
                           Text(
-                            essT('hr.onboarding.overdue', 'Gecikmiş'),
+                            essT('hr.onboarding.overdue', 'Overdue'),
                             style: AppTypography.caption2.copyWith(
                               color: AppColors.error,
                               fontWeight: FontWeight.w600,
@@ -344,7 +346,7 @@ class _TaskCardState extends State<_TaskCard> {
                       alignment: Alignment.centerLeft,
                       child: AppButton(
                         label: _isDone
-                            ? essT('common.completed', 'Tamamlandı')
+                            ? essT('common.completed', 'Completed')
                             : essT('hr.onboarding.complete', 'Tamamla'),
                         icon: _isDone ? Icons.check : Icons.done_all,
                         variant: _isDone

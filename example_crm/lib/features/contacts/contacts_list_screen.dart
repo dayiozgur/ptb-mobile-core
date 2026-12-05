@@ -115,12 +115,13 @@ class _ContactsListScreenState extends State<ContactsListScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.camera_alt_outlined),
-              title: Text(crmT('crm.contact.scan_camera', 'Kamera ile çek')),
+              title: Text(crmT('crm.contact.scan_camera', 'Take with camera')),
               onTap: () => Navigator.of(context).pop(CardScanSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: Text(crmT('crm.contact.scan_gallery', 'Galeriden seç')),
+              title:
+                  Text(crmT('crm.contact.scan_gallery', 'Choose from gallery')),
               onTap: () => Navigator.of(context).pop(CardScanSource.gallery),
             ),
           ],
@@ -141,9 +142,9 @@ class _ContactsListScreenState extends State<ContactsListScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(raw.isEmpty
               ? crmT('crm.contact.ocr_no_text',
-                  'Kartvizitten yazı okunamadı — daha net bir fotoğraf deneyin veya elle girin')
+                  'Could not read text from the card — try a clearer photo or enter manually')
               : crmT('crm.contact.ocr_no_parse',
-                  'Alanlar otomatik ayrıştırılamadı — okunan metinden elle girin')),
+                  'Fields could not be parsed automatically — enter them manually from the scanned text')),
           duration: const Duration(seconds: 3),
         ));
         await _quickAdd(initial: result);
@@ -154,7 +155,7 @@ class _ContactsListScreenState extends State<ContactsListScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(crmT('crm.contact.scan_failed',
-                'Tarama başarısız — izinleri kontrol edin'))));
+                'Scan failed — check permissions'))));
       }
     } finally {
       if (mounted) setState(() => _scanning = false);
@@ -164,7 +165,7 @@ class _ContactsListScreenState extends State<ContactsListScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: crmT('crm.contact.list_title', 'Kişiler'),
+      title: crmT('crm.contact.list_title', 'Contacts'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(
@@ -224,7 +225,7 @@ class _ContactsListScreenState extends State<ContactsListScreen> {
       return AppLoadFailedView(
         error: _error,
         message: crmT('crm.contact.load_failed',
-            'Kişiler yüklenemedi. Bu, kayıt olmadığı anlamına gelmez; tekrar deneyin.'),
+            'The contacts could not be loaded. This does not mean there are none; try again.'),
         onRetry: () => _load(_searchCtrl.text),
       );
     }
@@ -236,7 +237,7 @@ class _ContactsListScreenState extends State<ContactsListScreen> {
           Center(
             child: AppEmptyState(
                 icon: Icons.people_outline,
-                title: crmT('crm.contact.not_found', 'Kişi bulunamadı')),
+                title: crmT('crm.contact.not_found', 'Contact not found')),
           ),
           if (_searchCtrl.text.trim().isEmpty) crmSampleDataHint(),
         ],
@@ -350,8 +351,8 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
       Navigator.of(context).pop(true);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:
-              Text(crmT('crm.contact.create_failed', 'Kişi eklenemedi.'))));
+          content: Text(
+              crmT('crm.contact.create_failed', 'Could not add contact.'))));
     }
   }
 
@@ -368,8 +369,8 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
             children: [
               Text(
                   widget.initial != null
-                      ? crmT('crm.contact.from_card', 'Kartvizitten Kişi')
-                      : crmT('crm.contact.new', 'Yeni Kişi'),
+                      ? crmT('crm.contact.from_card', 'Contact from Card')
+                      : crmT('crm.contact.new', 'New Contact'),
                   style: AppTypography.headline),
               if (widget.initial != null) ...[
                 const SizedBox(width: AppSpacing.sm),

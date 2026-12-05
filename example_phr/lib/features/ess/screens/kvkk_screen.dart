@@ -29,9 +29,9 @@ class _KvkkScreenState extends State<KvkkScreen> {
     if (!granted) {
       final confirmed = await showDestructiveConfirm(
         context,
-        title: essT('kvkk.revoke_confirm_title', 'Rızayı geri al'),
+        title: essT('kvkk.revoke_confirm_title', 'Withdraw consent'),
         message: essT('kvkk.revoke_confirm',
-            'Bu rızayı geri almak istediğinize emin misiniz?'),
+            'Are you sure you want to revoke this consent?'),
         confirmLabel: essT('kvkk.revoke', 'Geri Al'),
         irreversible: false,
       );
@@ -43,9 +43,9 @@ class _KvkkScreenState extends State<KvkkScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(ok
           ? (granted
-              ? essT('kvkk.granted_ok', 'Rıza verildi ✓')
-              : essT('kvkk.revoked_ok', 'Rıza geri alındı ✓'))
-          : essT('common.action_failed', 'İşlem başarısız')),
+              ? essT('kvkk.granted_ok', 'Consent given ✓')
+              : essT('kvkk.revoked_ok', 'Consent withdrawn ✓'))
+          : essT('common.action_failed', 'Action failed')),
     ));
     if (ok) _ctrl.reload();
   }
@@ -53,7 +53,7 @@ class _KvkkScreenState extends State<KvkkScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('kvkk.title', 'KVKK Rızalarım'),
+      title: essT('kvkk.title', 'KVKK Consents'),
       showBackButton: true,
       onBack: () => context.pop(),
       actions: [
@@ -62,14 +62,15 @@ class _KvkkScreenState extends State<KvkkScreen> {
       child: AsyncView<List<KvkkConsentRow>>(
         controller: _ctrl,
         load: () => hrDocumentsService.myConsents(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyBuilder: (context) => Center(
           child: AppEmptyState(
             icon: Icons.privacy_tip_outlined,
-            title: essT('kvkk.empty_title', 'Rıza kaydı bulunamadı'),
+            title: essT('kvkk.empty_title', 'No consent types'),
             message: essT('kvkk.empty_message',
-                'Görüntülenecek bir KVKK rıza kategorisi yok.'),
+                'There are no KVKK consent types to display yet.'),
           ),
         ),
         builder: (context, d) => _content(context, d),
@@ -92,19 +93,21 @@ class _KvkkScreenState extends State<KvkkScreen> {
           const SizedBox(height: AppSpacing.sm),
           ...required.map((r) => Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: _ConsentCard(row: r, onSetConsent: (g) => _setConsent(r, g)),
+                child: _ConsentCard(
+                    row: r, onSetConsent: (g) => _setConsent(r, g)),
               )),
         ],
         if (optional.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.sm),
           _SectionHeader(
             icon: Icons.check_circle_outline,
-            title: essT('kvkk.optional', 'İsteğe bağlı'),
+            title: essT('kvkk.optional', 'Optional'),
           ),
           const SizedBox(height: AppSpacing.sm),
           ...optional.map((r) => Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: _ConsentCard(row: r, onSetConsent: (g) => _setConsent(r, g)),
+                child: _ConsentCard(
+                    row: r, onSetConsent: (g) => _setConsent(r, g)),
               )),
         ],
       ],
@@ -116,9 +119,9 @@ class _KvkkScreenState extends State<KvkkScreen> {
 String consentStateLabel(ConsentState state) {
   switch (state) {
     case ConsentState.granted:
-      return essT('kvkk.state.granted', 'Onaylandı');
+      return essT('kvkk.state.granted', 'Granted');
     case ConsentState.revoked:
-      return essT('kvkk.state.revoked', 'Geri alındı');
+      return essT('kvkk.state.revoked', 'Revoked');
     case ConsentState.none:
       return essT('kvkk.state.none', 'Karar verilmedi');
   }

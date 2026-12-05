@@ -466,8 +466,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
           matches = true; // geçersiz regex → doğrulamayı geçir
         }
         if (!matches) {
-          return v.regexMessage ??
-              _t('validation.pattern', 'Geçersiz format');
+          return v.regexMessage ?? _t('validation.pattern', 'Invalid format');
         }
       }
     }
@@ -702,9 +701,21 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
   }
 
   static const _readOnlySimpleTypes = {
-    'text', 'textarea', 'email', 'phone', 'number', 'currency',
-    'percentage', 'date', 'datetime', 'select', 'radio', 'multiselect',
-    'checkbox', 'lookup', 'url',
+    'text',
+    'textarea',
+    'email',
+    'phone',
+    'number',
+    'currency',
+    'percentage',
+    'date',
+    'datetime',
+    'select',
+    'radio',
+    'multiselect',
+    'checkbox',
+    'lookup',
+    'url',
   };
 
   /// Salt-okunur alan gösterimi — etiket (küçük/ikincil) + değer (gövde),

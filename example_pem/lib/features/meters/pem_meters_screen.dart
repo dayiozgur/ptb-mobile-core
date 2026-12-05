@@ -60,7 +60,7 @@ class _PemMetersScreenState extends State<PemMetersScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: widget.title ?? pemT('energy.meter.list_title', 'Sayaçlar'),
+      title: widget.title ?? pemT('energy.meter.list_title', 'Meters'),
       onBack: () => Navigator.of(context).maybePop(),
       actions: [
         AppIconButton(
@@ -77,7 +77,7 @@ class _PemMetersScreenState extends State<PemMetersScreen> {
     if (_loading) return const Center(child: AppLoadingIndicator());
     if (_error != null) {
       return PemErrorState(
-        title: pemT('energy.meter.load_error', 'Sayaçlar yüklenemedi'),
+        title: pemT('energy.meter.load_error', 'Failed to load meters'),
         onRetry: () => _load(),
       );
     }
@@ -86,9 +86,9 @@ class _PemMetersScreenState extends State<PemMetersScreen> {
         onRefresh: () => _load(silent: true),
         child: PemScrollableEmpty(
           icon: Icons.speed_outlined,
-          title: pemT('pem.mobile.no_meters', 'Henüz sayaç yok'),
-          message: pemT('energy.meter.subtitle',
-              'Tesislerinizi ve enerji sayaçlarınızı tanımlayın'),
+          title: pemT('pem.mobile.no_meters', 'No meters yet'),
+          message: pemT(
+              'energy.meter.subtitle', 'Define your sites and energy meters'),
         ),
       );
     }

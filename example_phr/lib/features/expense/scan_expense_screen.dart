@@ -84,7 +84,7 @@ class _ScanExpenseScreenState extends State<ScanExpenseScreen> {
     if (result.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(essT('expense.scan_empty',
-            'Fiş okunamadı — bilgileri elle girebilirsiniz')),
+            'Could not read the receipt - you can enter the details manually')),
       ));
       _openForm(result);
       return;
@@ -116,7 +116,7 @@ class _ScanExpenseScreenState extends State<ScanExpenseScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('expense.scan_title', 'Fiş/Fatura Tara'),
+      title: essT('expense.scan_title', 'Scan receipt / invoice'),
       showBackButton: true,
       onBack: () => Navigator.of(context).maybePop(),
       child: ListView(
@@ -134,18 +134,19 @@ class _ScanExpenseScreenState extends State<ScanExpenseScreen> {
                           color: AppColors.primary, size: 22),
                       const SizedBox(width: AppSpacing.sm),
                       Text(
-                        essT('expense.scan_hint_title', 'Fişi çerçeveye alın'),
+                        essT('expense.scan_hint_title', 'Frame the receipt'),
                         style: AppTypography.headline,
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    essT('expense.scan_hint',
-                        'Tutar, KDV ve tarih otomatik okunur. Cihazda işlenir — '
-                        'görüntü sunucuya gönderilmez. Okunanları formda kontrol edin.'),
-                    style: AppTypography.footnote.copyWith(
-                        color: AppColors.secondaryLabel(context)),
+                    essT(
+                        'expense.scan_hint',
+                        'Amount, VAT and date are read automatically. Processed on the device - '
+                            'the image is not sent to a server. Check the result in the form.'),
+                    style: AppTypography.footnote
+                        .copyWith(color: AppColors.secondaryLabel(context)),
                   ),
                 ],
               ),
@@ -161,7 +162,7 @@ class _ScanExpenseScreenState extends State<ScanExpenseScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
-            label: essT('expense.scan_gallery', 'Galeriden Seç'),
+            label: essT('expense.scan_gallery', 'Choose from gallery'),
             icon: Icons.photo_library_outlined,
             variant: AppButtonVariant.secondary,
             onPressed: _busy ? null : () => _scan(DocumentScanSource.gallery),
@@ -239,13 +240,13 @@ class _ReceiptReviewSheetState extends State<_ReceiptReviewSheet> {
               Icon(Icons.receipt_long_outlined,
                   size: 18, color: AppColors.primary),
               const SizedBox(width: AppSpacing.sm),
-              Text(essT('expense.review_title', 'Okunan Fiş Bilgileri'),
+              Text(essT('expense.review_title', 'Scanned receipt details'),
                   style: AppTypography.headline),
             ]),
             const SizedBox(height: 2),
             Text(
                 essT('expense.review_hint',
-                    'Bilgileri kontrol edip düzeltin. Kırmızı alanlar düşük güvenle okundu.'),
+                    'Check and correct the details. Red fields were read with low confidence.'),
                 style: AppTypography.caption1
                     .copyWith(color: AppColors.secondaryLabel(context))),
             if (r.imagePath != null && r.fieldBoxes.isNotEmpty) ...[
@@ -260,7 +261,7 @@ class _ReceiptReviewSheetState extends State<_ReceiptReviewSheet> {
               ),
             ],
             const SizedBox(height: AppSpacing.md),
-            _field(_merchant, essT('expense.f_merchant', 'İşletme'),
+            _field(_merchant, essT('expense.f_merchant', 'Merchant'),
                 _low('merchant')),
             const SizedBox(height: AppSpacing.sm),
             _field(_total, essT('expense.f_total', 'Tutar'), _low('total'),
@@ -333,10 +334,12 @@ class _ReceiptReviewSheetState extends State<_ReceiptReviewSheet> {
         isDense: true,
         border: const OutlineInputBorder(),
         enabledBorder: low
-            ? const OutlineInputBorder(borderSide: BorderSide(color: AppColors.error))
+            ? const OutlineInputBorder(
+                borderSide: BorderSide(color: AppColors.error))
             : const OutlineInputBorder(),
-        helperText:
-            low ? essT('expense.low_conf', 'Düşük güven — kontrol edin') : null,
+        helperText: low
+            ? essT('expense.low_conf', 'Low confidence - please check')
+            : null,
         helperStyle: low ? const TextStyle(color: AppColors.error) : null,
       ),
     );

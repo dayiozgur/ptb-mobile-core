@@ -24,7 +24,7 @@ import '../../ess/ess_common.dart';
   }
   if (isLeave || s == 'leave') {
     return (
-      label: essT('hr.pdks.status_leave', 'İzinli'),
+      label: essT('hr.pdks.status_leave', 'On leave'),
       variant: AppBadgeVariant.info
     );
   }
@@ -41,7 +41,7 @@ import '../../ess/ess_common.dart';
       );
     case 'off':
       return (
-        label: essT('hr.pdks.status_off', 'Çalışma dışı'),
+        label: essT('hr.pdks.status_off', 'Non-working'),
         variant: AppBadgeVariant.neutral
       );
     default:

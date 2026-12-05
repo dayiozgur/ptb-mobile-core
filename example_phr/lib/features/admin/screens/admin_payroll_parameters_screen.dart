@@ -41,7 +41,8 @@ class _AdminPayrollParametersScreenState
       child: AsyncView<List<PayrollParameter>>(
         controller: _ctrl,
         load: () => adminPayrollService.parameters(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.tune_outlined,
         emptyTitle: essT('payroll.parameters.empty', 'Parametre yok'),
@@ -64,7 +65,8 @@ class _AdminPayrollParametersScreenState
 /// Bir oranı yüzde biçiminde göster (0.14 → `%14`).
 String _pct(num rate) {
   final v = rate * 100;
-  final s = v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+  final s =
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
   return '%$s';
 }
 
@@ -103,7 +105,8 @@ class _ParameterCard extends StatelessWidget {
                       AppBadge(
                         label: param.isGlobalDefault
                             ? essT('payroll.parameters.global', 'Genel')
-                            : essT('payroll.parameters.tenant', 'Kuruma özel'),
+                            : essT('payroll.parameters.tenant',
+                                'Organization-specific'),
                         variant: param.isGlobalDefault
                             ? AppBadgeVariant.neutral
                             : AppBadgeVariant.info,
@@ -113,7 +116,7 @@ class _ParameterCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${essT('payroll.parameters.min_wage', 'Asgari brüt')}: '
+                    '${essT('payroll.parameters.min_wage', 'Minimum gross wage')}: '
                     '${essMoney(param.minimumWageGross)}',
                     style: AppTypography.caption1
                         .copyWith(color: AppColors.tertiaryLabel(context)),
@@ -145,20 +148,24 @@ class _ParameterSheet extends StatelessWidget {
     final maxH = MediaQuery.of(context).size.height * 0.85;
 
     final rates = <_Entry>[
-      _Entry(essT('payroll.parameters.sgk_employee', 'SGK işçi'),
+      _Entry(
+          essT('payroll.parameters.sgk_employee', 'Social security (employee)'),
           _pct(param.sgkEmployeeRate)),
-      _Entry(essT('payroll.parameters.unemp_employee', 'İşsizlik işçi'),
+      _Entry(
+          essT('payroll.parameters.unemp_employee', 'Unemployment (employee)'),
           _pct(param.unemploymentEmployeeRate)),
-      _Entry(essT('payroll.parameters.sgk_employer', 'SGK işveren'),
+      _Entry(
+          essT('payroll.parameters.sgk_employer', 'Social security (employer)'),
           _pct(param.sgkEmployerRate)),
-      _Entry(essT('payroll.parameters.unemp_employer', 'İşsizlik işveren'),
+      _Entry(
+          essT('payroll.parameters.unemp_employer', 'Unemployment (employer)'),
           _pct(param.unemploymentEmployerRate)),
       _Entry(essT('payroll.parameters.stamp_tax', 'Damga vergisi'),
           _pct(param.stampTaxRate)),
     ];
 
     final bases = <_Entry>[
-      _Entry(essT('payroll.parameters.min_wage', 'Asgari brüt'),
+      _Entry(essT('payroll.parameters.min_wage', 'Minimum gross wage'),
           essMoney(param.minimumWageGross)),
       _Entry(essT('payroll.parameters.sgk_floor', 'SGK taban'),
           essMoney(param.sgkFloor)),
@@ -197,7 +204,7 @@ class _ParameterSheet extends StatelessWidget {
                 ),
                 children: [
                   Text(
-                    '${param.year} — ${param.isGlobalDefault ? essT('payroll.parameters.global', 'Genel') : essT('payroll.parameters.tenant', 'Kuruma özel')}',
+                    '${param.year} — ${param.isGlobalDefault ? essT('payroll.parameters.global', 'Genel') : essT('payroll.parameters.tenant', 'Organization-specific')}',
                     style: AppTypography.title3,
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -206,7 +213,8 @@ class _ParameterSheet extends StatelessWidget {
                       entries: rates),
                   const SizedBox(height: AppSpacing.md),
                   _Section(
-                      title: essT('payroll.parameters.bases', 'Matrah/Tavanlar'),
+                      title:
+                          essT('payroll.parameters.bases', 'Matrah/Tavanlar'),
                       entries: bases),
                   if (param.incomeTaxBrackets.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.md),
@@ -223,7 +231,7 @@ class _ParameterSheet extends StatelessWidget {
                           entry: _Entry(
                             b.upto == null
                                 ? essT('payroll.parameters.bracket_top',
-                                    'Üst dilim')
+                                    'Bracket ceiling')
                                 : '≤ ${essMoney(b.upto!)}',
                             _pct(b.rate),
                           ),

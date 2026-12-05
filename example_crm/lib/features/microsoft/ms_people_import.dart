@@ -18,7 +18,8 @@ Future<bool> showMsPeopleImport(
   if (!context.mounted) return false;
   if (connected == null) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(crmT('integrations.ms.not_connected', 'Microsoft hesabı bağlı değil')),
+      content: Text(crmT(
+          'integrations.ms.not_connected', 'Microsoft account not connected')),
     ));
     return false;
   }
@@ -47,14 +48,16 @@ class _Person {
   bool existing;
   bool added = false;
   bool adding = false;
-  _Person(this.name, this.email, this.title, this.company, this.first, this.last,
+  _Person(
+      this.name, this.email, this.title, this.company, this.first, this.last,
       {this.existing = false});
 }
 
 class _PeopleImportSheet extends StatefulWidget {
   final ContactsService contactsService;
   final Set<String> existingEmails;
-  const _PeopleImportSheet({required this.contactsService, required this.existingEmails});
+  const _PeopleImportSheet(
+      {required this.contactsService, required this.existingEmails});
   @override
   State<_PeopleImportSheet> createState() => _PeopleImportSheetState();
 }
@@ -78,13 +81,15 @@ class _PeopleImportSheetState extends State<_PeopleImportSheet> {
     setState(() => _loading = true);
     final res = await _svc.graphCall('GET', '/me/people', query: {
       '\$top': '25',
-      '\$select': 'displayName,givenName,surname,scoredEmailAddresses,jobTitle,companyName,personType',
+      '\$select':
+          'displayName,givenName,surname,scoredEmailAddresses,jobTitle,companyName,personType',
     });
     if (!mounted) return;
     if (!res.ok || res.data is! Map) {
       setState(() {
         _people = const [];
-        _problem = res.problem ?? const GraphProblem(kind: GraphProblemKind.failed);
+        _problem =
+            res.problem ?? const GraphProblem(kind: GraphProblemKind.failed);
         _loading = false;
       });
       return;
@@ -113,13 +118,17 @@ class _PeopleImportSheetState extends State<_PeopleImportSheet> {
       }
     }
     if (email.isEmpty) return null;
-    final cls = (p['personType'] is Map) ? p['personType']['class'] as String? : 'Person';
+    final cls = (p['personType'] is Map)
+        ? p['personType']['class'] as String?
+        : 'Person';
     if ((cls ?? 'Person') != 'Person') return null;
     String? first = p['givenName'] as String?;
     String? last = p['surname'] as String?;
     final display = (p['displayName'] as String?) ??
         [first, last].where((e) => e != null && e.isNotEmpty).join(' ');
-    if ((first == null || first.isEmpty) && (last == null || last.isEmpty) && display.isNotEmpty) {
+    if ((first == null || first.isEmpty) &&
+        (last == null || last.isEmpty) &&
+        display.isNotEmpty) {
       final parts = display.trim().split(RegExp(r'\s+'));
       first = parts.isNotEmpty ? parts.first : display;
       last = parts.length > 1 ? parts.sublist(1).join(' ') : null;
@@ -152,7 +161,8 @@ class _PeopleImportSheetState extends State<_PeopleImportSheet> {
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(id != null
-          ? crmT('crm.people.add_ok', '{{name}} kişi olarak eklendi.').replaceAll('{{name}}', p.name)
+          ? crmT('crm.people.add_ok', '{{name}} added as a contact.')
+              .replaceAll('{{name}}', p.name)
           : crmT('crm.people.load_failed', 'Eklenemedi.')),
       backgroundColor: id != null ? null : Colors.red.shade700,
     ));
@@ -164,40 +174,57 @@ class _PeopleImportSheetState extends State<_PeopleImportSheet> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Text(crmT('crm.people.hint',
-              'Microsoft hesabınızda sık çalıştığınız kişiler. CRM\'de olmayanları ekleyin.'),
-              style: TextStyle(color: Theme.of(context).textTheme.bodySmall?.color)),
+          child: Text(
+              crmT('crm.people.hint',
+                  'People you frequently work with, from your Microsoft account. Add the ones missing from your CRM.'),
+              style: TextStyle(
+                  color: Theme.of(context).textTheme.bodySmall?.color)),
         ),
         Expanded(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
               : _problem != null
                   ? MsProblemView(problem: _problem!, onRetry: _load)
-              : (_people.isEmpty
-                  ? Center(child: Text(crmT('crm.people.empty', 'Önerilen kişi bulunamadı.')))
-                  : ListView.separated(
-                      itemCount: _people.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (_, i) {
-                        final p = _people[i];
-                        return ListTile(
-                          title: Text(p.name),
-                          subtitle: Text(
-                            [p.email, p.title, p.company].where((e) => e != null && e.isNotEmpty).join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: p.existing
-                              ? Text(crmT('crm.people.already', 'Zaten kayıtlı'),
-                                  style: Theme.of(context).textTheme.bodySmall)
-                              : (p.added
-                                  ? const Icon(Icons.check, color: Colors.green)
-                                  : (p.adding
-                                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                                      : TextButton(onPressed: () => _add(p), child: Text(crmT('crm.people.add', 'Ekle'))))),
-                        );
-                      },
-                    )),
+                  : (_people.isEmpty
+                      ? Center(
+                          child: Text(crmT('crm.people.empty',
+                              'No suggested people found.')))
+                      : ListView.separated(
+                          itemCount: _people.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (_, i) {
+                            final p = _people[i];
+                            return ListTile(
+                              title: Text(p.name),
+                              subtitle: Text(
+                                [p.email, p.title, p.company]
+                                    .where((e) => e != null && e.isNotEmpty)
+                                    .join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: p.existing
+                                  ? Text(
+                                      crmT('crm.people.already',
+                                          'Already a contact'),
+                                      style:
+                                          Theme.of(context).textTheme.bodySmall)
+                                  : (p.added
+                                      ? const Icon(Icons.check,
+                                          color: Colors.green)
+                                      : (p.adding
+                                          ? const SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: CircularProgressIndicator(
+                                                  strokeWidth: 2))
+                                          : TextButton(
+                                              onPressed: () => _add(p),
+                                              child: Text(crmT(
+                                                  'crm.people.add', 'Ekle'))))),
+                            );
+                          },
+                        )),
         ),
         SafeArea(
           child: Padding(

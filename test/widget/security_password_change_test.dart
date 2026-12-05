@@ -28,7 +28,7 @@ void main() {
   Future<void> openSheet(WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: SecurityScreen()));
     await tester.pumpAndSettle();
-    final tile = find.text('Şifre Değiştir').first;
+    final tile = find.text('Change Password').first;
     await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
     await tester.tap(tile);
@@ -45,7 +45,7 @@ void main() {
     await tester.enterText(field('security.password.current'), current);
     await tester.enterText(field('security.password.new'), newPw);
     await tester.enterText(field('security.password.confirm'), newPw);
-    final submit = find.text('Şifreyi Güncelle');
+    final submit = find.text('Update Password');
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     await tester.tap(submit);
@@ -66,7 +66,7 @@ void main() {
 
     await fillAndSubmit(tester, current: '');
 
-    expect(find.text('Mevcut şifrenizi girin.'), findsOneWidget);
+    expect(find.text('Enter your current password'), findsOneWidget);
     verifyNever(() => auth.changePasswordVerified(
           currentPassword: any(named: 'currentPassword'),
           newPassword: any(named: 'newPassword'),
@@ -84,8 +84,8 @@ void main() {
           currentPassword: 'OldPassw0rd!',
           newPassword: 'NewPassw0rd!',
         )).called(1);
-    expect(find.text('Mevcut şifre hatalı.'), findsOneWidget);
-    expect(find.text('Şifreyi Güncelle'), findsOneWidget);
+    expect(find.text('Current password is incorrect'), findsOneWidget);
+    expect(find.text('Update Password'), findsOneWidget);
   });
 
   testWidgets('rate limit shows its own message, not wrong password',
@@ -97,9 +97,9 @@ void main() {
 
     expect(
         find.text(
-            'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.'),
+            'Too many attempts. Please wait a moment and try again'),
         findsOneWidget);
-    expect(find.text('Mevcut şifre hatalı.'), findsNothing);
+    expect(find.text('Current password is incorrect'), findsNothing);
   });
 
   testWidgets('network error shows the generic error', (tester) async {
@@ -108,8 +108,8 @@ void main() {
 
     await fillAndSubmit(tester, current: 'OldPassw0rd!');
 
-    expect(find.text('Şifre güncellenemedi.'), findsOneWidget);
-    expect(find.text('Mevcut şifre hatalı.'), findsNothing);
+    expect(find.text('Could not update password.'), findsOneWidget);
+    expect(find.text('Current password is incorrect'), findsNothing);
   });
 
   /// First attempt (no code) → the server asks for the second factor; the
@@ -136,15 +136,15 @@ void main() {
 
     // the reason + the code field appear; the generic error does not
     expect(find.byKey(const Key('security.password.mfa_code')), findsOneWidget);
-    expect(find.textContaining('6 haneli kodu girin'), findsOneWidget);
-    expect(find.text('Şifre güncellenemedi.'), findsNothing);
+    expect(find.textContaining('enter the 6-digit code'), findsOneWidget);
+    expect(find.text('Could not update password.'), findsNothing);
 
     await tester.enterText(
         find.descendant(
             of: find.byKey(const Key('security.password.mfa_code')),
             matching: find.byType(TextFormField)),
         '123456');
-    final submit = find.text('Şifreyi Güncelle');
+    final submit = find.text('Update Password');
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     await tester.tap(submit);
@@ -155,7 +155,7 @@ void main() {
           newPassword: 'NewPassw0rd!',
           mfaCode: '123456',
         )).called(1);
-    expect(find.text('Şifreniz güncellendi.'), findsOneWidget);
+    expect(find.text('Your password has been updated.'), findsOneWidget);
   });
 
   testWidgets('a wrong authenticator code is shown on the code field',
@@ -169,15 +169,15 @@ void main() {
             of: find.byKey(const Key('security.password.mfa_code')),
             matching: find.byType(TextFormField)),
         '000000');
-    final submit = find.text('Şifreyi Güncelle');
+    final submit = find.text('Update Password');
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     await tester.tap(submit);
     await tester.pumpAndSettle();
 
-    expect(find.text('Girdiğiniz kod hatalı.'), findsOneWidget);
-    expect(find.text('Mevcut şifre hatalı.'), findsNothing);
-    expect(find.text('Şifreyi Güncelle'), findsOneWidget);
+    expect(find.text('The code you entered is incorrect.'), findsOneWidget);
+    expect(find.text('Current password is incorrect'), findsNothing);
+    expect(find.text('Update Password'), findsOneWidget);
   });
 
   testWidgets('secure password change: asks to sign in again (web wording)',
@@ -187,8 +187,8 @@ void main() {
 
     await fillAndSubmit(tester, current: 'OldPassw0rd!');
 
-    expect(find.textContaining('çıkış yapıp yeniden giriş yapın'),
+    expect(find.textContaining('sign out and sign in again'),
         findsOneWidget);
-    expect(find.text('Mevcut şifre hatalı.'), findsNothing);
+    expect(find.text('Current password is incorrect'), findsNothing);
   });
 }

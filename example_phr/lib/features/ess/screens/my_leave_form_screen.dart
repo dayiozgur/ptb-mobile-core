@@ -71,7 +71,7 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
           .map((r) => _LeaveTypeOption(
                 r['id'] as String,
                 (r['name'] as String?) ??
-                    essT('hr.leave.leave_type', 'İzin türü'),
+                    essT('hr.leave.leave_type', 'Leave type'),
               ))
           .toList();
     } catch (e) {
@@ -83,7 +83,7 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
           .where((b) => b.leaveTypeId != null)
           .map((b) => _LeaveTypeOption(
                 b.leaveTypeId!,
-                b.leaveTypeName ?? essT('hr.leave.leave_type', 'İzin türü'),
+                b.leaveTypeName ?? essT('hr.leave.leave_type', 'Leave type'),
               ))
           .toList();
     }
@@ -109,7 +109,7 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
     if (!_isValid || _submitting) return;
     if (_endDate!.isBefore(_startDate!)) {
       _snack(essT('hr.leave.end_before_start',
-          'Bitiş tarihi başlangıçtan önce olamaz'));
+          'End date cannot be before the start date'));
       return;
     }
 
@@ -119,7 +119,7 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
       final tenantId = sl<TenantService>().currentTenantId;
       final uid = supabase.auth.currentUser?.id;
       if (staffId == null) {
-        throw Exception(essT('hr.leave.no_staff', 'Personel kaydı bulunamadı'));
+        throw Exception(essT('hr.leave.no_staff', 'Staff record not found'));
       }
 
       final note = _noteController.text.trim();
@@ -136,7 +136,7 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
       });
 
       if (mounted) {
-        _snack(essT('hr.leave.created', 'İzin talebi oluşturuldu'),
+        _snack(essT('hr.leave.created', 'Leave request created'),
             success: true);
         Navigator.of(context).pop(true);
       }
@@ -180,8 +180,8 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     AppDropdown<String>(
-                      label: essT('hr.leave.leave_type', 'İzin türü'),
-                      placeholder: essT('common.select', 'Seçiniz'),
+                      label: essT('hr.leave.leave_type', 'Leave type'),
+                      placeholder: essT('common.select', 'Select'),
                       prefixIcon: Icons.category_outlined,
                       value: _leaveTypeId,
                       items: _types
@@ -192,7 +192,7 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppDatePicker(
-                      label: essT('hr.leave.start_date', 'Başlangıç tarihi'),
+                      label: essT('hr.leave.start_date', 'Start date'),
                       prefixIcon: Icons.event,
                       value: _startDate,
                       onChanged: (d) => setState(() {
@@ -206,7 +206,7 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppDatePicker(
-                      label: essT('hr.leave.end_date', 'Bitiş tarihi'),
+                      label: essT('hr.leave.end_date', 'End date'),
                       prefixIcon: Icons.event_available,
                       value: _endDate,
                       minDate: _startDate,
@@ -214,9 +214,9 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
-                      label: essT('hr.leave.note', 'Not (isteğe bağlı)'),
+                      label: essT('hr.leave.note', 'Note (optional)'),
                       placeholder:
-                          essT('hr.leave.note_hint', 'Açıklama ekleyin'),
+                          essT('hr.leave.note_hint', 'Add a description'),
                       controller: _noteController,
                       maxLines: 3,
                     ),
@@ -230,7 +230,7 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
                     ],
                     const SizedBox(height: AppSpacing.xl),
                     AppButton(
-                      label: essT('common.submit', 'Gönder'),
+                      label: essT('common.submit', 'Submit'),
                       icon: Icons.check,
                       isLoading: _submitting,
                       onPressed: _isValid ? _submit : null,

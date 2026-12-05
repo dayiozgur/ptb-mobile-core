@@ -42,14 +42,13 @@ class _PpmGanttTabState extends State<PpmGanttTab> {
     return AsyncView<List<GenericEntity>>(
       controller: _ctrl,
       load: _load,
-      errorFallback: ppmT('ppm.gantt.load_error', 'Zaman çizelgesi yüklenemedi'),
+      errorFallback: ppmT('ppm.gantt.load_error', 'Could not load timeline'),
       isEmpty: (d) => d.isEmpty,
       emptyBuilder: (context) => Center(
         child: AppEmptyState(
           icon: Icons.timeline_outlined,
-          title: ppmT('ppm.gantt.empty_title', 'Zaman çizelgesi yok'),
-          message: ppmT(
-              'ppm.gantt.empty_msg', 'Bitiş tarihi olan görev bulunmuyor.'),
+          title: ppmT('ppm.gantt.empty_title', 'No timeline'),
+          message: ppmT('ppm.gantt.empty_msg', 'No tasks with a due date.'),
         ),
       ),
       builder: (context, tasks) => _gantt(context, tasks),
@@ -74,14 +73,14 @@ class _PpmGanttTabState extends State<PpmGanttTab> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(_fmt(minD),
-                  style: AppTypography.caption1.copyWith(
-                      color: AppColors.textSecondary(brightness))),
+                  style: AppTypography.caption1
+                      .copyWith(color: AppColors.textSecondary(brightness))),
               Text('${tasks.length} ${ppmT('ppm.gantt.tasks_unit', 'görev')}',
-                  style: AppTypography.caption1.copyWith(
-                      color: AppColors.textSecondary(brightness))),
+                  style: AppTypography.caption1
+                      .copyWith(color: AppColors.textSecondary(brightness))),
               Text(_fmt(maxD),
-                  style: AppTypography.caption1.copyWith(
-                      color: AppColors.textSecondary(brightness))),
+                  style: AppTypography.caption1
+                      .copyWith(color: AppColors.textSecondary(brightness))),
             ],
           ),
         ),
@@ -108,8 +107,8 @@ class _PpmGanttTabState extends State<PpmGanttTab> {
     final barColor = _statusColor(t.status);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md, vertical: 5),
+      padding:
+          const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

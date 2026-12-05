@@ -57,8 +57,7 @@ class _PemLoadProfileScreenState extends State<PemLoadProfileScreen> {
       _error = null;
     });
     try {
-      final p =
-          await _service.loadProfile(_siteId == _all ? null : _siteId);
+      final p = await _service.loadProfile(_siteId == _all ? null : _siteId);
       if (!mounted) return;
       setState(() {
         _points = p;
@@ -78,7 +77,7 @@ class _PemLoadProfileScreenState extends State<PemLoadProfileScreen> {
   Widget build(BuildContext context) {
     return AppScaffold(
       title: widget.title ??
-          pemT('energy.loadprofile.title', 'Yük Profili ve Puant Talebi'),
+          pemT('energy.loadprofile.title', 'Load Profile & Peak Demand'),
       onBack: () => Navigator.of(context).maybePop(),
       actions: [
         AppIconButton(
@@ -103,7 +102,7 @@ class _PemLoadProfileScreenState extends State<PemLoadProfileScreen> {
               DropdownMenuItem(
                 value: _all,
                 child: Text(pemT(
-                    'energy.loadprofile.all_sites', 'Tüm sahalar (portföy)')),
+                    'energy.loadprofile.all_sites', 'All sites (portfolio)')),
               ),
               for (final s in _sites)
                 DropdownMenuItem(
@@ -138,7 +137,7 @@ class _PemLoadProfileScreenState extends State<PemLoadProfileScreen> {
         AppEmptyState(
           icon: Icons.error_outline,
           title: pemT('energy.loadprofile.load_error',
-              'Yük profili yüklenemedi. Lütfen tekrar deneyin.'),
+              'Could not load the load profile. Please try again.'),
           actionLabel: pemT('common.retry', 'Yeniden dene'),
           onAction: _load,
           compact: true,
@@ -149,20 +148,21 @@ class _PemLoadProfileScreenState extends State<PemLoadProfileScreen> {
       return [
         PemSection(
           title: pemT('energy.loadprofile.chart_title',
-              'Haftanın gününe göre ortalama tüketim'),
+              'Average consumption by day of week'),
           child: PemInlineEmpty(
             icon: Icons.sensors_off_outlined,
             message: pemT('energy.loadprofile.no_data',
-                'Bu dönem için tüketim verisi yok.'),
+                'No daily consumption data for this period. This screen needs daily data (import or a connected meter); manually entered monthly readings do not appear here.'),
           ),
         ),
       ];
     }
     final total = _points.fold<double>(0, (s, p) => s + p.totalConsumptionKwh);
     final days = _points.fold<int>(0, (s, p) => s + p.dayCount);
-    final peak = _points.fold<double>(0, (m, p) => math.max(m, p.maxPeakDemandKw));
-    final peakDay = _points.reduce(
-        (a, b) => b.avgConsumptionKwh > a.avgConsumptionKwh ? b : a);
+    final peak =
+        _points.fold<double>(0, (m, p) => math.max(m, p.maxPeakDemandKw));
+    final peakDay = _points
+        .reduce((a, b) => b.avgConsumptionKwh > a.avgConsumptionKwh ? b : a);
     return [
       const SizedBox(height: AppSpacing.md),
       LayoutBuilder(builder: (context, c) {
@@ -172,7 +172,7 @@ class _PemLoadProfileScreenState extends State<PemLoadProfileScreen> {
               width: w,
               child: PemKpiTile(
                   label: pemT('energy.loadprofile.kpi_avg_daily',
-                      'Ort. günlük tüketim'),
+                      'Avg daily consumption'),
                   value: pemKwh(days > 0 ? total / days : 0),
                   icon: Icons.bolt)),
           const SizedBox(width: AppSpacing.sm),
@@ -186,13 +186,14 @@ class _PemLoadProfileScreenState extends State<PemLoadProfileScreen> {
           SizedBox(
               width: w,
               child: PemKpiTile(
-                  label: pemT('energy.loadprofile.kpi_peak_day', 'Puant gün'),
+                  label:
+                      pemT('energy.loadprofile.kpi_peak_day', 'Peak weekday'),
                   value: pemDowLabel(peakDay.dow),
                   icon: Icons.event)),
         ]);
       }),
       PemSection(
-        title: pemT('energy.loadprofile.table_title', 'Gün bazında döküm'),
+        title: pemT('energy.loadprofile.table_title', 'Weekday breakdown'),
         child: PemLoadProfileTable(points: _points),
       ),
     ];

@@ -92,7 +92,7 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
   Widget build(BuildContext context) {
     return AppScaffold(
       title: widget.title ??
-          pemT('energy.anomalies.title', 'Tüketim Anomalileri'),
+          pemT('energy.anomalies.title', 'Consumption Anomalies'),
       onBack: () => Navigator.of(context).maybePop(),
       actions: [
         AppIconButton(
@@ -109,14 +109,14 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
     if (_sitesLoading) return const Center(child: AppLoadingIndicator());
     if (_sitesError != null) {
       return PemErrorState(
-        title: pemT('pem.mobile.sites_load_error', 'Sahalar yüklenemedi'),
+        title: pemT('pem.mobile.sites_load_error', 'Could not load sites'),
         onRetry: _loadSites,
       );
     }
     if (_sites.isEmpty) {
       return PemScrollableEmpty(
         icon: Icons.location_city_outlined,
-        title: pemT('energy.meter.no_sites_title', 'Henüz tesis yok'),
+        title: pemT('energy.meter.no_sites_title', 'No sites yet'),
       );
     }
     return ListView(
@@ -131,7 +131,7 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
             border: const OutlineInputBorder(),
             isDense: true,
           ),
-          hint: Text(pemT('energy.anomalies.select_site', 'Bir saha seçin…')),
+          hint: Text(pemT('energy.anomalies.select_site', 'Select a site…')),
           items: [
             for (final s in _sites)
               DropdownMenuItem(
@@ -144,7 +144,7 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
         const SizedBox(height: AppSpacing.sm),
         Text(
           pemT('pem.mobile.anomaly_window',
-              'Referans: 120–30 gün önce · Tespit: son 30 gün · σ = 2'),
+              'Baseline: 120–30 days ago · Detection: last 30 days · σ = 2'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         ..._resultWidgets(),
@@ -168,7 +168,7 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
         AppEmptyState(
           icon: Icons.error_outline,
           title: pemT('energy.anomalies.load_error',
-              'Anomali tespiti çalıştırılamadı. Lütfen tekrar deneyin.'),
+              'Could not run anomaly detection. Please try again.'),
           actionLabel: pemT('common.retry', 'Yeniden dene'),
           onAction: () => _pick(_siteId),
           compact: true,
@@ -180,11 +180,11 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
     if (r.days.isEmpty) {
       return [
         PemSection(
-          title: pemT('energy.anomalies.list_title', 'Günlük sonuçlar'),
+          title: pemT('energy.anomalies.list_title', 'Daily results'),
           child: PemInlineEmpty(
             icon: Icons.sensors_off_outlined,
             message: pemT('energy.anomalies.no_data',
-                'Bu pencere için incelenecek günlük veri yok.'),
+                'No daily data to analyse for this window. Anomaly detection needs daily data (import or a connected meter); manually entered monthly readings cannot be used.'),
           ),
         ),
       ];
@@ -193,7 +193,10 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
     final rows =
         _onlyFlagged ? r.days.where((d) => d.isAnomaly).toList() : r.days;
     final chron = [...r.days]..sort((a, b) => a.day.compareTo(b.day));
-    final flagged = {for (final d in r.days) if (d.isAnomaly) d.day};
+    final flagged = {
+      for (final d in r.days)
+        if (d.isAnomaly) d.day
+    };
     return [
       const SizedBox(height: AppSpacing.md),
       LayoutBuilder(builder: (context, c) {
@@ -202,14 +205,14 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
           SizedBox(
               width: w,
               child: PemKpiTile(
-                  label: pemT('energy.anomalies.kpi_days', 'İncelenen gün'),
+                  label: pemT('energy.anomalies.kpi_days', 'Days analysed'),
                   value: pemNum(r.analysedDays),
                   icon: Icons.calendar_today_outlined)),
           const SizedBox(width: AppSpacing.sm),
           SizedBox(
               width: w,
               child: PemKpiTile(
-                  label: pemT('energy.anomalies.kpi_flagged', 'İşaretli günler'),
+                  label: pemT('energy.anomalies.kpi_flagged', 'Flagged days'),
                   value: pemNum(r.flaggedDays),
                   icon: Icons.flag_outlined,
                   color: r.flaggedDays > 0 ? theme.colorScheme.error : null)),
@@ -225,7 +228,7 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
         ]);
       }),
       PemSection(
-        title: pemT('energy.anomalies.col_actual', 'Gerçekleşen'),
+        title: pemT('energy.anomalies.col_actual', 'Actual'),
         child: PemBarChart(
           values: [
             for (final d in chron) PeriodValue(d.day, d.actualKwh ?? 0),
@@ -235,15 +238,15 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
         ),
       ),
       PemSection(
-        title: pemT('energy.anomalies.list_title', 'Günlük sonuçlar'),
+        title: pemT('energy.anomalies.list_title', 'Daily results'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              title: Text(
-                  pemT('energy.anomalies.only_flagged', 'Yalnızca işaretliler')),
+              title:
+                  Text(pemT('energy.anomalies.only_flagged', 'Only flagged')),
               value: _onlyFlagged,
               onChanged: (v) => setState(() => _onlyFlagged = v),
             ),
@@ -251,7 +254,7 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
               PemInlineEmpty(
                 icon: Icons.check_circle_outline,
                 message: pemT('energy.anomalies.no_anomalies',
-                    'Bu pencere için işaretli anomali yok.'),
+                    'No anomalies flagged for this window.'),
               )
             else
               for (final d in rows) _dayRow(d),
@@ -272,11 +275,13 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
       contentPadding: EdgeInsets.zero,
       dense: true,
       leading: Icon(
-          d.isAnomaly ? Icons.warning_amber_rounded : Icons.check_circle_outline,
+          d.isAnomaly
+              ? Icons.warning_amber_rounded
+              : Icons.check_circle_outline,
           color: color),
       title: Text(pemDate(d.day)),
       subtitle: Text(
-          '${pemT('energy.anomalies.col_actual', 'Gerçekleşen')}: ${pemNum(d.actualKwh, decimals: 1)} · '
+          '${pemT('energy.anomalies.col_actual', 'Actual')}: ${pemNum(d.actualKwh, decimals: 1)} · '
           '${pemT('energy.anomalies.col_predicted', 'Tahmini')}: ${pemNum(d.predictedKwh, decimals: 1)}'),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,

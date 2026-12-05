@@ -229,7 +229,7 @@ void main() {
       await tester.pump();
 
       // Should show validation error
-      expect(find.textContaining('karakter'), findsOneWidget);
+      expect(find.textContaining('characters'), findsOneWidget);
     });
   });
 }

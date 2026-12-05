@@ -91,11 +91,11 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
                 segments: [
                   ButtonSegment(
                     value: PemPeriod.last30Days,
-                    label: Text(pemT('pem.mobile.period_30d', 'Son 30 gün')),
+                    label: Text(pemT('pem.mobile.period_30d', 'Last 30 days')),
                   ),
                   ButtonSegment(
                     value: PemPeriod.yearToDate,
-                    label: Text(pemT('pem.mobile.period_ytd', 'Yıl başından')),
+                    label: Text(pemT('pem.mobile.period_ytd', 'Year to date')),
                   ),
                 ],
                 selected: {_period},
@@ -115,7 +115,7 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
     if (_error != null) {
       return PemErrorState(
         title: pemT('energy.cockpit.load_error',
-            'Enerji kokpiti yüklenemedi. Lütfen tekrar deneyin.'),
+            'Failed to load the energy cockpit. Please retry.'),
         onRetry: () => _load(),
       );
     }
@@ -132,7 +132,7 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
             PemFreshnessNotice(latestReadingAt: d.latestReadingAt),
           ] else ...[
             PemSection(
-              title: pemT('energy.cockpit.trend_title', 'Tüketim Eğilimi'),
+              title: pemT('energy.cockpit.trend_title', 'Consumption Trend'),
               child: PemBarChart(
                 values: d.series,
                 labelOf: d.period == PemPeriod.last30Days
@@ -142,7 +142,7 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
             ),
             if (d.byUtility.length > 1)
               PemSection(
-                title: pemT('pem.mobile.by_utility', 'Tesisata göre'),
+                title: pemT('pem.mobile.by_utility', 'By utility'),
                 child: Column(children: [
                   for (final u in d.byUtility)
                     PemShareRow(
@@ -153,12 +153,12 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
                 ]),
               ),
             PemSection(
-              title: pemT('energy.cockpit.top_consumers_title',
-                  'En Çok Tüketenler'),
+              title:
+                  pemT('energy.cockpit.top_consumers_title', 'Top Consumers'),
               child: d.topSites.isEmpty
                   ? PemInlineEmpty(
                       message: pemT('energy.cockpit.no_consumers',
-                          'Seçili aralıkta saha tüketim verisi yok'))
+                          'No site consumption data for the selected window'))
                   : Column(children: [
                       for (final s in d.topSites.take(5))
                         PemShareRow(
@@ -188,7 +188,7 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
     final k = d.kpis;
     final tiles = [
       PemKpiTile(
-        label: pemT('energy.cockpit.kpi_total_kwh', 'Toplam Tüketim'),
+        label: pemT('energy.cockpit.kpi_total_kwh', 'Total Consumption'),
         value: pemKwh(k.totalKwh),
         icon: Icons.bolt,
       ),
@@ -203,12 +203,10 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
         icon: Icons.show_chart,
       ),
       PemKpiTile(
-        label: pemT('energy.cockpit.kpi_alarms', 'Aktif Enerji Alarmları'),
+        label: pemT('energy.cockpit.kpi_alarms', 'Active Energy Alarms'),
         value: pemNum(k.activeAlarms),
         icon: Icons.notifications_active_outlined,
-        color: k.activeAlarms > 0
-            ? Theme.of(context).colorScheme.error
-            : null,
+        color: k.activeAlarms > 0 ? Theme.of(context).colorScheme.error : null,
       ),
     ];
     return LayoutBuilder(builder: (context, c) {

@@ -62,7 +62,7 @@ class _CrmSequencesScreenState extends State<CrmSequencesScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: crmT('crm.sequences.title', 'Satış Dizileri'),
+      title: crmT('crm.sequences.title', 'Sales Sequences'),
       onBack: () => Navigator.of(context).maybePop(),
       actions: [AppIconButton(icon: Icons.refresh, onPressed: _load)],
       child: _body(),
@@ -75,7 +75,7 @@ class _CrmSequencesScreenState extends State<CrmSequencesScreen> {
       return Center(
         child: AppEmptyState(
           icon: Icons.error_outline,
-          title: crmT('crm.sequences.load_error', 'Diziler yüklenemedi.'),
+          title: crmT('crm.sequences.load_error', 'Failed to load sequences.'),
           actionLabel: crmT('common.retry', 'Yeniden dene'),
           onAction: _load,
         ),
@@ -90,7 +90,8 @@ class _CrmSequencesScreenState extends State<CrmSequencesScreen> {
             const SizedBox(height: 120),
             AppEmptyState(
               icon: Icons.repeat,
-              title: crmT('crm.sequences.empty', 'Henüz dizi yok.'),
+              title: crmT('crm.sequences.empty',
+                  'No sequences yet. Create one to automate follow-ups.'),
             ),
           ],
         ),
@@ -145,8 +146,8 @@ class _CrmSequencesScreenState extends State<CrmSequencesScreen> {
                         .copyWith(color: AppColors.secondaryLabel(context))),
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('$steps · $enrolled',
-                    style: AppTypography.caption1),
+                child:
+                    Text('$steps · $enrolled', style: AppTypography.caption1),
               ),
             ],
           ),
@@ -174,8 +175,8 @@ class _EnrollmentsSheetState extends State<_EnrollmentsSheet> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.7),
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -201,7 +202,7 @@ class _EnrollmentsSheetState extends State<_EnrollmentsSheet> {
                       compact: true,
                       icon: Icons.error_outline,
                       title: crmT('crm.sequences.load_error',
-                          'Diziler yüklenemedi.'),
+                          'Failed to load sequences.'),
                     );
                   }
                   final rows = snap.data ?? const <SequenceEnrollment>[];
@@ -210,7 +211,7 @@ class _EnrollmentsSheetState extends State<_EnrollmentsSheet> {
                       compact: true,
                       icon: Icons.person_off_outlined,
                       title: crmT('crm.sequences.enroll.none',
-                          'Bu dizide kayıtlı kişi yok'),
+                          'No one enrolled in this sequence'),
                     );
                   }
                   return ListView.builder(
@@ -221,8 +222,8 @@ class _EnrollmentsSheetState extends State<_EnrollmentsSheet> {
                       final next = e.nextActionAt;
                       return ListTile(
                         leading: const Icon(Icons.person_outline),
-                        title: Text(
-                            e.contactName.isEmpty ? '—' : e.contactName),
+                        title:
+                            Text(e.contactName.isEmpty ? '—' : e.contactName),
                         subtitle: Text([
                           '${crmT('crm.sequences.enroll.step', 'Adım')}: ${e.currentStep}',
                           if (next != null)

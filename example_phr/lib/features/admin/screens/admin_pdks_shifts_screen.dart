@@ -54,7 +54,8 @@ class _AdminPdksShiftsScreenState extends State<AdminPdksShiftsScreen> {
       if (mounted) {
         setState(() {
           _denied = AccessErrors.isDenied(e);
-          _errorMessage = essT('common.data_load_error', 'Veriler yüklenemedi');
+          _errorMessage = essT(
+              'common.data_load_error', 'An error occurred while loading data');
           _isLoading = false;
         });
       }
@@ -80,7 +81,7 @@ class _AdminPdksShiftsScreenState extends State<AdminPdksShiftsScreen> {
             ),
             child: AppSegmentedControl(
               segments: [
-                essT('hr.pdks.shift_defs', 'Tanımlar'),
+                essT('hr.pdks.shift_defs', 'Definitions'),
                 essT('hr.pdks.shift_assignments', 'Atamalar'),
               ],
               selectedIndex: _tabIndex,
@@ -115,7 +116,7 @@ class _AdminPdksShiftsScreenState extends State<AdminPdksShiftsScreen> {
     if (_shifts.isEmpty) {
       return pdksEmptyScroll(
         icon: Icons.schedule_outlined,
-        title: essT('hr.pdks.no_shifts', 'Vardiya tanımı yok'),
+        title: essT('hr.pdks.no_shifts', 'No shift definitions'),
       );
     }
     return ListView.separated(
@@ -130,7 +131,7 @@ class _AdminPdksShiftsScreenState extends State<AdminPdksShiftsScreen> {
     if (_assignments.isEmpty) {
       return pdksEmptyScroll(
         icon: Icons.assignment_ind_outlined,
-        title: essT('hr.pdks.no_assignments', 'Vardiya ataması yok'),
+        title: essT('hr.pdks.no_assignments', 'No shift assignments'),
       );
     }
     return ListView.separated(

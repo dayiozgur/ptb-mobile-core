@@ -33,14 +33,13 @@ class _AdminPayrollPushableScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(
-            essT('payroll.pushable.push_title', 'Bordroya it')),
+        title: Text(essT('payroll.pushable.push_title', 'Bordroya it')),
         content: Text(essT('payroll.pushable.push_confirm',
-            'Bu başvuruyu bordro ek/kesintisine dönüştürmek istiyor musunuz?')),
+            'Convert this request into a payroll addition/deduction?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(essT('common.cancel', 'Vazgeç')),
+            child: Text(essT('common.cancel', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -86,11 +85,12 @@ class _AdminPayrollPushableScreenState
       child: AsyncView<List<PushableSubmission>>(
         controller: _ctrl,
         load: () => adminPayrollService.getPushableSubmissions(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.playlist_add_check_circle_outlined,
         emptyTitle:
-            essT('payroll.pushable.empty', 'Bordroya bekleyen başvuru yok'),
+            essT('payroll.pushable.empty', 'No requests waiting for payroll'),
         builder: (context, d) => _content(context, d),
       ),
     );

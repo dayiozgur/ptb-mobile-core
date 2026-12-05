@@ -18,7 +18,7 @@ import '../crm_common.dart';
 /// CRM "Günlük İşlerim" kaynağı — `fn_crm_my_work` satırlarını generic
 /// [WorkInboxItem]'a eşler (bucket: overdue/today/stale gruplaması).
 final WorkInboxSource crmMyWorkSource = WorkInboxSource(
-  title: crmT('crm.work.my_work', 'Günlük İşlerim'),
+  title: crmT('crm.work.my_work', 'My Work'),
   rpcName: 'fn_crm_my_work',
   mapper: (r) => WorkInboxItem(
     id: r['entity_id']?.toString() ?? '',

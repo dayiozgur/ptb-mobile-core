@@ -70,10 +70,8 @@ class CrmPipelineScreen extends StatefulWidget {
 }
 
 class _CrmPipelineScreenState extends State<CrmPipelineScreen> {
-  late final CrmRecordsService _records =
-      widget.records ?? CrmRecordsService();
-  late final CrmStageService _stages =
-      widget.stageService ?? CrmStageService();
+  late final CrmRecordsService _records = widget.records ?? CrmRecordsService();
+  late final CrmStageService _stages = widget.stageService ?? CrmStageService();
 
   bool _loading = true;
   String? _error;
@@ -172,7 +170,7 @@ class _CrmPipelineScreenState extends State<CrmPipelineScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: crmT('crm.pipeline.title', 'Satış Hattı'),
+      title: crmT('crm.pipeline.title', 'Pipeline'),
       onBack: () => Navigator.of(context).maybePop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: () => _load()),
@@ -187,7 +185,8 @@ class _CrmPipelineScreenState extends State<CrmPipelineScreen> {
       return Center(
         child: AppEmptyState(
           icon: Icons.error_outline,
-          title: crmT('crm.pipeline.error_title', 'Satış hattı yüklenemedi'),
+          title:
+              crmT('crm.pipeline.error_title', 'Couldn\'t load the pipeline'),
           actionLabel: crmT('crm.pipeline.retry', 'Tekrar dene'),
           onAction: () => _load(),
         ),
@@ -203,9 +202,9 @@ class _CrmPipelineScreenState extends State<CrmPipelineScreen> {
             const SizedBox(height: 140),
             AppEmptyState(
               icon: Icons.view_kanban_outlined,
-              title: crmT('crm.pipeline.empty_title', 'Henüz fırsat yok'),
+              title: crmT('crm.pipeline.empty_title', 'No deals yet'),
               message: crmT('crm.pipeline.empty_message',
-                  'Satış hattında görmek için bir fırsat oluşturun.'),
+                  'Create a deal to see it on the pipeline board.'),
             ),
             crmSampleDataHint(),
           ],
@@ -258,10 +257,10 @@ class _CrmPipelineScreenState extends State<CrmPipelineScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _kv(crmT('crm.pipeline.total_value', 'Satış Hattı Değeri'),
+              _kv(crmT('crm.pipeline.total_value', 'Pipeline Value'),
                   crmMoneyTotals(crmSumByCurrency(open))),
               const SizedBox(height: 4),
-              _kv(crmT('crm.reports.kpi_weighted', 'Ağırlıklı Tahmin'),
+              _kv(crmT('crm.reports.kpi_weighted', 'Weighted Forecast'),
                   crmMoneyTotals(crmSumByCurrency(open, weighted: true))),
               if (_truncated) ...[
                 const SizedBox(height: 4),
@@ -362,7 +361,7 @@ class _CrmPipelineScreenState extends State<CrmPipelineScreen> {
               ),
               AppIconButton(
                 icon: Icons.swap_horiz,
-                tooltip: crmT('crm.stage.change', 'Durum değiştir'),
+                tooltip: crmT('crm.stage.change', 'Change status'),
                 onPressed: () => _move(d),
               ),
             ],

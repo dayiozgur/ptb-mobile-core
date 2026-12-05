@@ -112,8 +112,7 @@ class PemInlineEmpty extends StatelessWidget {
         children: [
           Icon(icon ?? Icons.info_outline, size: 18, color: muted),
           const SizedBox(width: AppSpacing.sm),
-          Expanded(
-              child: Text(message, style: TextStyle(color: muted))),
+          Expanded(child: Text(message, style: TextStyle(color: muted))),
         ],
       ),
     );
@@ -188,16 +187,15 @@ class PemFreshnessNotice extends StatelessWidget {
     final theme = Theme.of(context);
     final never = latestReadingAt == null;
     final title = never
-        ? pemT('energy.freshness.waiting_title', 'Canlı bağlantı bekleniyor')
-        : pemT('energy.cockpit.no_trend', 'Seçili aralıkta tüketim verisi yok');
+        ? pemT('energy.freshness.waiting_title', 'Waiting for live connection')
+        : pemT('energy.cockpit.no_trend',
+            'No consumption data for the selected window');
     final msg = never
-        ? pemT(
-            'energy.freshness.waiting_message',
-            'Henüz sayaç verisi alınmadı. Sayaçlar Core Bridge üzerinden veri '
-                'göndermeye başladığında veya veri içe aktarıldığında grafikler '
-                'dolacak.')
-        : pemTp('energy.freshness.last_data_message',
-            'Bu dönemde veri yok. Son sayaç verisi: {{time}}',
+        ? pemT('energy.freshness.waiting_message',
+            'No meter data has been received yet. Charts fill in once the meters start sending data or data is imported.')
+        : pemTp(
+            'energy.freshness.last_data_message',
+            'No data in this period. Last meter data: {{time}}',
             {'time': pemDateTime(latestReadingAt)});
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -400,8 +398,15 @@ class PemShareRow extends StatelessWidget {
 
 /// Haftanın günü etiketi (`energy.loadprofile.dow.<0-6>`; 0 = Pazar).
 String pemDowLabel(int dow) {
-  const tr = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma',
-    'Cumartesi'];
+  const tr = [
+    'Pazar',
+    'Pazartesi',
+    'Salı',
+    'Çarşamba',
+    'Perşembe',
+    'Cuma',
+    'Cumartesi'
+  ];
   final i = dow.clamp(0, 6);
   return pemT('energy.loadprofile.dow.$i', tr[i]);
 }
@@ -417,14 +422,14 @@ class PemLoadProfileTable extends StatelessWidget {
     final theme = Theme.of(context);
     final maxAvg =
         points.fold<double>(0, (m, p) => math.max(m, p.avgConsumptionKwh));
-    TextStyle? head = theme.textTheme.labelSmall
-        ?.copyWith(fontWeight: FontWeight.w600);
+    TextStyle? head =
+        theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600);
     return Column(
       children: [
         Row(children: [
           Expanded(
-              child: Text(pemT('energy.loadprofile.col_day', 'Gün'),
-                  style: head)),
+              child:
+                  Text(pemT('energy.loadprofile.col_day', 'Day'), style: head)),
           SizedBox(
               width: 96,
               child: Text(pemT('energy.loadprofile.col_avg', 'Ort. kWh'),

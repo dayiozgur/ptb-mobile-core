@@ -29,7 +29,13 @@ class CrmDealReason {
       finalStatusCode == 'won' ? 'won_reason' : 'lost_reason';
 
   static const Map<String, List<String>> defaults = {
-    'won_reason': ['budget', 'authority', 'relationship', 'product_fit', 'other'],
+    'won_reason': [
+      'budget',
+      'authority',
+      'relationship',
+      'product_fit',
+      'other'
+    ],
     'lost_reason': [
       'price',
       'competitor',
@@ -72,7 +78,10 @@ class CrmDealReason {
         ];
       }
     }
-    return [for (final v in defaults[field] ?? const <String>[]) DealReasonOption(v, label(v, null))];
+    return [
+      for (final v in defaults[field] ?? const <String>[])
+        DealReasonOption(v, label(v, null))
+    ];
   }
 
   /// Field definitions of the deal's template (empty on error → defaults).
@@ -91,7 +100,9 @@ class CrmDealReason {
           .select('code, options, form_sections!inner(form_template_id)')
           .eq('form_sections.form_template_id', tpl)
           .inFilter('code', ['won_reason', 'lost_reason']);
-      return (res as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      return (res as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
     } catch (e) {
       Logger.error('deal reason fields ($dealId) hata', e);
       return const [];
@@ -132,14 +143,19 @@ class CrmDealReason {
     Future<List<Map<String, dynamic>>> Function()? loadRows,
     Future<void> Function(String field, String reason)? saver,
   }) async {
-    final sb = supabase ?? (sl.isRegistered<SupabaseClient>() ? sl<SupabaseClient>() : null);
+    final sb = supabase ??
+        (sl.isRegistered<SupabaseClient>() ? sl<SupabaseClient>() : null);
     final field = fieldFor(finalStatus);
     final rows = loadRows != null
         ? await loadRows()
-        : (sb == null ? const <Map<String, dynamic>>[] : await loadFieldRows(sb, dealId));
+        : (sb == null
+            ? const <Map<String, dynamic>>[]
+            : await loadFieldRows(sb, dealId));
     if (!context.mounted) return null;
-    final options = optionsFrom(rows, field, sl<LocalizationService>().translate);
-    final reason = await prompt(context, won: field == 'won_reason', options: options);
+    final options =
+        optionsFrom(rows, field, sl<LocalizationService>().translate);
+    final reason =
+        await prompt(context, won: field == 'won_reason', options: options);
     if (reason == null || reason.isEmpty) return null;
     return (BuildContext ctx) async {
       try {
@@ -153,7 +169,7 @@ class CrmDealReason {
         if (ctx.mounted) {
           ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
               content: Text(crmT('crm.deal_workspace.reason_save_error',
-                  'Durum güncellendi ancak neden kaydedilemedi.'))));
+                  'The status was updated but the reason could not be saved.'))));
         }
       }
     };
@@ -176,7 +192,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(crmT('crm.deal_workspace.close_title', 'Fırsatı kapat')),
+      title: Text(crmT('crm.deal_workspace.close_title', 'Close deal')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -184,9 +200,9 @@ class _ReasonDialogState extends State<_ReasonDialog> {
           children: [
             Text(widget.won
                 ? crmT('crm.deal_workspace.close_won_prompt',
-                    'Bu fırsatı neden kazandınız?')
+                    'Why did you win this deal?')
                 : crmT('crm.deal_workspace.close_lost_prompt',
-                    'Bu fırsat neden kaybedildi?')),
+                    'Why was this deal lost?')),
             const SizedBox(height: AppSpacing.sm),
             RadioGroup<String>(
               groupValue: _selected,
@@ -208,7 +224,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
             if (_attempted && _selected == null)
               Text(
                 crmT('crm.deal_workspace.reason_required',
-                    'Lütfen bir neden seçin.'),
+                    'Please choose a reason.'),
                 style: AppTypography.caption1.copyWith(color: AppColors.error),
               ),
           ],
@@ -217,7 +233,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(crmT('crm.common.cancel', 'Vazgeç'))),
+            child: Text(crmT('crm.common.cancel', 'Cancel'))),
         TextButton(
           key: const Key('deal-reason-confirm'),
           onPressed: () {

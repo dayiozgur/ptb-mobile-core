@@ -28,7 +28,7 @@ class _AdminPayrollRunsScreenState extends State<AdminPayrollRunsScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('payroll.runs.title', 'Bordro Çalıştırmaları'),
+      title: essT('payroll.runs.title', 'Payroll Runs'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -36,11 +36,12 @@ class _AdminPayrollRunsScreenState extends State<AdminPayrollRunsScreen> {
       child: AsyncView<List<PayrollRun>>(
         controller: _ctrl,
         load: () => adminPayrollService.runs(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (runs) => runs.isEmpty,
         emptyBuilder: (_) => _emptyState(
           icon: Icons.event_note_outlined,
-          title: essT('payroll.runs.empty', 'Bordro çalıştırması yok'),
+          title: essT('payroll.runs.empty', 'No payroll runs'),
         ),
         builder: (context, runs) => _content(context, runs),
       ),
@@ -52,7 +53,8 @@ class _AdminPayrollRunsScreenState extends State<AdminPayrollRunsScreen> {
       padding: AppSpacing.screenPadding,
       itemCount: runs.length,
       separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
-      itemBuilder: (_, i) => _RunCard(run: runs[i], onTap: () => _open(runs[i])),
+      itemBuilder: (_, i) =>
+          _RunCard(run: runs[i], onTap: () => _open(runs[i])),
     );
   }
 }
@@ -156,14 +158,14 @@ class _RunPayslipsScreenState extends State<_RunPayslipsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(essT(
-            'payroll.runs.apply_adjustments_title', 'Düzeltmeleri uygula')),
+        title: Text(
+            essT('payroll.runs.apply_adjustments_title', 'Apply adjustments')),
         content: Text(essT('payroll.runs.apply_adjustments_confirm',
-            'Bu çalıştırma için bekleyen bordro ek/kesintilerini uygulamak istiyor musunuz?')),
+            'Apply the pending payroll additions/deductions to this run?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(essT('common.cancel', 'Vazgeç')),
+            child: Text(essT('common.cancel', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -182,10 +184,10 @@ class _RunPayslipsScreenState extends State<_RunPayslipsScreen> {
 
     final outcome = payrollApplyOutcome(
       count,
-      successTemplate: essT(
-          'payroll.runs.adjustments_applied', '{n} düzeltme uygulandı'),
-      errorText:
-          essT('payroll.runs.apply_adjustments_failed', 'Düzeltmeler uygulanamadı'),
+      successTemplate:
+          essT('payroll.runs.adjustments_applied', '{n} düzeltme uygulandı'),
+      errorText: essT('payroll.runs.apply_adjustments_failed',
+          'Adjustments could not be applied'),
     );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -205,8 +207,8 @@ class _RunPayslipsScreenState extends State<_RunPayslipsScreen> {
         AppIconButton(
           icon: Icons.playlist_add_check,
           isLoading: _applying,
-          tooltip: essT('payroll.runs.apply_adjustments_title',
-              'Düzeltmeleri uygula'),
+          tooltip:
+              essT('payroll.runs.apply_adjustments_title', 'Apply adjustments'),
           onPressed: _applyAdjustments,
         ),
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -214,12 +216,13 @@ class _RunPayslipsScreenState extends State<_RunPayslipsScreen> {
       child: AsyncView<List<PayrollRunPayslip>>(
         controller: _ctrl,
         load: () => adminPayrollService.runPayslips(widget.run.id),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (payslips) => payslips.isEmpty,
         emptyBuilder: (_) => _emptyState(
           icon: Icons.receipt_long_outlined,
           title: essT('payroll.runs.no_payslips',
-              'Bu çalıştırmada bordro satırı yok'),
+              'No payslips for this run yet. Press Calculate.'),
         ),
         builder: (context, payslips) => _content(context, payslips),
       ),
@@ -255,7 +258,9 @@ class _RunPayslipCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    (payslip.staffName ?? '').isEmpty ? '—' : payslip.staffName!,
+                    (payslip.staffName ?? '').isEmpty
+                        ? '—'
+                        : payslip.staffName!,
                     style: AppTypography.headline,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -280,7 +285,7 @@ class _RunPayslipCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  essT('payroll.net_payable', 'Net ödenecek'),
+                  essT('payroll.net_payable', 'Net payable'),
                   style: AppTypography.caption2
                       .copyWith(color: AppColors.tertiaryLabel(context)),
                 ),

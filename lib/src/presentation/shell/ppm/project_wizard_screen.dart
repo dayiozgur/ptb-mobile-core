@@ -92,7 +92,7 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
       final cfg = await sl<EntityConfigService>().getByCode(widget.entityType);
       final templateId = cfg?.defaultFormTemplateId;
       if (templateId == null) {
-        _snack(_t('ppm.wizard.create_failed', 'Proje oluşturulamadı'),
+        _snack(_t('ppm.wizard.create_failed', 'Could not create the project'),
             isError: true);
         setState(() => _busy = false);
         return;
@@ -105,7 +105,7 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
       final projectId =
           (res['submissionId'] ?? res['id'] ?? res['entityId']) as String?;
       if (projectId == null) {
-        _snack(_t('ppm.wizard.create_failed', 'Proje oluşturulamadı'),
+        _snack(_t('ppm.wizard.create_failed', 'Could not create the project'),
             isError: true);
         setState(() => _busy = false);
         return;
@@ -133,7 +133,7 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
           if (plan == null && mounted) {
             _snack(
                 _t('ppm.wizard.planner_create_failed',
-                    'Planner planı oluşturulamadı'),
+                    'Could not create a Planner plan (your Microsoft 365 administrator may not allow it)'),
                 isError: true);
           }
         } else {
@@ -156,7 +156,7 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
       }
 
       if (!mounted) return;
-      _snack(_t('ppm.wizard.created', 'Proje oluşturuldu'));
+      _snack(_t('ppm.wizard.created', 'Project created'));
       context.go('/entities/project/$projectId');
     } catch (e) {
       Logger.error('[wizard] create failed', e);
@@ -165,7 +165,8 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
       // form-submit answers 403 ERR_FORBIDDEN when the PPM scheme refuses.
       _snack(
           AccessErrors.actionMessage(e,
-              fallback: _t('ppm.wizard.create_failed', 'Proje oluşturulamadı')),
+              fallback: _t(
+                  'ppm.wizard.create_failed', 'Could not create the project')),
           isError: true);
     }
   }
@@ -243,11 +244,11 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
           decoration: InputDecoration(
             isDense: true,
             border: const OutlineInputBorder(),
-            hintText: _t('ppm.wizard.name_ph', 'ör. Mobil Uygulama Yenileme'),
+            hintText: _t('ppm.wizard.name_ph', 'e.g. Mobile App Revamp'),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        Text(_t('ppm.wizard.description', 'Açıklama'),
+        Text(_t('ppm.wizard.description', 'Description'),
             style: AppTypography.caption1),
         const SizedBox(height: AppSpacing.xs),
         TextField(
@@ -262,13 +263,13 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
         const SizedBox(height: 6),
         Row(children: [
           _methodCard('scrum', Icons.autorenew, _t('ppm.wizard.scrum', 'Scrum'),
-              _t('ppm.wizard.scrum_desc', 'Sprint, backlog, hız')),
+              _t('ppm.wizard.scrum_desc', 'Sprints, backlog, velocity')),
           const SizedBox(width: 10),
           _methodCard(
               'kanban',
               Icons.view_kanban_outlined,
               _t('ppm.wizard.kanban', 'Kanban'),
-              _t('ppm.wizard.kanban_desc', 'Sürekli akış, WIP')),
+              _t('ppm.wizard.kanban_desc', 'Continuous flow, WIP limits')),
         ]),
       ],
     );
@@ -317,7 +318,7 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Text(
           _t('ppm.wizard.planner_not_connected',
-              'Planner ile eşitlemek için Microsoft hesabınızı bağlayın.'),
+              'Connect Microsoft to sync with Planner.'),
           style: AppTypography.footnote
               .copyWith(color: AppColors.tertiaryLabel(context)),
         ),
@@ -328,13 +329,11 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
       children: [
         _radioRow(
             'off', _t('ppm.wizard.planner_off', 'Planner senkronu yok'), true),
-        _radioRow(
-            'create',
-            _t('ppm.wizard.planner_create', 'Yeni Planner planı oluştur'),
-            true),
+        _radioRow('create',
+            _t('ppm.wizard.planner_create', 'Create a new Planner plan'), true),
         _radioRow(
             'existing',
-            _t('ppm.wizard.planner_existing', 'Mevcut planı bağla'),
+            _t('ppm.wizard.planner_existing', 'Link an existing plan'),
             _plans.isNotEmpty),
         if (_plannerMode == 'existing')
           Padding(
@@ -345,7 +344,7 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
               decoration: InputDecoration(
                 isDense: true,
                 border: const OutlineInputBorder(),
-                labelText: _t('ppm.planner.pick_plan', 'Planner planı'),
+                labelText: _t('ppm.planner.pick_plan', 'Planner plan'),
               ),
               items: [
                 for (final p in _plans)
@@ -363,7 +362,8 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-                _t('ppm.wizard.planner_no_existing', 'Mevcut plan bulunamadı.'),
+                _t('ppm.wizard.planner_no_existing',
+                    'No existing plans found.'),
                 style: AppTypography.caption1
                     .copyWith(color: AppColors.tertiaryLabel(context))),
           ),
@@ -412,7 +412,7 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
             FilledButton.icon(
               onPressed: _canNext ? _goPlanner : null,
               icon: const Icon(Icons.chevron_right, size: 18),
-              label: Text(_t('ppm.wizard.next', 'İleri')),
+              label: Text(_t('ppm.wizard.next', 'Next')),
             )
           else
             FilledButton.icon(
@@ -424,8 +424,8 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.check, size: 18),
               label: Text(_busy
-                  ? _t('ppm.wizard.creating', 'Oluşturuluyor…')
-                  : _t('ppm.wizard.create', 'Projeyi oluştur')),
+                  ? _t('ppm.wizard.creating', 'Creating…')
+                  : _t('ppm.wizard.create', 'Create project')),
             ),
         ],
       ),

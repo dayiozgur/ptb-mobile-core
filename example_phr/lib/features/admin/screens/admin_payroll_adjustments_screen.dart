@@ -30,14 +30,14 @@ class _AdminPayrollAdjustmentsScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title:
-            Text(essT('payroll.adjustments.cancel_title', 'Ek/kesintiyi iptal et')),
+        title: Text(
+            essT('payroll.adjustments.cancel_title', 'Ek/kesintiyi iptal et')),
         content: Text(essT('payroll.adjustments.cancel_confirm',
             'Bu bekleyen ek/kesintiyi iptal etmek istiyor musunuz?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(essT('common.cancel', 'Vazgeç')),
+            child: Text(essT('common.cancel', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -54,8 +54,8 @@ class _AdminPayrollAdjustmentsScreenState
     if (ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-              essT('payroll.adjustments.cancelled_ok', 'Ek/kesinti iptal edildi')),
+          content: Text(essT(
+              'payroll.adjustments.cancelled_ok', 'Ek/kesinti iptal edildi')),
           backgroundColor: AppColors.success,
         ),
       );
@@ -65,7 +65,7 @@ class _AdminPayrollAdjustmentsScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-              essT('payroll.adjustments.cancel_failed', 'İptal başarısız')),
+              essT('payroll.adjustments.cancel_failed', 'Cancellation failed')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -92,7 +92,8 @@ class _AdminPayrollAdjustmentsScreenState
       child: AsyncView<List<PayrollAdjustment>>(
         controller: _ctrl,
         load: () => adminPayrollService.adjustments(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.swap_vert_outlined,
         emptyTitle: essT('payroll.adjustments.empty', 'Ek/kesinti yok'),
@@ -166,76 +167,77 @@ class _AdjustmentCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: amountColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                deduction ? Icons.trending_down : Icons.trending_up,
-                color: amountColor,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: AppTypography.headline,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: amountColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitleParts.join(' · '),
-                    style: AppTypography.caption1
-                        .copyWith(color: AppColors.tertiaryLabel(context)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Icon(
+                    deduction ? Icons.trending_down : Icons.trending_up,
+                    color: amountColor,
                   ),
-                  if ((adj.description ?? '').isNotEmpty) ...[
-                    const SizedBox(height: 2),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: AppTypography.headline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitleParts.join(' · '),
+                        style: AppTypography.caption1
+                            .copyWith(color: AppColors.tertiaryLabel(context)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if ((adj.description ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          adj.description!,
+                          style: AppTypography.caption2.copyWith(
+                              color: AppColors.tertiaryLabel(context)),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
                     Text(
-                      adj.description!,
-                      style: AppTypography.caption2
-                          .copyWith(color: AppColors.tertiaryLabel(context)),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      '$sign${essMoney(adj.amount)}',
+                      style:
+                          AppTypography.headline.copyWith(color: amountColor),
+                    ),
+                    const SizedBox(height: 4),
+                    AppBadge(
+                      label: _kindLabel(adj),
+                      variant: deduction
+                          ? AppBadgeVariant.error
+                          : AppBadgeVariant.success,
+                      size: AppBadgeSize.small,
+                    ),
+                    const SizedBox(height: 4),
+                    AppBadge(
+                      label: essStatusLabel(adj.status),
+                      variant: essStatusVariant(adj.status),
+                      size: AppBadgeSize.small,
                     ),
                   ],
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '$sign${essMoney(adj.amount)}',
-                  style: AppTypography.headline.copyWith(color: amountColor),
-                ),
-                const SizedBox(height: 4),
-                AppBadge(
-                  label: _kindLabel(adj),
-                  variant: deduction
-                      ? AppBadgeVariant.error
-                      : AppBadgeVariant.success,
-                  size: AppBadgeSize.small,
-                ),
-                const SizedBox(height: 4),
-                AppBadge(
-                  label: essStatusLabel(adj.status),
-                  variant: essStatusVariant(adj.status),
-                  size: AppBadgeSize.small,
                 ),
               ],
-            ),
-          ],
             ),
             if (isPending) ...[
               const SizedBox(height: AppSpacing.sm),
@@ -247,7 +249,7 @@ class _AdjustmentCard extends StatelessWidget {
                         child: AppLoadingIndicator(),
                       )
                     : AppButton(
-                        label: essT('payroll.adjustments.cancel', 'İptal et'),
+                        label: essT('payroll.adjustments.cancel', 'Cancel'),
                         variant: AppButtonVariant.secondary,
                         size: AppButtonSize.small,
                         icon: Icons.close,

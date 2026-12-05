@@ -27,7 +27,7 @@ class _AdminKvkkScreenState extends State<AdminKvkkScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('kvkk.admin.title', 'KVKK Yönetimi'),
+      title: essT('kvkk.admin.title', 'KVKK Governance'),
       showBackButton: true,
       onBack: () => context.pop(),
       actions: [
@@ -36,10 +36,11 @@ class _AdminKvkkScreenState extends State<AdminKvkkScreen> {
       child: AsyncView<List<KvkkOverviewRow>>(
         controller: _ctrl,
         load: () => adminTesvikKvkkService.kvkkOverview(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.privacy_tip_outlined,
-        emptyTitle: essT('kvkk.admin.empty', 'Rıza tipi bulunamadı'),
+        emptyTitle: essT('kvkk.admin.empty', 'No consent types found'),
         builder: (context, d) => _content(context, d),
       ),
     );

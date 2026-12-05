@@ -85,7 +85,7 @@ class _LanguagePickerSheetState extends State<_LanguagePickerSheet> {
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
               child: Center(
                 child: Text(
-                  _t('common.no_records', 'Kayıt yok'),
+                  _t('common.no_records', 'No records'),
                   style: TextStyle(color: AppColors.secondaryLabel(context)),
                 ),
               ),
@@ -146,8 +146,7 @@ class _LanguageRow extends StatelessWidget {
       ),
       title: option.nativeName,
       subtitle: option.code,
-      trailing:
-          isSelected ? Icon(Icons.check, color: AppColors.primary) : null,
+      trailing: isSelected ? Icon(Icons.check, color: AppColors.primary) : null,
       onTap: onTap,
     );
   }

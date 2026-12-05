@@ -40,7 +40,8 @@ class _DriveItem {
   final String? mime;
   final String? driveId;
   final bool isFolder;
-  const _DriveItem(this.id, this.name, this.webUrl, this.size, this.mime, this.driveId, this.isFolder);
+  const _DriveItem(this.id, this.name, this.webUrl, this.size, this.mime,
+      this.driveId, this.isFolder);
 
   factory _DriveItem.fromMap(Map m) => _DriveItem(
         (m['id'] ?? '') as String,
@@ -48,7 +49,9 @@ class _DriveItem {
         m['webUrl'] as String?,
         (m['size'] as num?)?.toInt(),
         (m['file'] is Map) ? (m['file']['mimeType'] as String?) : null,
-        (m['parentReference'] is Map) ? (m['parentReference']['driveId'] as String?) : null,
+        (m['parentReference'] is Map)
+            ? (m['parentReference']['driveId'] as String?)
+            : null,
         m['folder'] != null,
       );
 }
@@ -88,7 +91,9 @@ class _OneDrivePickerState extends State<_OneDrivePicker> {
   void _snack(String msg, {bool error = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: error ? Colors.red.shade700 : null),
+      SnackBar(
+          content: Text(msg),
+          backgroundColor: error ? Colors.red.shade700 : null),
     );
   }
 
@@ -100,7 +105,8 @@ class _OneDrivePickerState extends State<_OneDrivePicker> {
     if (!res.ok || res.data is! Map) {
       setState(() {
         _items = const [];
-        _problem = res.problem ?? const GraphProblem(kind: GraphProblemKind.failed);
+        _problem =
+            res.problem ?? const GraphProblem(kind: GraphProblemKind.failed);
         _loading = false;
       });
       return;
@@ -113,15 +119,19 @@ class _OneDrivePickerState extends State<_OneDrivePicker> {
     });
   }
 
-  Future<void> _loadRecent() =>
-      _browse('/me/drive/recent', query: {'\$top': '25', '\$select': 'id,name,size,webUrl,file,folder,parentReference'});
+  Future<void> _loadRecent() => _browse('/me/drive/recent', query: {
+        '\$top': '25',
+        '\$select': 'id,name,size,webUrl,file,folder,parentReference'
+      });
 
   Future<void> _runSearch() {
     final q = _search.text.trim();
     if (q.isEmpty) return _loadRecent();
     final esc = q.replaceAll("'", "''");
-    return _browse("/me/drive/root/search(q='$esc')",
-        query: {'\$top': '25', '\$select': 'id,name,size,webUrl,file,folder,parentReference'});
+    return _browse("/me/drive/root/search(q='$esc')", query: {
+      '\$top': '25',
+      '\$select': 'id,name,size,webUrl,file,folder,parentReference'
+    });
   }
 
   Future<void> _pick(_DriveItem it) async {
@@ -177,7 +187,9 @@ class _OneDrivePickerState extends State<_OneDrivePicker> {
                 ),
               ),
             ),
-            TextButton(onPressed: _runSearch, child: Text(_t('crm.files.search', 'Ara'))),
+            TextButton(
+                onPressed: _runSearch,
+                child: Text(_t('crm.files.search', 'Ara'))),
           ]),
           const SizedBox(height: 8),
           Expanded(
@@ -185,22 +197,29 @@ class _OneDrivePickerState extends State<_OneDrivePicker> {
                 ? const Center(child: CircularProgressIndicator())
                 : _problem != null
                     ? MsProblemView(problem: _problem!, onRetry: _lastBrowse)
-                : (_items.isEmpty
-                    ? Center(child: Text(_t('crm.files.no_files', 'Bu klasör boş.')))
-                    : ListView.separated(
-                        itemCount: _items.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (_, i) {
-                          final it = _items[i];
-                          return ListTile(
-                            leading: Icon(_iconFor(it)),
-                            title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            trailing: it.isFolder ? null : const Icon(Icons.add, size: 20),
-                            enabled: !it.isFolder && !_adding,
-                            onTap: () => _pick(it),
-                          );
-                        },
-                      )),
+                    : (_items.isEmpty
+                        ? Center(
+                            child: Text(_t(
+                                'crm.files.no_files', 'This folder is empty.')))
+                        : ListView.separated(
+                            itemCount: _items.length,
+                            separatorBuilder: (_, __) =>
+                                const Divider(height: 1),
+                            itemBuilder: (_, i) {
+                              final it = _items[i];
+                              return ListTile(
+                                leading: Icon(_iconFor(it)),
+                                title: Text(it.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis),
+                                trailing: it.isFolder
+                                    ? null
+                                    : const Icon(Icons.add, size: 20),
+                                enabled: !it.isFolder && !_adding,
+                                onTap: () => _pick(it),
+                              );
+                            },
+                          )),
           ),
         ],
       ),

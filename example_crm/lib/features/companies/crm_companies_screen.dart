@@ -37,8 +37,7 @@ class CrmCompaniesScreen extends StatefulWidget {
 }
 
 class _CrmCompaniesScreenState extends State<CrmCompaniesScreen> {
-  late final CrmRecordsService _records =
-      widget.records ?? CrmRecordsService();
+  late final CrmRecordsService _records = widget.records ?? CrmRecordsService();
   final _searchCtrl = TextEditingController();
   Timer? _debounce;
 
@@ -151,7 +150,7 @@ class _CrmCompaniesScreenState extends State<CrmCompaniesScreen> {
       return Center(
         child: AppEmptyState(
           icon: Icons.error_outline,
-          title: crmT('crm.companies.load_error', 'Firmalar yüklenemedi'),
+          title: crmT('crm.companies.load_error', 'Could not load companies'),
           actionLabel: crmT('common.retry', 'Yeniden dene'),
           onAction: () => _load(),
         ),
@@ -170,7 +169,7 @@ class _CrmCompaniesScreenState extends State<CrmCompaniesScreen> {
               title: crmT('crm.companies.no_data', 'Firma yok'),
               message: _all.isEmpty
                   ? crmT('crm.companies.no_data_message',
-                      'İlk firmanızı ekleyerek başlayın.')
+                      'Get started by adding your first company.')
                   : null,
             ),
             if (_all.isEmpty) crmSampleDataHint(),
@@ -193,7 +192,7 @@ class _CrmCompaniesScreenState extends State<CrmCompaniesScreen> {
   Widget _card(CrmRecord c) {
     final name = (c.subject ?? '').trim().isNotEmpty
         ? c.subject!.trim()
-        : crmT('crm.companies.untitled', '(başlıksız)');
+        : crmT('crm.companies.untitled', '(untitled)');
     final sub = [
       c.metaStr('city'),
       crmSectorLabel(c.metaStr('sector')),

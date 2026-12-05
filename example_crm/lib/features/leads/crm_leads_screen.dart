@@ -22,7 +22,10 @@ List<CrmRecord> filterLeads(
   String? stageCode,
   String query = '',
 }) {
-  final finals = {for (final s in stages) if (s.isFinal) s.code};
+  final finals = {
+    for (final s in stages)
+      if (s.isFinal) s.code
+  };
   final q = query.trim().toLowerCase();
   return leads.where((l) {
     if (finals.contains(l.status)) return false;
@@ -71,8 +74,7 @@ class CrmLeadsScreen extends StatefulWidget {
 }
 
 class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
-  late final CrmRecordsService _records =
-      widget.records ?? CrmRecordsService();
+  late final CrmRecordsService _records = widget.records ?? CrmRecordsService();
   late final CrmStageService _stagesSvc =
       widget.stageService ?? CrmStageService();
   final _searchCtrl = TextEditingController();
@@ -224,7 +226,7 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.xs),
             child: ChoiceChip(
-              label: Text(crmT('common.all', 'Tümü')),
+              label: Text(crmT('common.all', 'All')),
               selected: _stage == null,
               onSelected: (_) => setState(() => _stage = null),
             ),
@@ -250,7 +252,7 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
       return Center(
         child: AppEmptyState(
           icon: Icons.error_outline,
-          title: crmT('crm.leads.load_error', 'Potansiyeller yüklenemedi'),
+          title: crmT('crm.leads.load_error', 'Failed to load leads'),
           actionLabel: crmT('common.retry', 'Yeniden dene'),
           onAction: () => _load(),
         ),
@@ -266,7 +268,7 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
             const SizedBox(height: 120),
             AppEmptyState(
               icon: Icons.person_search_outlined,
-              title: crmT('crm.leads.no_data', 'Potansiyel bulunamadı'),
+              title: crmT('crm.leads.no_data', 'No leads found'),
             ),
             if (_all.isEmpty) crmSampleDataHint(),
           ],
@@ -291,8 +293,7 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
     final company = l.metaStr('company').isNotEmpty
         ? l.metaStr('company')
         : l.metaStr('company_text');
-    final title = l.leadTitle ??
-        crmT('crm.leads.untitled', '(başlıksız potansiyel)');
+    final title = l.leadTitle ?? crmT('crm.leads.untitled', '(untitled lead)');
     final sub = [
       if (company.isNotEmpty && !title.contains(company)) company,
       l.metaStr('source'),
@@ -336,12 +337,12 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
               AppIconButton(
                 key: ValueKey('crm-lead-convert-${l.id}'),
                 icon: Icons.arrow_circle_right_outlined,
-                tooltip: crmT('crm.leads.convert', 'Fırsata Dönüştür'),
+                tooltip: crmT('crm.leads.convert', 'Convert to Deal'),
                 onPressed: () => _convert(l),
               ),
               AppIconButton(
                 icon: Icons.swap_horiz,
-                tooltip: crmT('crm.stage.change', 'Durum değiştir'),
+                tooltip: crmT('crm.stage.change', 'Change status'),
                 onPressed: () => _move(l),
               ),
             ],

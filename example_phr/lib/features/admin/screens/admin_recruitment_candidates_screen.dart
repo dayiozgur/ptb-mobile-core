@@ -35,10 +35,11 @@ class _AdminRecruitmentCandidatesScreenState
       child: AsyncView<List<JobApplicationRow>>(
         controller: _ctrl,
         load: () => adminRecruitmentService.applications(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (applications) => applications.isEmpty,
         emptyIcon: Icons.people_outline,
-        emptyTitle: essT('ats.candidates.empty', 'Aday bulunamadı'),
+        emptyTitle: essT('ats.candidates.empty', 'No candidates found'),
         builder: (context, applications) => _content(context, applications),
       ),
     );
@@ -58,15 +59,15 @@ class _AdminRecruitmentCandidatesScreenState
 String atsStageLabel(String? stage) {
   switch (stage?.toLowerCase()) {
     case 'applied':
-      return essT('ats.stage.applied', 'Başvurdu');
+      return essT('ats.stage.applied', 'Applied');
     case 'screening':
-      return essT('ats.stage.screening', 'Ön Eleme');
+      return essT('ats.stage.screening', 'Screening');
     case 'interview':
-      return essT('ats.stage.interview', 'Mülakat');
+      return essT('ats.stage.interview', 'Interview');
     case 'offer':
       return essT('ats.stage.offer', 'Teklif');
     case 'hired':
-      return essT('ats.stage.hired', 'İşe Alındı');
+      return essT('ats.stage.hired', 'Hired');
     case 'rejected':
       return essT('ats.stage.rejected', 'Reddedildi');
     default:
@@ -129,7 +130,7 @@ class _ApplicationCard extends StatelessWidget {
                   Text(
                     application.postingTitle?.isNotEmpty == true
                         ? application.postingTitle!
-                        : essT('ats.application.no_posting', 'İlan yok'),
+                        : essT('ats.application.no_posting', 'No job posting'),
                     style: AppTypography.footnote
                         .copyWith(color: AppColors.secondaryLabel(context)),
                     maxLines: 1,

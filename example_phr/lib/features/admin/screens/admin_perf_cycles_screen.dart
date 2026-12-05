@@ -23,7 +23,7 @@ class _AdminPerfCyclesScreenState extends State<AdminPerfCyclesScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('performance.cycles.title', 'Performans Dönemleri'),
+      title: essT('performance.cycles.title', 'Performance Cycles'),
       showBackButton: true,
       onBack: () => context.pop(),
       actions: [
@@ -32,10 +32,11 @@ class _AdminPerfCyclesScreenState extends State<AdminPerfCyclesScreen> {
       child: AsyncView<List<PerformanceCycle>>(
         controller: _ctrl,
         load: () => adminPerformanceService.cycles(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (cycles) => cycles.isEmpty,
         emptyIcon: Icons.event_note_outlined,
-        emptyTitle: essT('performance.cycles.empty', 'Dönem bulunamadı'),
+        emptyTitle: essT('performance.cycles.empty', 'No cycles found'),
         builder: (context, cycles) => _content(context, cycles),
       ),
     );
@@ -59,7 +60,7 @@ String _cycleStatusLabel(String? status) {
     case 'active':
       return essT('performance.cycle_status.active', 'Aktif');
     case 'closed':
-      return essT('performance.cycle_status.closed', 'Kapalı');
+      return essT('performance.cycle_status.closed', 'Closed');
     default:
       return essStatusLabel(status);
   }
@@ -98,7 +99,8 @@ class _CycleCard extends StatelessWidget {
                   child: Text(
                     cycle.name.isNotEmpty
                         ? cycle.name
-                        : essT('performance.common.unknown_cycle', 'Dönem'),
+                        : essT('performance.common.unknown_cycle',
+                            'Unknown cycle'),
                     style: AppTypography.headline,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -137,8 +139,7 @@ class _CycleCard extends StatelessWidget {
                 ],
               ],
             ),
-            if (cycle.description != null &&
-                cycle.description!.isNotEmpty) ...[
+            if (cycle.description != null && cycle.description!.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
                 cycle.description!,

@@ -88,22 +88,22 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
     switch (code) {
       case 'RATE_LIMITED':
         return _t('auth.mfa.email_error_rate_limited',
-            'Çok fazla deneme yapıldı. Lütfen bir süre sonra tekrar deneyin.');
+            'Too many attempts. Please try again later.');
       case 'TOO_SOON':
         return _t('auth.mfa.email_error_too_soon',
-            'Yeni kod istemek için lütfen biraz bekleyin.');
+            'Please wait before requesting a new code.');
       case 'NO_EMAIL':
         return _t('auth.mfa.email_error_no_email',
-            'Hesabınıza bağlı bir e-posta adresi yok.');
+            'There is no email address linked to your account.');
       case 'INVALID_CODE':
-        return _t(
-            'auth.mfa.email_error_invalid_code', 'Girdiğiniz kod hatalı.');
+        return _t('auth.mfa.email_error_invalid_code',
+            'The code you entered is incorrect.');
       case 'NO_CHALLENGE':
         return _t('auth.mfa.email_error_no_challenge',
-            'Aktif bir kod bulunamadı. Lütfen yeni kod isteyin.');
+            'No active code found. Please request a new one.');
       case 'TOO_MANY_ATTEMPTS':
         return _t('auth.mfa.email_error_too_many_attempts',
-            'Çok fazla hatalı deneme. Lütfen yeni kod isteyin.');
+            'Too many failed attempts. Please request a new code.');
       default:
         return raw;
     }
@@ -332,12 +332,12 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: _t('auth.mfa.title', 'İki Adımlı Doğrulama'),
+      title: _t('auth.mfa.title', 'Two-factor authentication'),
       showBackButton: false,
       actions: [
         TextButton(
           onPressed: _verifying ? null : _signOut,
-          child: Text(_t('auth.mfa.sign_out', 'Çıkış Yap')),
+          child: Text(_t('auth.mfa.sign_out', 'Sign out')),
         ),
       ],
       child: SingleChildScrollView(
@@ -351,9 +351,9 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
             Text(
               MfaGate.instance.privileged
                   ? _t('auth.mfa.required_header_admin',
-                      'Yönetici hesapları iki adımlı doğrulama gerektirir')
+                      'Administrator accounts require two-step verification')
                   : _t('auth.mfa.required_header',
-                      'Kuruluşunuz iki adımlı doğrulama gerektiriyor'),
+                      'Your organization requires two-factor authentication.'),
               style: AppTypography.title3,
               textAlign: TextAlign.center,
             ),
@@ -399,11 +399,8 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          _t(
-              'auth.mfa.unavailable_message',
-              'İki adımlı doğrulama gereksiniminiz şu anda okunamadı. Yönetici '
-                  'hesapları bu kontrol yapılmadan açılmaz; bağlantınızı kontrol '
-                  'edip tekrar deneyin ya da çıkış yapın.'),
+          _t('auth.mfa.unavailable_message',
+              'Your two-step verification requirement could not be read right now. Administrator accounts do not open without this check; check your connection and try again, or sign out.'),
           style: AppTypography.subheadline
               .copyWith(color: AppColors.secondaryLabel(context)),
         ),
@@ -415,7 +412,7 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
         AppButton(
-          label: _t('auth.mfa.sign_out', 'Çıkış Yap'),
+          label: _t('auth.mfa.sign_out', 'Sign out'),
           icon: Icons.logout,
           variant: AppButtonVariant.secondary,
           onPressed: _signOut,
@@ -430,10 +427,8 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          _t(
-              'auth.mfa.enroll_choice_instruction',
-              'Bir doğrulama yöntemi seçin. Her girişte ikinci bir adım '
-                  'istenecek.'),
+          _t('auth.mfa.enroll_choice_instruction',
+              'Choose a verification method. A second step will be required at each sign-in.'),
           style: AppTypography.subheadline
               .copyWith(color: AppColors.secondaryLabel(context)),
         ),
@@ -446,7 +441,7 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
         ],
         const SizedBox(height: AppSpacing.lg),
         AppButton(
-          label: _t('auth.mfa.enroll_choice_totp', 'Authenticator uygulaması'),
+          label: _t('auth.mfa.enroll_choice_totp', 'Authenticator app'),
           icon: Icons.qr_code_2,
           onPressed: _startTotpEnroll,
         ),
@@ -467,17 +462,15 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          _t(
-              'auth.mfa.email_instruction',
-              'Hesabınızın e-posta adresine 6 haneli bir kod gönderdik. '
-                  'Devam etmek için kodu girin.'),
+          _t('auth.mfa.email_instruction',
+              'We sent a 6-digit code to your account email. Enter it to continue.'),
           style: AppTypography.subheadline
               .copyWith(color: AppColors.secondaryLabel(context)),
         ),
         const SizedBox(height: AppSpacing.lg),
         AppTextField(
           controller: _codeController,
-          label: _t('auth.mfa.code_label', 'Doğrulama kodu'),
+          label: _t('auth.mfa.code_label', 'Verification code'),
           placeholder: '000000',
           keyboardType: TextInputType.number,
           maxLength: 6,
@@ -496,7 +489,7 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
         ],
         const SizedBox(height: AppSpacing.md),
         AppButton(
-          label: _t('auth.mfa.verify', 'Doğrula'),
+          label: _t('auth.mfa.verify', 'Verify and continue'),
           isLoading: _verifying,
           onPressed: (_verifying || _codeController.text.trim().length != 6)
               ? null
@@ -509,9 +502,9 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
               : () => _sendEmailCode(),
           child: Text(
             _resendCooldown > 0
-                ? _t('auth.mfa.email_resend_in', 'Yeniden gönder ({s} sn)')
+                ? _t('auth.mfa.email_resend_in', 'Resend in ({s}s)')
                     .replaceFirst('{s}', '$_resendCooldown')
-                : _t('auth.mfa.email_resend', 'Kodu yeniden gönder'),
+                : _t('auth.mfa.email_resend', 'Resend code'),
           ),
         ),
       ],
@@ -526,14 +519,10 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
       children: [
         Text(
           isEnroll
-              ? _t(
-                  'auth.mfa.enroll_instruction',
-                  'Bir authenticator uygulamasıyla QR kodu tarayın veya gizli '
-                      'anahtarı elle ekleyin, ardından 6 haneli kodu girin.')
-              : _t(
-                  'auth.mfa.challenge_instruction',
-                  'Devam etmek için authenticator uygulamanızdaki 6 haneli '
-                      'kodu girin.'),
+              ? _t('auth.mfa.enroll_instruction',
+                  'Scan the QR code with an authenticator app, then enter the 6-digit code.')
+              : _t('auth.mfa.challenge_instruction',
+                  'Enter the 6-digit code from your authenticator app.'),
           style: AppTypography.subheadline
               .copyWith(color: AppColors.secondaryLabel(context)),
         ),
@@ -544,7 +533,7 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
         const SizedBox(height: AppSpacing.lg),
         AppTextField(
           controller: _codeController,
-          label: _t('auth.mfa.code_label', 'Doğrulama kodu'),
+          label: _t('auth.mfa.code_label', 'Verification code'),
           placeholder: '000000',
           keyboardType: TextInputType.number,
           maxLength: 6,
@@ -563,7 +552,7 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
         ],
         const SizedBox(height: AppSpacing.md),
         AppButton(
-          label: _t('auth.mfa.verify', 'Doğrula'),
+          label: _t('auth.mfa.verify', 'Verify and continue'),
           isLoading: _verifying,
           onPressed: (_verifying || _codeController.text.trim().length != 6)
               ? null

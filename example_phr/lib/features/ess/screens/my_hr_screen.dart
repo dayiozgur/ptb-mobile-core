@@ -34,7 +34,7 @@ class _MyHrScreenState extends State<MyHrScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('nav.phr_my_hr', 'İK Özetim'),
+      title: essT('nav.phr_my_hr', 'My HR'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -43,7 +43,8 @@ class _MyHrScreenState extends State<MyHrScreen> {
       child: AsyncView<HrSummary>(
         controller: _ctrl,
         load: () => hrProfileService.myHrSummary(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         builder: (context, s) => _content(context, s),
       ),
     );
@@ -58,7 +59,7 @@ class _MyHrScreenState extends State<MyHrScreen> {
         // Hızlı erişim ÖNCE (aksiyonlar her koşulda görünür — grafik render
         // sorunundan bağımsız).
         Text(
-          essT('hr.my_hr.quick_links', 'Hızlı Erişim'),
+          essT('hr.my_hr.quick_links', 'Quick links'),
           style: AppTypography.headline,
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -66,9 +67,9 @@ class _MyHrScreenState extends State<MyHrScreen> {
         const SizedBox(height: AppSpacing.lg),
         // İzin bakiyesi grafiği EN SONDA (layout-izole; self p_staff_id null).
         AggregateChartCard(
-          title: essT('hr.my_hr.leave_balance_chart', 'İzin Bakiyesi'),
+          title: essT('hr.my_hr.leave_balance_chart', 'Leave balance'),
           subtitle: essT('hr.my_hr.leave_balance_chart_sub',
-              'İzin tipine göre hakediş / kullanılan / kalan'),
+              'Entitled / used / remaining by leave type'),
           rpc: 'fn_leave_balance_summary',
           chartKind: 'bar_chart',
           visualConfig: const {
@@ -89,7 +90,7 @@ class _MyHrScreenState extends State<MyHrScreen> {
         icon: Icons.event_available_outlined,
         color: AppColors.success,
         value: _numStr(s.leaveRemainingDays),
-        label: essT('hr.my_hr.kpi_leave_remaining', 'Kalan izin (gün)'),
+        label: essT('hr.my_hr.kpi_leave_remaining', 'Leave remaining'),
       ),
       _StatTile(
         icon: Icons.hourglass_bottom_outlined,
@@ -103,7 +104,7 @@ class _MyHrScreenState extends State<MyHrScreen> {
         value: slip != null
             ? essMonthYear(slip.periodYear, slip.periodMonth)
             : '—',
-        label: essT('hr.my_hr.kpi_latest_payslip', 'Son bordro dönemi'),
+        label: essT('hr.my_hr.kpi_latest_payslip', 'Latest payslip period'),
       ),
       _StatTile(
         icon: Icons.checklist_outlined,
@@ -145,30 +146,37 @@ class _MyHrScreenState extends State<MyHrScreen> {
 
   List<Widget> _quickLinks(BuildContext context) {
     final links = <_QuickLink>[
-      _QuickLink(Icons.event_available_outlined, AppColors.success,
-          essT('hr.my_hr.leave_balance', 'İzin Bakiyem'), '/hr/leave/my-balance'),
-      _QuickLink(Icons.playlist_add_check_outlined, AppColors.success,
-          essT('hr.my_hr.leave_requests', 'İzin Taleplerim'),
+      _QuickLink(
+          Icons.event_available_outlined,
+          AppColors.success,
+          essT('hr.my_hr.leave_balance', 'My leave balance'),
+          '/hr/leave/my-balance'),
+      _QuickLink(
+          Icons.playlist_add_check_outlined,
+          AppColors.success,
+          essT('hr.my_hr.leave_requests', 'My leave requests'),
           '/hr/leave/my-requests'),
       _QuickLink(Icons.receipt_long_outlined, AppColors.primary,
-          essT('hr.my_hr.payslips', 'Bordrolarım'), '/hr/payroll/my-payslips'),
-      _QuickLink(Icons.document_scanner_outlined, AppColors.info,
-          essT('hr.my_hr.scan_expense', 'Fiş/Fatura Tara'), '/hr/expense/scan'),
+          essT('hr.my_hr.payslips', 'My payslips'), '/hr/payroll/my-payslips'),
+      _QuickLink(
+          Icons.document_scanner_outlined,
+          AppColors.info,
+          essT('hr.my_hr.scan_expense', 'Scan receipt / invoice'),
+          '/hr/expense/scan'),
       _QuickLink(Icons.campaign_outlined, AppColors.warning,
           essT('hr.my_hr.announcements', 'Duyurular'), '/announcements'),
       _QuickLink(Icons.account_tree_outlined, AppColors.secondary,
-          essT('hr.my_hr.org_chart', 'Organizasyon Şeması'), '/admin/org-chart'),
+          essT('hr.my_hr.org_chart', 'Org chart'), '/admin/org-chart'),
       _QuickLink(Icons.access_time_outlined, AppColors.info,
-          essT('hr.my_hr.attendance', 'Puantajım'), '/hr/pdks'),
+          essT('hr.my_hr.attendance', 'My timesheet'), '/hr/pdks'),
       _QuickLink(Icons.flag_outlined, AppColors.primary,
           essT('hr.my_hr.goals', 'Hedeflerim'), '/hr/performance/my-goals'),
       _QuickLink(Icons.star_outline, AppColors.warning,
-          essT('hr.my_hr.reviews', 'Değerlendirmelerim'),
-          '/hr/performance/my-reviews'),
+          essT('hr.my_hr.reviews', 'My reviews'), '/hr/performance/my-reviews'),
       _QuickLink(Icons.checklist_outlined, AppColors.info,
           essT('hr.my_hr.onboarding', 'Oryantasyonum'), '/my-onboarding'),
       _QuickLink(Icons.person_outline, AppColors.secondary,
-          essT('hr.my_hr.profile', 'İK Profilim'), '/hr/profile'),
+          essT('hr.my_hr.profile', 'My HR profile'), '/hr/profile'),
     ];
 
     return [
@@ -199,8 +207,7 @@ class _MyHrScreenState extends State<MyHrScreen> {
             Expanded(
               child: Text(l.title, style: AppTypography.headline),
             ),
-            Icon(Icons.chevron_right,
-                color: AppColors.tertiaryLabel(context)),
+            Icon(Icons.chevron_right, color: AppColors.tertiaryLabel(context)),
           ],
         ),
       ),

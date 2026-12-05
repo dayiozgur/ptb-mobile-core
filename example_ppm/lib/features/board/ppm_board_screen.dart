@@ -115,7 +115,7 @@ class _PpmBoardScreenState extends State<PpmBoardScreen> {
       case PpmScopeTarget.backlog:
         return ppmT('ppm.board.backlog', 'Backlog');
       case PpmScopeTarget.summary:
-        return ppmT('ppm.board.summary', 'Özet');
+        return ppmT('ppm.board.summary', 'Summary');
       case PpmScopeTarget.board:
         return ppmT('ppm.board.board', 'Board');
     }
@@ -147,7 +147,7 @@ class _PpmBoardScreenState extends State<PpmBoardScreen> {
           Center(
             child: AppEmptyState(
                 icon: Icons.folder_off_outlined,
-                title: ppmT('ppm.board.no_projects', 'Proje bulunamadı')),
+                title: ppmT('ppm.board.no_projects', 'No projects found')),
           ),
         ],
       );

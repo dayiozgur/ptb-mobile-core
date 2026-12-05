@@ -29,7 +29,7 @@ Future<bool> showCrmStageChange(
   if (transitions.isEmpty) {
     messenger.showSnackBar(SnackBar(
         content: Text(crmT('crm.stage.no_moves',
-            'Bu durumdan tanımlı bir geçiş yok'))));
+            'No status changes are available from here'))));
     return false;
   }
   final byCode = {for (final s in stages) s.code: s};
@@ -46,7 +46,7 @@ Future<bool> showCrmStageChange(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Row(children: [
               Expanded(
-                child: Text(crmT('crm.stage.change', 'Durum değiştir'),
+                child: Text(crmT('crm.stage.change', 'Change status'),
                     style: AppTypography.headline),
               ),
               if (from.isNotEmpty)
@@ -58,7 +58,8 @@ Future<bool> showCrmStageChange(
           for (final t in transitions)
             ListTile(
               leading: Icon(Icons.circle,
-                  size: 14, color: byCode[t.toCode]?.color ?? AppColors.primary),
+                  size: 14,
+                  color: byCode[t.toCode]?.color ?? AppColors.primary),
               title: Text(nameOf(t.toCode)),
               trailing: const Icon(Icons.arrow_forward, size: 18),
               onTap: () => Navigator.of(ctx).pop(t),
@@ -72,7 +73,7 @@ Future<bool> showCrmStageChange(
   String? comment;
   if (picked.requiresComment || picked.requiresConfirmation) {
     final message = crmTp('fixflow.kanban.moving_to',
-        '"{{status}}" durumuna taşınacak', {'status': nameOf(picked.toCode)});
+        'Moving to "{{status}}" status', {'status': nameOf(picked.toCode)});
     if (picked.requiresComment) {
       comment = await _promptComment(context, message);
       if (comment == null || comment.trim().isEmpty) return false;
@@ -101,10 +102,9 @@ Future<bool> showCrmStageChange(
     );
     messenger.showSnackBar(SnackBar(
         content: Text(entityType == 'deal'
-            ? crmTp('crm.pipeline.status_updated',
-                'Fırsat {{code}} aşamasına taşındı',
+            ? crmTp('crm.pipeline.status_updated', 'Deal moved to {{code}}',
                 {'code': recordCode ?? nameOf(picked.toCode)})
-            : crmT('crm.stage.updated', 'Durum güncellendi'))));
+            : crmT('crm.stage.updated', 'Status updated'))));
     if (saveReason != null && context.mounted) await saveReason(context);
     return true;
   } catch (e) {
@@ -112,15 +112,16 @@ Future<bool> showCrmStageChange(
     messenger.showSnackBar(SnackBar(
         content: Text(CrmStageLogic.isInvalidTransitionError(e)
             ? crmT('fixflow.kanban.invalid_transition',
-                'Bu durum geçişi yapılamaz')
+                'This status transition is not allowed')
             : crmT('crm.pipeline.transition_error',
-                'Kayıt taşınamadı — lütfen tekrar deneyin.'))));
+                'Couldn\'t move the deal — please try again.'))));
     return false;
   }
 }
 
 /// [CrmDealReason.collect] imzası (testlerde değiştirilebilir).
-typedef DealReasonCollector = Future<Future<void> Function(BuildContext)?> Function(
+typedef DealReasonCollector = Future<Future<void> Function(BuildContext)?>
+    Function(
   BuildContext context, {
   required String dealId,
   required String finalStatus,
@@ -130,12 +131,12 @@ Future<bool?> _confirm(BuildContext context, String message) {
   return showDialog<bool>(
     context: context,
     builder: (dctx) => AlertDialog(
-      title: Text(crmT('fixflow.kanban.confirm_move', 'Durum Değişikliği')),
+      title: Text(crmT('fixflow.kanban.confirm_move', 'Status Change')),
       content: Text(message),
       actions: [
         TextButton(
             onPressed: () => Navigator.of(dctx).pop(false),
-            child: Text(crmT('crm.common.cancel', 'Vazgeç'))),
+            child: Text(crmT('crm.common.cancel', 'Cancel'))),
         TextButton(
             onPressed: () => Navigator.of(dctx).pop(true),
             child: Text(crmT('fixflow.kanban.confirm', 'Onayla'))),
@@ -152,7 +153,7 @@ Future<String?> _promptComment(BuildContext context, String message) {
   return showDialog<String>(
     context: context,
     builder: (dctx) => AlertDialog(
-      title: Text(crmT('fixflow.kanban.confirm_move', 'Durum Değişikliği')),
+      title: Text(crmT('fixflow.kanban.confirm_move', 'Status Change')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,7 +168,7 @@ Future<String?> _promptComment(BuildContext context, String message) {
               labelText:
                   crmT('fixflow.kanban.comment_required', 'Yorum (zorunlu)'),
               hintText: crmT('fixflow.kanban.comment_placeholder',
-                  'Durum değişikliği için açıklama yazın...'),
+                  'Enter a reason for the status change...'),
               border: const OutlineInputBorder(),
               isDense: true,
             ),
@@ -177,7 +178,7 @@ Future<String?> _promptComment(BuildContext context, String message) {
       actions: [
         TextButton(
             onPressed: () => Navigator.of(dctx).pop(),
-            child: Text(crmT('crm.common.cancel', 'Vazgeç'))),
+            child: Text(crmT('crm.common.cancel', 'Cancel'))),
         TextButton(
             onPressed: () => Navigator.of(dctx).pop(ctrl.text.trim()),
             child: Text(crmT('fixflow.kanban.confirm', 'Onayla'))),

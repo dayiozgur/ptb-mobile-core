@@ -22,7 +22,7 @@ class _AdminOrgRollupScreenState extends State<AdminOrgRollupScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.org_rollup.title', 'Organizasyon Kırılımı'),
+      title: essT('hr.org_rollup.title', 'Organization breakdown'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -30,10 +30,11 @@ class _AdminOrgRollupScreenState extends State<AdminOrgRollupScreen> {
       child: AsyncView<List<OrgRollupRow>>(
         controller: _ctrl,
         load: () => adminOrgService.orgRollup(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.pie_chart_outline,
-        emptyTitle: essT('hr.org_rollup.empty', 'Organizasyon bulunamadı'),
+        emptyTitle: essT('hr.org_rollup.empty', 'No organizations found'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -113,8 +114,7 @@ class _Metric extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(value,
-            style: AppTypography.title2.copyWith(color: color)),
+        Text(value, style: AppTypography.title2.copyWith(color: color)),
         const SizedBox(height: 2),
         Text(
           label,
@@ -158,8 +158,8 @@ class _RollupCard extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 Text(
                   '${row.headcount}',
-                  style: AppTypography.headline
-                      .copyWith(color: AppColors.primary),
+                  style:
+                      AppTypography.headline.copyWith(color: AppColors.primary),
                 ),
               ],
             ),
@@ -170,8 +170,7 @@ class _RollupCard extends StatelessWidget {
                 value: ratio.toDouble(),
                 minHeight: 6,
                 backgroundColor: AppColors.separator(context),
-                valueColor:
-                    AlwaysStoppedAnimation<Color>(AppColors.primary),
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
           ],

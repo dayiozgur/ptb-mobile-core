@@ -33,10 +33,11 @@ class _AdminCompetenciesScreenState extends State<AdminCompetenciesScreen> {
       child: AsyncView<List<Competency>>(
         controller: _ctrl,
         load: () => adminPerformanceService.competencies(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.workspace_premium_outlined,
-        emptyTitle: essT('competencies.empty', 'Yetkinlik bulunamadı'),
+        emptyTitle: essT('competencies.empty', 'No competencies found'),
         builder: (context, d) => _content(context, d),
       ),
     );

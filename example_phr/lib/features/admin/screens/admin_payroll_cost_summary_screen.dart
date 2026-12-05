@@ -59,7 +59,8 @@ class _AdminPayrollCostSummaryScreenState
       if (mounted) {
         setState(() {
           _denied = AccessErrors.isDenied(e);
-          _errorMessage = essT('common.data_load_error', 'Veriler yüklenemedi');
+          _errorMessage = essT(
+              'common.data_load_error', 'An error occurred while loading data');
           _isLoading = false;
         });
       }
@@ -75,7 +76,7 @@ class _AdminPayrollCostSummaryScreenState
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('payroll.cost.title', 'Maliyet Özeti'),
+      title: essT('payroll.cost.title', 'Payroll Cost'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _load),
@@ -91,7 +92,7 @@ class _AdminPayrollCostSummaryScreenState
             ),
             child: AppSegmentedControl(
               segments: [
-                essT('payroll.cost.by_month', 'Aylık'),
+                essT('payroll.cost.by_month', 'By month'),
                 essT('payroll.cost.by_department', 'Departman'),
               ],
               selectedIndex: _dimIndex,
@@ -137,7 +138,7 @@ class _AdminPayrollCostSummaryScreenState
             child: Center(
               child: AppEmptyState(
                 icon: Icons.query_stats_outlined,
-                title: essT('payroll.cost.empty', 'Bu aralıkta veri yok'),
+                title: essT('payroll.cost.empty', 'No data in this range'),
               ),
             ),
           )
@@ -179,7 +180,7 @@ class _TotalsGrid extends StatelessWidget {
           children: [
             Expanded(
               child: _TotalTile(
-                label: essT('payroll.cost.total_gross', 'Toplam brüt'),
+                label: essT('payroll.cost.total_gross', 'Total gross'),
                 value: essMoney(summary.totalGross),
                 color: AppColors.tertiaryLabel(context),
               ),
@@ -199,8 +200,8 @@ class _TotalsGrid extends StatelessWidget {
           children: [
             Expanded(
               child: _TotalTile(
-                label: essT('payroll.cost.total_employer_cost',
-                    'İşveren maliyeti'),
+                label: essT(
+                    'payroll.cost.total_employer_cost', 'Total employer cost'),
                 value: essMoney(summary.totalEmployerCost),
                 color: AppColors.primary,
               ),
@@ -208,7 +209,7 @@ class _TotalsGrid extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: _TotalTile(
-                label: essT('payroll.cost.headcount', 'Kişi'),
+                label: essT('payroll.cost.headcount', 'Headcount paid'),
                 value: '${summary.headcount}',
                 color: AppColors.tertiaryLabel(context),
               ),
@@ -280,7 +281,7 @@ class _CostRowCard extends StatelessWidget {
     }
     final label = (row.label ?? '').trim();
     if (label.isNotEmpty) return label;
-    return essT('payroll.cost.unassigned', 'Atanmamış');
+    return essT('payroll.cost.unassigned', 'Unassigned');
   }
 
   @override
@@ -304,7 +305,7 @@ class _CostRowCard extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 AppBadge(
                   label: '${row.headcount} '
-                      '${essT('payroll.cost.headcount', 'Kişi')}',
+                      '${essT('payroll.cost.headcount', 'Headcount paid')}',
                   variant: AppBadgeVariant.neutral,
                   size: AppBadgeSize.small,
                 ),
@@ -313,7 +314,7 @@ class _CostRowCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             _amountRow(
               context,
-              essT('payroll.cost.total_gross', 'Toplam brüt'),
+              essT('payroll.cost.total_gross', 'Total gross'),
               essMoney(row.totalGross),
               AppColors.tertiaryLabel(context),
             ),
@@ -325,7 +326,7 @@ class _CostRowCard extends StatelessWidget {
             ),
             _amountRow(
               context,
-              essT('payroll.cost.total_employer_cost', 'İşveren maliyeti'),
+              essT('payroll.cost.total_employer_cost', 'Total employer cost'),
               essMoney(row.totalEmployerCost),
               AppColors.primary,
             ),

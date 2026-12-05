@@ -24,7 +24,7 @@ class _AdminArgeReportsScreenState extends State<AdminArgeReportsScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('arge_report.title', 'Ar-Ge Raporları'),
+      title: essT('arge_report.title', 'R&D Reports'),
       showBackButton: true,
       onBack: () => context.pop(),
       actions: [
@@ -33,10 +33,11 @@ class _AdminArgeReportsScreenState extends State<AdminArgeReportsScreen> {
       child: AsyncView<List<ArgeReportRow>>(
         controller: _ctrl,
         load: () => adminTesvikKvkkService.argeReports(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.science_outlined,
-        emptyTitle: essT('arge_report.empty', 'Ar-Ge kaydı bulunamadı'),
+        emptyTitle: essT('arge_report.empty', 'No R&D records found'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -112,8 +113,7 @@ class _ArgeCard extends StatelessWidget {
                 value: ratio,
                 minHeight: 6,
                 backgroundColor: AppColors.separator(context),
-                valueColor:
-                    AlwaysStoppedAnimation<Color>(AppColors.primary),
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
             const SizedBox(height: 4),

@@ -96,14 +96,14 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
   Widget build(BuildContext context) {
     final c = _contact;
     return AppScaffold(
-      title: c?.displayName ?? crmT('crm.contact.title', 'Kişi'),
+      title: c?.displayName ?? crmT('crm.contact.title', 'Contact'),
       onBack: () => Navigator.of(context).pop(),
       actions: c == null
           ? null
           : [
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
-                tooltip: crmT('common.edit', 'Düzenle'),
+                tooltip: crmT('common.edit', 'Edit'),
                 onPressed: () => _editContact(c),
               ),
               IconButton(
@@ -133,7 +133,8 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
               ? Center(
                   child: AppEmptyState(
                       icon: Icons.person_off_outlined,
-                      title: crmT('crm.contact.not_found', 'Kişi bulunamadı')))
+                      title:
+                          crmT('crm.contact.not_found', 'Contact not found')))
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
@@ -156,7 +157,7 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
                           error: _feedError,
                           compact: true,
                           message: crmT('crm.contact.activities_load_failed',
-                              'Aktiviteler yüklenemedi.'),
+                              'The activities could not be loaded.'),
                           onRetry: _load,
                         )
                       else if (_feed.isEmpty)
@@ -165,7 +166,7 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
                               vertical: AppSpacing.md),
                           child: Text(
                               crmT('crm.contact.no_activities',
-                                  'Henüz aktivite yok.'),
+                                  'No activities yet.'),
                               style: AppTypography.footnote.copyWith(
                                   color: AppColors.secondaryLabel(context))),
                         )
@@ -233,7 +234,7 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text(crmT('crm.contact.launch_failed', 'Uygulama açılamadı'))));
+              Text(crmT('crm.contact.launch_failed', 'Could not open app'))));
     }
   }
 
@@ -315,7 +316,7 @@ class _AccountDealsCardState extends State<_AccountDealsCard> {
                     const SizedBox(width: 6),
                     Text(
                         crmT('crm.contact.account_open_deals',
-                            'Firma Açık Fırsatları'),
+                            'Company Open Deals'),
                         style: AppTypography.subhead),
                     const Spacer(),
                     Text('${deals.length}',
@@ -565,7 +566,8 @@ class _EnrollSequenceSheetState extends State<_EnrollSequenceSheet> {
             AppLoadFailedView(
               error: _error,
               compact: true,
-              message: crmT('crm.sequence.load_failed', 'Diziler yüklenemedi.'),
+              message: crmT('crm.sequence.load_failed',
+                  'The sequences could not be loaded.'),
               onRetry: _load,
             )
           else if (_sequences.isEmpty)
@@ -585,7 +587,7 @@ class _EnrollSequenceSheetState extends State<_EnrollSequenceSheet> {
                       title: Text(s.name, style: AppTypography.subhead),
                       subtitle: Text(
                         crmT('crm.sequence.meta',
-                                '{steps} adım · {active} aktif')
+                                '{steps} steps · {active} active')
                             .replaceFirst('{steps}', '${s.stepCount}')
                             .replaceFirst('{active}', '${s.activeEnrollments}'),
                         style: AppTypography.caption1
@@ -650,8 +652,8 @@ class _EditContactSheetState extends State<_EditContactSheet> {
     setState(() => _saving = false);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(ok
-          ? crmT('crm.contact.saved', 'Kişi güncellendi')
-          : crmT('crm.contact.save_failed', 'Güncelleme başarısız')),
+          ? crmT('crm.contact.saved', 'Contact updated')
+          : crmT('crm.contact.save_failed', 'Update failed')),
       backgroundColor: ok ? null : Colors.red.shade700,
     ));
     if (ok) Navigator.pop(context, true);
@@ -671,7 +673,7 @@ class _EditContactSheetState extends State<_EditContactSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(crmT('crm.contact.edit_title', 'Kişiyi düzenle'),
+            Text(crmT('crm.contact.edit_title', 'Edit contact'),
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.md),
             AppTextField(

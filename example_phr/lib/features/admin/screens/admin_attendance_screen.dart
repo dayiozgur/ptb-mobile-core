@@ -59,7 +59,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       if (mounted) {
         setState(() {
           _denied = AccessErrors.isDenied(e);
-          _errorMessage = essT('common.data_load_error', 'Veriler yüklenemedi');
+          _errorMessage = essT(
+              'common.data_load_error', 'An error occurred while loading data');
           _isLoading = false;
         });
       }
@@ -69,15 +70,13 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   List<AttendanceRecordRow> get _filtered {
     final q = _search.trim().toLowerCase();
     if (q.isEmpty) return _rows;
-    return _rows
-        .where((r) => r.staffName.toLowerCase().contains(q))
-        .toList();
+    return _rows.where((r) => r.staffName.toLowerCase().contains(q)).toList();
   }
 
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.attendance.title', 'Devam / Giriş-Çıkış'),
+      title: essT('hr.attendance.title', 'Attendance / Clock in-out'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _load),
@@ -123,7 +122,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     if (items.isEmpty) {
       return pdksEmptyScroll(
         icon: Icons.login_outlined,
-        title: essT('hr.attendance.no_records', 'Devam kaydı yok'),
+        title: essT('hr.attendance.no_records', 'No attendance records'),
       );
     }
     return ListView.separated(
@@ -163,8 +162,8 @@ class _RecordCard extends StatelessWidget {
                 ),
                 AppBadge(
                   label: open
-                      ? essT('hr.attendance.open', 'Açık')
-                      : essT('hr.attendance.completed', 'Tamamlandı'),
+                      ? essT('hr.attendance.open', 'Open')
+                      : essT('hr.attendance.completed', 'Completed'),
                   variant:
                       open ? AppBadgeVariant.warning : AppBadgeVariant.success,
                   size: AppBadgeSize.small,
@@ -204,11 +203,15 @@ class _RecordCard extends StatelessWidget {
               runSpacing: AppSpacing.xxs,
               children: [
                 if (record.workedMinutes > 0)
-                  pdksChip(context, Icons.timelapse,
+                  pdksChip(
+                      context,
+                      Icons.timelapse,
                       essDuration(record.workedMinutes),
                       AppColors.secondaryLabel(context)),
                 if (record.source != null && record.source!.isNotEmpty)
-                  pdksChip(context, Icons.source_outlined,
+                  pdksChip(
+                      context,
+                      Icons.source_outlined,
                       _sourceLabel(record.source!),
                       AppColors.tertiaryLabel(context)),
                 if (record.location != null && record.location!.isNotEmpty)
@@ -227,7 +230,7 @@ class _RecordCard extends StatelessWidget {
       case 'manual':
         return essT('hr.attendance.src_manual', 'Elle');
       case 'import':
-        return essT('hr.attendance.src_import', 'İçe aktarım');
+        return essT('hr.attendance.src_import', 'Import');
       default:
         return src;
     }

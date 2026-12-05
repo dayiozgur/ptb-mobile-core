@@ -18,9 +18,9 @@ class PpmSprintScreen extends StatelessWidget {
       title: ppmT('ppm.sprint.title', 'Sprint'),
       cards: [
         AggregateChartCard(
-          title: ppmT('ppm.sprint.burndown', 'Burndown (Görev)'),
-          subtitle:
-              ppmT('ppm.sprint.burndown_sub', 'Kalan iş vs ideal — aktif sprint'),
+          title: ppmT('ppm.sprint.burndown', 'Burndown (Task)'),
+          subtitle: ppmT(
+              'ppm.sprint.burndown_sub', 'Remaining vs ideal — active sprint'),
           rpc: 'fn_ppm_scope_burndown',
           params: {'p_tenant_id': tenantId, 'p_entity_type': 'task'},
           chartKind: 'line_chart',
@@ -32,8 +32,8 @@ class PpmSprintScreen extends StatelessWidget {
         ),
         AggregateChartCard(
           title: ppmT('ppm.sprint.capacity', 'Ekip Kapasitesi'),
-          subtitle: ppmT(
-              'ppm.sprint.capacity_sub', 'Kişi başı taahhüt / tamamlanan puan'),
+          subtitle: ppmT('ppm.sprint.capacity_sub',
+              'Committed / completed points per person'),
           rpc: 'fn_ppm_sprint_capacity',
           chartKind: 'bar_chart',
           visualConfig: const {

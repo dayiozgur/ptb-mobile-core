@@ -40,7 +40,7 @@ class _ReviewQueueScreenState extends State<ReviewQueueScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.performance.review_queue', 'Değerlendirme Kuyruğu'),
+      title: essT('hr.performance.review_queue', 'Review queue'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -48,11 +48,12 @@ class _ReviewQueueScreenState extends State<ReviewQueueScreen> {
       child: AsyncView<List<ReviewQueueItem>>(
         controller: _ctrl,
         load: () => hrCalendarReviewService.reviewQueue(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.fact_check_outlined,
-        emptyTitle: essT('hr.performance.review_queue_empty',
-            'Değerlendirilecek kayıt yok'),
+        emptyTitle:
+            essT('hr.performance.review_queue_empty', 'Nothing to review'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -77,13 +78,12 @@ String _reviewStatusLabel(String? status) {
     case 'pending':
       return essT('performance.review_status.pending', 'Beklemede');
     case 'self_submitted':
-      return essT(
-          'performance.review_status.self_submitted', 'Öz-değerlendirildi');
+      return essT('performance.review_status.self_submitted', 'Self-assessed');
     case 'manager_submitted':
-      return essT('performance.review_status.manager_submitted',
-          'Yönetici değerlendirdi');
+      return essT(
+          'performance.review_status.manager_submitted', 'Manager reviewed');
     case 'finalized':
-      return essT('performance.review_status.finalized', 'Sonuçlandı');
+      return essT('performance.review_status.finalized', 'Finalized');
     default:
       return essStatusLabel(status);
   }
@@ -160,7 +160,8 @@ class _ReviewQueueCard extends StatelessWidget {
                   child: Text(
                     review.cycleName?.isNotEmpty == true
                         ? review.cycleName!
-                        : essT('performance.common.unknown_cycle', 'Dönem'),
+                        : essT('performance.common.unknown_cycle',
+                            'Unknown cycle'),
                     style: AppTypography.footnote
                         .copyWith(color: AppColors.secondaryLabel(context)),
                     maxLines: 1,
@@ -264,7 +265,7 @@ class _ReviewQueueDetailSheetState extends State<_ReviewQueueDetailSheet> {
             ),
             const SizedBox(height: AppSpacing.md),
             _DetailRow(
-              label: essT('performance.review.cycle', 'Dönem'),
+              label: essT('performance.review.cycle', 'Cycle'),
               value: r.cycleName ?? '-',
             ),
             if (r.displayDate != null)
@@ -282,11 +283,12 @@ class _ReviewQueueDetailSheetState extends State<_ReviewQueueDetailSheet> {
             ),
             const SizedBox(height: AppSpacing.xxs),
             _DetailRow(
-              label: essT('performance.review.self_rating', 'Öz değerlendirme'),
+              label: essT('performance.review.self_rating', 'Self rating'),
               value: _ratingStr(r.selfRating),
             ),
             _DetailRow(
-              label: essT('performance.review.manager_rating', 'Yönetici'),
+              label:
+                  essT('performance.review.manager_rating', 'Manager rating'),
               value: _ratingStr(r.managerRating),
             ),
             _DetailRow(
@@ -297,8 +299,7 @@ class _ReviewQueueDetailSheetState extends State<_ReviewQueueDetailSheet> {
             if (r.selfComments != null && r.selfComments!.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
               Text(
-                essT('performance.review.self_comments',
-                    'Öz-değerlendirme notu'),
+                essT('performance.review.self_comments', 'Self comments'),
                 style: AppTypography.footnote
                     .copyWith(color: AppColors.secondaryLabel(context)),
               ),
@@ -308,7 +309,7 @@ class _ReviewQueueDetailSheetState extends State<_ReviewQueueDetailSheet> {
             if (r.managerComments != null && r.managerComments!.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
               Text(
-                essT('performance.review.manager_comments', 'Yönetici notu'),
+                essT('performance.review.manager_comments', 'Manager comments'),
                 style: AppTypography.footnote
                     .copyWith(color: AppColors.secondaryLabel(context)),
               ),
@@ -342,7 +343,7 @@ class _ReviewQueueDetailSheetState extends State<_ReviewQueueDetailSheet> {
     if (_competencies.isEmpty) {
       return Text(
         essT('performance.review_queue.no_competencies',
-            'Yetkinlik puanı girilmemiş'),
+            'No competency ratings yet'),
         style: AppTypography.caption1
             .copyWith(color: AppColors.tertiaryLabel(context)),
       );

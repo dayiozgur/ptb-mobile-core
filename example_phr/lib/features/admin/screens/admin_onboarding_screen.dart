@@ -23,7 +23,7 @@ class _AdminOnboardingScreenState extends State<AdminOnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.onboarding.admin_title', 'Oryantasyon (Yönetim)'),
+      title: essT('hr.onboarding.admin_title', 'Onboarding (admin)'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -31,11 +31,12 @@ class _AdminOnboardingScreenState extends State<AdminOnboardingScreen> {
       child: AsyncView<List<OnboardingInstanceRow>>(
         controller: _ctrl,
         load: () => adminOrgService.onboardingInstances(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.assignment_ind_outlined,
-        emptyTitle: essT('hr.onboarding.admin_empty',
-            'Oryantasyon süreci bulunamadı'),
+        emptyTitle:
+            essT('hr.onboarding.admin_empty', 'No onboarding processes found'),
         builder: (context, d) => _content(context, d),
       ),
     );

@@ -124,8 +124,8 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
     final text = switch (outcome) {
       WriteOutcome.ok => ppmT(okKey, okFb),
       WriteOutcome.denied => ppmT('ppm.permission.sprint_denied',
-          'Bu projede sprint yönetme yetkiniz yok.'),
-      WriteOutcome.failed => ppmT('ppm.common.action_failed', 'İşlem başarısız'),
+          'You are not allowed to manage sprints in this project.'),
+      WriteOutcome.failed => ppmT('ppm.common.action_failed', 'Action failed'),
     };
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
@@ -135,7 +135,7 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
     final outcome = await _svc.startSprint(s.id);
     if (!mounted) return;
     setState(() => _busyId = null);
-    _toast(outcome, 'ppm.sprint.started', 'Sprint başlatıldı ✓');
+    _toast(outcome, 'ppm.sprint.started', 'Sprint started ✓');
     if (outcome.isOk) await _load();
   }
 
@@ -145,11 +145,11 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
       builder: (dctx) => AlertDialog(
         title: Text(ppmT('ppm.sprint.complete', 'Sprint\'i tamamla')),
         content: Text(ppmT('ppm.sprint.complete_confirm',
-            'Sprint kapatılacak; biten olmayan işler backlog\'a dönecek. Devam?')),
+            'The sprint will be closed; unfinished items return to the backlog. Continue?')),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dctx).pop(false),
-              child: Text(ppmT('ppm.common.cancel', 'Vazgeç'))),
+              child: Text(ppmT('ppm.common.cancel', 'Cancel'))),
           TextButton(
               onPressed: () => Navigator.of(dctx).pop(true),
               child: Text(ppmT('ppm.sprint.complete', 'Tamamla'))),
@@ -161,14 +161,14 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
     final outcome = await _svc.completeSprint(s.id);
     if (!mounted) return;
     setState(() => _busyId = null);
-    _toast(outcome, 'ppm.sprint.completed', 'Sprint tamamlandı ✓');
+    _toast(outcome, 'ppm.sprint.completed', 'Sprint completed ✓');
     if (outcome.isOk) await _load();
   }
 
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: ppmT('ppm.sprint.manage_title', 'Sprint Yönetimi'),
+      title: ppmT('ppm.sprint.manage_title', 'Sprints'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(
@@ -187,7 +187,7 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
             child: AppDropdown<String>(
               label: ppmT('ppm.sprint.project', 'Proje'),
               placeholder:
-                  ppmT('ppm.sprint.select_project', 'Bir proje seçin…'),
+                  ppmT('ppm.sprint.select_project', 'Select a project…'),
               prefixIcon: Icons.folder_outlined,
               items: _projectItems,
               value: _projectId,
@@ -210,7 +210,7 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: Center(
               child: Text(ppmT('ppm.sprint.pick_project_hint',
-                  'Sprint\'leri görüntülemek için bir proje seçin.'))),
+                  'Choose a project to view its sprints.'))),
         )
       ]);
     }
@@ -219,7 +219,8 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
         onRefresh: _load,
         child: AppLoadFailedView(
           error: _error,
-          message: ppmT('ppm.sprint.load_failed', 'Sprintler yüklenemedi.'),
+          message: ppmT(
+              'ppm.sprint.load_failed', 'The sprints could not be loaded.'),
           onRetry: _load,
         ),
       );
@@ -270,11 +271,11 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
           Colors.green
         ),
       SprintState.future => (
-          ppmT('ppm.sprint.state_future', 'Planlı'),
+          ppmT('ppm.sprint.state_future', 'Planned'),
           Colors.blueGrey
         ),
       SprintState.closed => (
-          ppmT('ppm.sprint.state_closed', 'Kapalı'),
+          ppmT('ppm.sprint.state_closed', 'Closed'),
           Colors.grey
         ),
       SprintState.unknown => ('—', Colors.grey),
@@ -291,12 +292,12 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
   Widget? _actionFor(Sprint s) => !_permissions.allows(PpmAction.sprintManage)
       ? null
       : switch (s.state) {
-        SprintState.future => TextButton(
-            onPressed: () => _start(s),
-            child: Text(ppmT('ppm.sprint.start', 'Başlat'))),
-        SprintState.active => TextButton(
-            onPressed: () => _complete(s),
-            child: Text(ppmT('ppm.sprint.complete', 'Tamamla'))),
-        _ => null,
-      };
+          SprintState.future => TextButton(
+              onPressed: () => _start(s),
+              child: Text(ppmT('ppm.sprint.start', 'Start'))),
+          SprintState.active => TextButton(
+              onPressed: () => _complete(s),
+              child: Text(ppmT('ppm.sprint.complete', 'Tamamla'))),
+          _ => null,
+        };
 }
