@@ -1,5 +1,8 @@
 import 'package:get_it/get_it.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../account/device_registry_service.dart';
+import 'core_initializer.dart';
 import '../config/supabase_client_key.dart';
 import '../security/pinning/certificate_pin_guard.dart';
 import '../security/pinning/pin_policy.dart';
@@ -360,6 +363,23 @@ Future<void> setupServiceLocator({
     () => PushRegistrar(
       apns: sl<ApnsRegistrar>(),
       fcm: () => sl<FcmRegistrar>(),
+    ),
+  );
+
+  // Trusted device registry (account-devices EF, contract v1). Silent until
+  // the server side is deployed; a remote sign-out signs out locally.
+  sl.registerLazySingleton<DeviceRegistryService>(
+    () => DeviceRegistryService(
+      api: SupabaseDeviceRegistryApi(sl<SupabaseClient>()),
+      keyStore: SecureDeviceKeyStore(),
+      info: NativeDeviceInfoSource(),
+      userId: () => sl<SupabaseClient>().auth.currentUser?.id,
+      accessToken: () => sl<SupabaseClient>().auth.currentSession?.accessToken,
+      appCode: () => sl<PlatformContext>().activePlatformCode,
+      appVersion: () async => (await PackageInfo.fromPlatform()).version,
+      pushToken: () =>
+          sl.isRegistered<PushRegistrar>() ? sl<PushRegistrar>().token : null,
+      signOut: CoreInitializer.signOut,
     ),
   );
 

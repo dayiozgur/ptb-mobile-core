@@ -11,6 +11,7 @@ import CommonCrypto
 ///    before the chain is reported, so an untrusted chain never gets compared.
 ///  - `rootChecks()` -> [String]: names of the (heuristic) jailbreak checks that fired.
 ///    Advisory only; the app never blocks on it.
+///  - `deviceSummary()` -> {model, kind, osVersion}: device registry description (no hardware ids).
 /// Nothing here logs hosts, hashes or paths.
 public class ProtoolbagCorePlugin: NSObject, FlutterPlugin {
   public static func register(with registrar: FlutterPluginRegistrar) {
@@ -46,8 +47,33 @@ public class ProtoolbagCorePlugin: NSObject, FlutterPlugin {
       result(true)
     case "secureOn", "secureOff":
       result(true) // Android-only (FLAG_SECURE); iOS relies on the app-switcher blur
+    case "deviceSummary":
+      // Device registry (account-devices): model identifier (e.g. "iPhone15,4", mapped to a
+      // marketing family in Dart), device kind and OS version. No identifierForVendor, no
+      // advertising id, no serial.
+      result([
+        "model": DeviceSummary.modelIdentifier(),
+        "kind": UIDevice.current.model,
+        "osVersion": UIDevice.current.systemVersion,
+      ])
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+}
+
+/// Hardware model identifier ("iPhone15,4"); the simulator reports the simulated model.
+private enum DeviceSummary {
+  static func modelIdentifier() -> String {
+    if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"],
+       !simulated.isEmpty {
+      return simulated
+    }
+    var sysinfo = utsname()
+    uname(&sysinfo)
+    return Mirror(reflecting: sysinfo.machine).children.reduce("") { acc, element in
+      guard let value = element.value as? Int8, value != 0 else { return acc }
+      return acc + String(UnicodeScalar(UInt8(value)))
     }
   }
 }

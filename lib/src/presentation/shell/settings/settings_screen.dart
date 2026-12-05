@@ -277,6 +277,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: () => _showChangePasswordDialog(),
                   ),
                   Divider(height: 1, color: AppColors.separator(context)),
+                  AppListTile(
+                    key: const ValueKey('settings.my_devices'),
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(Icons.devices_outlined,
+                          color: AppColors.primary),
+                    ),
+                    title: tOr('mobile.devices.title', 'My devices'),
+                    subtitle: tOr('mobile.devices.subtitle',
+                        'Where your account is signed in'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MyDevicesScreen(),
+                      ),
+                    ),
+                  ),
+                  Divider(height: 1, color: AppColors.separator(context)),
                   FutureBuilder<bool>(
                     future: authService.isBiometricAvailable(),
                     builder: (context, snapshot) {

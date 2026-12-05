@@ -18,6 +18,10 @@ class ApnsRegistrar {
   static const _channel = MethodChannel('ptb/apns');
   final SupabaseClient _supabase;
   bool _handlerSet = false;
+  String? _token;
+
+  /// Last APNs token saved for this device (device registry links it).
+  String? get token => _token;
 
   ApnsRegistrar({required SupabaseClient supabase}) : _supabase = supabase;
 
@@ -113,6 +117,7 @@ class ApnsRegistrar {
         'active': true,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }, onConflict: 'token');
+      _token = token;
       Logger.info('APNs token kaydedildi (user_devices)');
     } catch (e) {
       Logger.warning('APNs token kaydı başarısız: $e');

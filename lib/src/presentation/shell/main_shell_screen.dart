@@ -78,6 +78,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
   // removed from the queue, told to the user once.
   StreamSubscription<RejectedOperation>? _rejectedSub;
 
+  // Device registry: a remote sign-out of this device ends the session here.
+  StreamSubscription<void>? _deviceRevokedSub;
+
   // Alt-nav hedefleri (sabit çekirdek; ileride DB/kullanıcı-seçimi ile dinamik).
   late final List<_NavDest> _dests = [
     _NavDest(Icons.home_outlined, 'nav.home',
@@ -104,6 +107,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
     });
     _startEntitlement();
     _startOfflineRejections();
+    _listenDeviceRevoked();
+    // The offline queue sends only this user's writes (covers sign-in paths
+    // that do not go through CoreInitializer.resolveSessionContext).
+    if (sl.isRegistered<OfflineSyncService>()) {
+      unawaited(sl<OfflineSyncService>().bindCurrentOwner());
+    }
     // Tenant/org değişince (switcher veya başka akış) drawer'daki adları tazele
     // + duyuru bildiricisini yeni tenant'a bağla.
     _tenantSub = tenantService.tenantStream.listen((_) {
@@ -125,8 +134,30 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final tid = tenantService.currentTenantId;
     if (tid != null) {
       announcementNotifier.start(tid);
-      pushRegistrar.register();
+      // Device registry AFTER the push registration, so the server can link
+      // the push row (contract: account-devices `push_token`).
+      unawaited(pushRegistrar.register().whenComplete(_startDeviceRegistry));
     }
+  }
+
+  void _startDeviceRegistry() {
+    if (!mounted || !sl.isRegistered<DeviceRegistryService>()) return;
+    unawaited(sl<DeviceRegistryService>().start());
+  }
+
+  void _listenDeviceRevoked() {
+    if (!sl.isRegistered<DeviceRegistryService>()) return;
+    _deviceRevokedSub =
+        sl<DeviceRegistryService>().revokedStream.listen((_) {
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.showSnackBar(SnackBar(
+        content: Text(tOr('mobile.devices.signed_out_remotely',
+            'This device was signed out from another device.')),
+        duration: const Duration(seconds: 8),
+      ));
+      context.go('/login');
+    });
   }
 
   /// Drawer çalışma-alanı bilgisini yükle: aktif tenant/org adları + kaç seçenek
@@ -263,6 +294,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
   @override
   void dispose() {
     _rejectedSub?.cancel();
+    _deviceRevokedSub?.cancel();
+    if (sl.isRegistered<DeviceRegistryService>()) {
+      sl<DeviceRegistryService>().stop();
+    }
     _unreadSub?.cancel();
     _platformSub?.cancel();
     _tenantSub?.cancel();

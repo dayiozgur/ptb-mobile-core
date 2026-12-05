@@ -16,6 +16,30 @@ released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
 
+### Trusted device registry + offline queue ownership (2026-12-05)
+
+- Added `DeviceRegistryService` — mobile client of the platform `account-devices` Edge Function
+  (`docs/security/DEVICE-REGISTRY.md` §6, contract v1). Registers after sign-in / cold start (after the
+  push registration, so the push row can be linked) and on resume (at most every 30 min). Random
+  install key (CSPRNG, Keychain / Keystore `ptb.device.key`, kept across sign-outs; the server stores
+  only a per-user SHA-256). Sends only platform, app code + version, OS name + version, model FAMILY
+  ("iPhone 15", "Google Pixel 8"); no IMEI / serial / vendor or advertising id. A 404 or
+  `{available: false}` is silent (server side not deployed yet). `{revoked: true}`, or a 401 whose
+  session can no longer be refreshed, signs out cleanly through `CoreInitializer.signOut()`; the shell
+  shows a notice and goes to sign-in.
+- Native `deviceSummary` on the core plugin channel (iOS: model identifier + system version; Android:
+  manufacturer + model + release). `PushRegistrar.token` / `ApnsRegistrar.token` expose the saved token.
+- Added `MyDevicesScreen` (Settings → Security → My devices): list, "This device", rename, sign another
+  device out. Keys `mobile.devices.*` (English fallbacks until the keyword proposal is applied).
+- Offline write queue is OWNED: every queued write records the user and tenant that created it
+  (`owner_user_id` / `owner_tenant_id`). Only the signed-in user's writes are listed, counted and sent;
+  another user's writes are held — never sent, never deleted — until that user signs in again; a write
+  queued in another tenant waits for that tenant. Writes from an older build (no owner) are decided
+  once, at the first sign-in after the upgrade: adopted only by the last user who signed in on the
+  device (remembered user, or the restored session's user), otherwise held. New public API:
+  `QueueOwner`, `QueueOwnerMemory`, `OfflineSyncService(currentOwner:, ownerMemory:)`,
+  `bindCurrentOwner()`, `heldCount`. Without `currentOwner` the queue behaves as before.
+
 ### Android push (FCM)
 
 - Added `PushRegistrar` (iOS -> unchanged `ApnsRegistrar`, Android -> new `FcmRegistrar`). Firebase is

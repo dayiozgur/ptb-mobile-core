@@ -45,6 +45,7 @@ import io.flutter.plugin.common.MethodChannel.Result;
  *    Dart's HttpClient cannot expose the chain, this is why the probe is native.
  *  - rootChecks() -> List of names of the (heuristic) root checks that fired. Advisory only.
  *  - secureOn / secureOff: FLAG_SECURE on the activity window (screenshots, recents thumbnail).
+ *  - deviceSummary() -> {manufacturer, model, osVersion}: device registry description (no hardware ids).
  *
  * Nothing here logs hosts, hashes or paths.
  */
@@ -145,6 +146,16 @@ public class ProtoolbagCorePlugin implements FlutterPlugin, MethodCallHandler, A
             case "secureOff":
                 setSecure(false, result);
                 break;
+            case "deviceSummary": {
+                // Device registry (account-devices): model name and OS version only.
+                // No serial, IMEI, Android ID or advertising id is read.
+                java.util.Map<String, Object> summary = new java.util.HashMap<>();
+                summary.put("manufacturer", Build.MANUFACTURER);
+                summary.put("model", Build.MODEL);
+                summary.put("osVersion", Build.VERSION.RELEASE);
+                result.success(summary);
+                break;
+            }
             default:
                 result.notImplemented();
         }
