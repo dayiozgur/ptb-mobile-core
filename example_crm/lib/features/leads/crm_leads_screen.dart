@@ -185,7 +185,7 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
       onBack: () => Navigator.of(context).maybePop(),
       actions: [AppIconButton(icon: Icons.refresh, onPressed: () => _load())],
       floatingActionButton: FloatingActionButton(
-        tooltip: crmT('crm.leads.new', 'Yeni Potansiyel'),
+        tooltip: crmT('crm.leads.new', 'New lead'),
         onPressed: _create,
         child: const Icon(Icons.person_add_alt_1),
       ),

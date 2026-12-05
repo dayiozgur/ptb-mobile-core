@@ -63,14 +63,14 @@ class _AdminHrAnalyticsScreenState extends State<AdminHrAnalyticsScreen> {
           childAspectRatio: 1.5,
           children: [
             MetricCard(
-              title: essT('hr.analytics.total_headcount', 'Toplam Personel'),
+              title: essT('hr.analytics.total_headcount', 'Total staff'),
               value: '${s.totalHeadcount}',
-              subtitle: essT('hr.analytics.total', 'Toplam'),
+              subtitle: essT('hr.analytics.total', 'Total'),
               icon: Icons.groups_outlined,
               color: AppColors.primary,
             ),
             MetricCard(
-              title: essT('hr.analytics.active_headcount', 'Aktif Personel'),
+              title: essT('hr.analytics.active_headcount', 'Active staff'),
               value: '${s.activeHeadcount}',
               subtitle: essT('common.active', 'Aktif'),
               icon: Icons.badge_outlined,
@@ -100,7 +100,7 @@ class _AdminHrAnalyticsScreenState extends State<AdminHrAnalyticsScreen> {
             MetricCard(
               title: essT('hr.analytics.turnover', 'Turnover rate'),
               value: turnover,
-              subtitle: essT('hr.analytics.trailing_12mo', 'Son 12 ay'),
+              subtitle: essT('hr.analytics.trailing_12mo', 'Last 12 months'),
               icon: Icons.trending_down_outlined,
               color: AppColors.error,
             ),

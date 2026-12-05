@@ -54,7 +54,10 @@ class DynChartWidget extends StatelessWidget {
       case 'donut_chart':
         return _buildPieChart(context);
       default:
-        return _placeholder('Desteklenmeyen grafik: $chartKind', textSecondary);
+        return _placeholder(
+            tOr('mobile.ui.unsupported_chart', 'Unsupported chart: {{kind}}',
+                params: {'kind': chartKind}),
+            textSecondary);
     }
   }
 

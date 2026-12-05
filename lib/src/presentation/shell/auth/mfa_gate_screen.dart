@@ -406,7 +406,7 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
         ),
         const SizedBox(height: AppSpacing.lg),
         AppButton(
-          label: _t('common.retry', 'Tekrar Dene'),
+          label: _t('common.retry', 'Try again'),
           icon: Icons.refresh,
           onPressed: _retryRequirement,
         ),
@@ -447,7 +447,7 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
         AppButton(
-          label: _t('auth.mfa.enroll_choice_email', 'E-posta ile kod'),
+          label: _t('auth.mfa.enroll_choice_email', 'Code by email'),
           icon: Icons.mail_outline,
           variant: AppButtonVariant.secondary,
           onPressed: _chooseEmail,

@@ -43,7 +43,7 @@ class _AdminPayrollPushableScreenState
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(essT('common.confirm', 'Onayla')),
+            child: Text(essT('common.confirm', 'Confirm')),
           ),
         ],
       ),

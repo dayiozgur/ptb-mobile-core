@@ -92,7 +92,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
             ),
             child: AppSearchField(
               controller: _searchController,
-              placeholder: essT('hr.attendance.search', 'Personel ara'),
+              placeholder: essT('hr.attendance.search', 'Search staff'),
               onChanged: (v) => setState(() => _search = v),
               onClear: () => setState(() => _search = ''),
             ),

@@ -201,7 +201,7 @@ class _LogActivitySheetState extends State<_LogActivitySheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(crmT('crm.activity.add_title', 'Aktivite Ekle'),
+          Text(crmT('crm.activity.add_title', 'Add activity'),
               style: AppTypography.headline),
           const SizedBox(height: AppSpacing.md),
           Wrap(
@@ -228,7 +228,7 @@ class _LogActivitySheetState extends State<_LogActivitySheet> {
             controller: _notes,
             maxLines: 3,
             decoration: InputDecoration(
-                labelText: crmT('crm.common.note', 'Not'),
+                labelText: crmT('crm.common.note', 'Note'),
                 isDense: true,
                 border: const OutlineInputBorder()),
           ),
@@ -240,7 +240,7 @@ class _LogActivitySheetState extends State<_LogActivitySheet> {
                     height: 18,
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(crmT('crm.common.save', 'Kaydet')),
+                : Text(crmT('crm.common.save', 'Save')),
           ),
         ],
       ),

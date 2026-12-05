@@ -88,7 +88,7 @@ class _CrmCompanyDetailScreenState extends State<CrmCompanyDetailScreen> {
     return AppScaffold(
       title: name.isNotEmpty
           ? name
-          : crmT('crm.companies.detail_title', 'Firma 360'),
+          : crmT('crm.companies.detail_title', 'Company 360'),
       onBack: () => Navigator.of(context).maybePop(),
       actions: [
         AppIconButton(

@@ -4,6 +4,7 @@ import '../di/service_locator.dart';
 import '../entity/entity_data_service.dart';
 import '../entity/entity_status_labels.dart';
 import '../utils/logger.dart';
+import '../localization/translate_or.dart';
 
 /// Report/Page dinamik widget'ları için tek veri yolu.
 ///
@@ -86,7 +87,7 @@ class ReportQueryService {
         }
 
         if (map['success'] == false) {
-          final message = map['message']?.toString() ?? 'Bilinmeyen hata';
+          final message = map['message']?.toString() ?? tOr('mobile.common.unknown_error', 'Unknown error');
           throw Exception('report-query başarısız: $message');
         }
 

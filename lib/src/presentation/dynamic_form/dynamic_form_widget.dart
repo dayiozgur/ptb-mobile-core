@@ -419,7 +419,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     // zorlanmıyordu (ör. "Doğrulama Yapıldı", "Elektrik kontrol edildi").
     if (field.fieldType == 'checkbox') {
       if (required && value != true) {
-        return _t('validation.required', 'Bu alan zorunludur');
+        return _t('validation.required', 'This field is required');
       }
       return null;
     }
@@ -427,12 +427,12 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     final choice = matrixChoiceShape(field);
     if (choice != null) {
       if (required && !isMatrixChoiceComplete(choice, value)) {
-        return _t('validation.required', 'Bu alan zorunludur');
+        return _t('validation.required', 'This field is required');
       }
       return null;
     }
     if (required && _isEmpty(value)) {
-      return _t('validation.required', 'Bu alan zorunludur');
+      return _t('validation.required', 'This field is required');
     }
     // Boşsa (ve zorunlu değilse) diğer kuralları atla.
     if (_isEmpty(value)) return null;
@@ -453,10 +453,12 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     // String uzunluk + regex
     if (value is String) {
       if (v.minLength != null && value.length < v.minLength!) {
-        return _t('validation.min_length', 'En az ${v.minLength} karakter');
+        return tOr('mobile.validation.min_length_chars', 'At least {{n}} characters',
+            params: {'n': v.minLength});
       }
       if (v.maxLength != null && value.length > v.maxLength!) {
-        return _t('validation.max_length', 'En fazla ${v.maxLength} karakter');
+        return tOr('mobile.validation.max_length_chars', 'At most {{n}} characters',
+            params: {'n': v.maxLength});
       }
       if (v.regex != null && v.regex!.isNotEmpty) {
         bool matches;
@@ -555,7 +557,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
         if (!widget.viewMode && widget.onSubmit != null) ...[
           const SizedBox(height: AppSpacing.lg),
           AppButton(
-            label: _t(widget.submitLabelKey, 'Kaydet'),
+            label: _t(widget.submitLabelKey, tOr('mobile.common.save', 'Save')),
             isLoading: widget.submitting,
             onPressed: widget.submitting ? null : _handleSubmit,
           ),

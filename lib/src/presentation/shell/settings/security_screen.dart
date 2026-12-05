@@ -322,7 +322,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(_t(
-                'account.security.mfa.email_disable_confirm_action', 'Kapat')),
+                'account.security.mfa.email_disable_confirm_action', 'Turn off')),
           ),
         ],
       ),
@@ -652,7 +652,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
           Text(_loadError!, style: AppTypography.subheadline),
           const SizedBox(height: AppSpacing.md),
           AppButton(
-            label: _t('account.security.retry', 'Tekrar Dene'),
+            label: _t('account.security.retry', 'Try again'),
             variant: AppButtonVariant.secondary,
             onPressed: _loadFactors,
           ),
@@ -763,7 +763,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_t('auth.mfa.enroll_choice_email', 'E-posta ile kod'),
+                Text(_t('auth.mfa.enroll_choice_email', 'Code by email'),
                     style: AppTypography.body),
                 Text(
                   _t('account.security.mfa.active', 'Etkin'),

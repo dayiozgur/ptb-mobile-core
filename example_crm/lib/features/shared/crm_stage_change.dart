@@ -139,7 +139,7 @@ Future<bool?> _confirm(BuildContext context, String message) {
             child: Text(crmT('crm.common.cancel', 'Cancel'))),
         TextButton(
             onPressed: () => Navigator.of(dctx).pop(true),
-            child: Text(crmT('fixflow.kanban.confirm', 'Onayla'))),
+            child: Text(crmT('fixflow.kanban.confirm', 'Confirm'))),
       ],
     ),
   );
@@ -166,7 +166,7 @@ Future<String?> _promptComment(BuildContext context, String message) {
             maxLines: 3,
             decoration: InputDecoration(
               labelText:
-                  crmT('fixflow.kanban.comment_required', 'Yorum (zorunlu)'),
+                  crmT('fixflow.kanban.comment_required', 'Comment (required)'),
               hintText: crmT('fixflow.kanban.comment_placeholder',
                   'Enter a reason for the status change...'),
               border: const OutlineInputBorder(),
@@ -181,7 +181,7 @@ Future<String?> _promptComment(BuildContext context, String message) {
             child: Text(crmT('crm.common.cancel', 'Cancel'))),
         TextButton(
             onPressed: () => Navigator.of(dctx).pop(ctrl.text.trim()),
-            child: Text(crmT('fixflow.kanban.confirm', 'Onayla'))),
+            child: Text(crmT('fixflow.kanban.confirm', 'Confirm'))),
       ],
     ),
   );

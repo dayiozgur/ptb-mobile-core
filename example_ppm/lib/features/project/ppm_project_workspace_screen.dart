@@ -58,7 +58,7 @@ class _PpmProjectWorkspaceScreenState extends State<PpmProjectWorkspaceScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: _projectTitle ?? ppmT('ppm.project.title', 'Proje'),
+      title: _projectTitle ?? ppmT('ppm.project.title', 'Project'),
       showBackButton: true,
       onBack: () => Navigator.of(context).maybePop(),
       child: Column(
@@ -75,7 +75,7 @@ class _PpmProjectWorkspaceScreenState extends State<PpmProjectWorkspaceScreen> {
             ),
             child: AppTabBar(
               tabs: [
-                ppmT('ppm.project.tab_overview', 'Genel'),
+                ppmT('ppm.project.tab_overview', 'Overview'),
                 ppmT('ppm.project.tab_board', 'Pano'),
                 ppmT('ppm.project.tab_backlog', 'Backlog'),
                 ppmT('ppm.project.tab_timeline', 'Zaman'),
@@ -129,7 +129,7 @@ class _PpmProjectWorkspaceScreenState extends State<PpmProjectWorkspaceScreen> {
                 ppmT('ppm.dashboard.total_issues', 'Total Issues'), 'total'),
             KpiSpec(ppmT('ppm.dashboard.done', 'Tamamlanan'), 'done'),
             KpiSpec(
-                ppmT('ppm.dashboard.pts_total', 'Puan (Toplam)'), 'pts_total'),
+                ppmT('ppm.dashboard.pts_total', 'Points (total)'), 'pts_total'),
           ],
         ),
         const SizedBox(height: AppSpacing.md),

@@ -101,7 +101,7 @@ class _PemSitesScreenState extends State<PemSitesScreen> {
       actions: [
         AppIconButton(
           icon: Icons.refresh,
-          tooltip: pemT('common.refresh', 'Yenile'),
+          tooltip: pemT('common.refresh', 'Refresh'),
           onPressed: () => _load(),
         ),
       ],
@@ -113,7 +113,7 @@ class _PemSitesScreenState extends State<PemSitesScreen> {
               controller: _searchCtrl,
               onChanged: _onSearch,
               decoration: InputDecoration(
-                hintText: pemT('common.search', 'Ara'),
+                hintText: pemT('common.search', 'Search'),
                 prefixIcon: const Icon(Icons.search),
                 isDense: true,
                 border: const OutlineInputBorder(),
@@ -142,7 +142,7 @@ class _PemSitesScreenState extends State<PemSitesScreen> {
           icon: Icons.location_city_outlined,
           title: _all.isEmpty
               ? pemT('energy.meter.no_sites_title', 'No sites yet')
-              : pemT('common.no_data', 'Veri yok'),
+              : pemT('common.no_data', 'No data'),
           message: _all.isEmpty
               ? pemT('energy.meter.no_sites_hint',
                   'Create a site first to start entering energy data.')

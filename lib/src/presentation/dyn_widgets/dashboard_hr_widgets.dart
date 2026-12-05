@@ -360,7 +360,7 @@ class _PendingApprovalsTileState extends State<PendingApprovalsTile> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.descriptor.title ?? 'Onay Bekleyenler';
+    final title = widget.descriptor.title ?? tOr('mobile.common.pending_approvals', 'Pending approvals');
     final b = Theme.of(context).brightness;
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _future,
@@ -390,7 +390,7 @@ class _PendingApprovalsTileState extends State<PendingApprovalsTile> {
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
-                    count > 0 ? 'onay bekliyor' : 'Bekleyen onay yok',
+                    count > 0 ? 'onay bekliyor' : tOr('mobile.common.no_pending_approvals', 'No pending approvals'),
                     style: AppTypography.withColor(
                         AppTypography.subhead, AppColors.textSecondary(b))),
               ),

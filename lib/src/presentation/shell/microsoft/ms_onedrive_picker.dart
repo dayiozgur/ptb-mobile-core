@@ -151,10 +151,10 @@ class _OneDrivePickerState extends State<_OneDrivePicker> {
     if (!mounted) return;
     setState(() => _adding = false);
     if (row != null) {
-      _snack(_t('crm.files.attached', 'Dosya eklendi.'));
+      _snack(_t('crm.files.attached', 'File attached.'));
       Navigator.pop(context);
     } else {
-      _snack(_t('crm.files.browse_failed', 'Dosya eklenemedi.'), error: true);
+      _snack(_t('crm.files.browse_failed', 'Could not attach the file.'), error: true);
     }
   }
 
@@ -182,14 +182,14 @@ class _OneDrivePickerState extends State<_OneDrivePicker> {
                 onSubmitted: (_) => _runSearch(),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: _t('crm.files.search_files', 'Dosya ara…'),
+                  hintText: _t('crm.files.search_files', 'Search files…'),
                   prefixIcon: const Icon(Icons.search),
                 ),
               ),
             ),
             TextButton(
                 onPressed: _runSearch,
-                child: Text(_t('crm.files.search', 'Ara'))),
+                child: Text(_t('crm.files.search', 'Search'))),
           ]),
           const SizedBox(height: 8),
           Expanded(

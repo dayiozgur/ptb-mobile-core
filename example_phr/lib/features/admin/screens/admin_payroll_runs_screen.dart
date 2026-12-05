@@ -169,7 +169,7 @@ class _RunPayslipsScreenState extends State<_RunPayslipsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(essT('common.confirm', 'Onayla')),
+            child: Text(essT('common.confirm', 'Confirm')),
           ),
         ],
       ),

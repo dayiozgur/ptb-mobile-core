@@ -97,7 +97,7 @@ class _PemAnomaliesScreenState extends State<PemAnomaliesScreen> {
       actions: [
         AppIconButton(
           icon: Icons.refresh,
-          tooltip: pemT('common.refresh', 'Yenile'),
+          tooltip: pemT('common.refresh', 'Refresh'),
           onPressed: () => _siteId == null ? _loadSites() : _pick(_siteId),
         ),
       ],

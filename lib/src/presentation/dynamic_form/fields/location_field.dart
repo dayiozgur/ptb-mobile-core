@@ -65,7 +65,7 @@ class _LocationFieldViewState extends State<_LocationFieldView> {
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied) {
-        _fail('Konum izni reddedildi.');
+        _fail(tOr('mobile.common.location_permission_denied', 'Location permission denied.'));
         return;
       }
       if (permission == LocationPermission.deniedForever) {

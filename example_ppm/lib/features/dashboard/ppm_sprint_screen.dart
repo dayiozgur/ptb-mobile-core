@@ -31,7 +31,7 @@ class PpmSprintScreen extends StatelessWidget {
           height: 240,
         ),
         AggregateChartCard(
-          title: ppmT('ppm.sprint.capacity', 'Ekip Kapasitesi'),
+          title: ppmT('ppm.sprint.capacity', 'Team capacity'),
           subtitle: ppmT('ppm.sprint.capacity_sub',
               'Committed / completed points per person'),
           rpc: 'fn_ppm_sprint_capacity',

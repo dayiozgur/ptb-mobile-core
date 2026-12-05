@@ -451,7 +451,7 @@ class ApiClient {
 
       default:
         return ApiError(
-          message: error.message ?? 'Bilinmeyen hata',
+          message: error.message ?? tOr('mobile.common.unknown_error', 'Unknown error'),
           originalError: error,
         );
     }

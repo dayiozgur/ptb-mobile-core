@@ -279,7 +279,7 @@ class _DefaultErrorView extends StatelessWidget {
 
                 // Yeniden dene butonu
                 AppButton(
-                  label: _boundaryTr('common.retry', 'Tekrar Dene'),
+                  label: _boundaryTr('common.retry', 'Try again'),
                   onPressed: onRetry,
                   icon: Icons.refresh,
                 ),

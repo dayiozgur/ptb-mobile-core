@@ -1,4 +1,5 @@
 import 'ocr_models.dart';
+import '../localization/translate_or.dart';
 
 /// Türk fatura/fiş metnini [ReceiptScanResult]'a ayrıştıran **saf** motor.
 ///
@@ -231,7 +232,13 @@ class ReceiptParser {
         conf['subTotal'] = 0.9;
       } else {
         warnings.add(
-            'Ara toplam + KDV (${(subTotal + totalVat).toStringAsFixed(2)}) genel toplamla (${total.toStringAsFixed(2)}) tutmuyor');
+            tOr(
+                'mobile.scan.total_mismatch',
+                'Subtotal + VAT ({{calc}}) does not match the total ({{total}})',
+                params: {
+                  'calc': (subTotal + totalVat).toStringAsFixed(2),
+                  'total': total.toStringAsFixed(2)
+                }));
         conf['total'] = 0.5;
       }
     }

@@ -33,7 +33,7 @@ class AlarmSiteRankingChart extends StatelessWidget {
         height: height,
         child: Center(
           child: Text(
-            'Site alarm verisi yok',
+            tOr('mobile.common.no_site_alarm_data', 'No site alarm data'),
             style: TextStyle(
               fontSize: 14,
               color: AppColors.textSecondary(brightness),

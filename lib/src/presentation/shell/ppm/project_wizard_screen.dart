@@ -182,7 +182,7 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: _t('ppm.wizard.title', 'Yeni Proje'),
+      title: _t('ppm.wizard.title', 'New project'),
       onBack: () => context.pop(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -328,7 +328,7 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _radioRow(
-            'off', _t('ppm.wizard.planner_off', 'Planner senkronu yok'), true),
+            'off', _t('ppm.wizard.planner_off', 'No Planner sync'), true),
         _radioRow('create',
             _t('ppm.wizard.planner_create', 'Create a new Planner plan'), true),
         _radioRow(
@@ -405,7 +405,7 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
             OutlinedButton.icon(
               onPressed: _busy ? null : () => setState(() => _step = 0),
               icon: const Icon(Icons.chevron_left, size: 18),
-              label: Text(_t('ppm.wizard.back', 'Geri')),
+              label: Text(_t('ppm.wizard.back', 'Back')),
             ),
           const Spacer(),
           if (_step == 0)

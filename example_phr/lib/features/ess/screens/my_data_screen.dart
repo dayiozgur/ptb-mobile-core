@@ -51,7 +51,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
         _SummaryCard(overview: overview),
         const SizedBox(height: AppSpacing.md),
         Text(
-          essT('my_data.categories', 'Veri kategorileri'),
+          essT('my_data.categories', 'Data categories'),
           style: AppTypography.footnote.copyWith(
             color: AppColors.secondaryLabel(context),
             fontWeight: FontWeight.w700,
@@ -130,7 +130,7 @@ class _SummaryCard extends StatelessWidget {
               children: [
                 _StatTile(
                   value: overview.totalCategories.toString(),
-                  label: essT('my_data.stat_total', 'Kategori'),
+                  label: essT('my_data.stat_total', 'Category'),
                 ),
                 _StatTile(
                   value: overview.grantedCount.toString(),
@@ -138,7 +138,7 @@ class _SummaryCard extends StatelessWidget {
                 ),
                 _StatTile(
                   value: overview.requiredCount.toString(),
-                  label: essT('my_data.stat_required', 'Zorunlu'),
+                  label: essT('my_data.stat_required', 'Required'),
                 ),
               ],
             ),
@@ -218,7 +218,7 @@ class _CategoryCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.xxs),
                     child: AppBadge(
-                      label: essT('kvkk.required', 'Zorunlu'),
+                      label: essT('kvkk.required', 'Required'),
                       variant: AppBadgeVariant.warning,
                       size: AppBadgeSize.small,
                     ),

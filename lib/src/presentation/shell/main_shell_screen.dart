@@ -414,7 +414,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
               if (!locked) ...[
                 IconButton(
                   icon: const Icon(Icons.search),
-                  tooltip: 'Ara',
+                  tooltip: tOr('mobile.common.search', 'Search'),
                   onPressed: () => _push(const GlobalSearchScreen()),
                 ),
                 // Writes saved offline that still wait to be sent (hidden

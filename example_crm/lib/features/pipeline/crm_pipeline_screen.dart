@@ -187,7 +187,7 @@ class _CrmPipelineScreenState extends State<CrmPipelineScreen> {
           icon: Icons.error_outline,
           title:
               crmT('crm.pipeline.error_title', 'Couldn\'t load the pipeline'),
-          actionLabel: crmT('crm.pipeline.retry', 'Tekrar dene'),
+          actionLabel: crmT('crm.pipeline.retry', 'Try again'),
           onAction: () => _load(),
         ),
       );
@@ -227,7 +227,7 @@ class _CrmPipelineScreenState extends State<CrmPipelineScreen> {
                       AppEmptyState(
                         compact: true,
                         icon: Icons.inbox_outlined,
-                        title: crmT('common.no_data', 'Veri yok'),
+                        title: crmT('common.no_data', 'No data'),
                       ),
                     ],
                   )

@@ -81,7 +81,7 @@ String essStatusLabel(String? status) {
       return essT('common.completed', 'Completed');
     case 'in_progress':
     case 'in-progress':
-      return essT('common.in_progress', 'Devam ediyor');
+      return essT('common.in_progress', 'In progress');
     case 'todo':
     case 'open':
     case 'new':

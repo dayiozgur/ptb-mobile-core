@@ -58,7 +58,7 @@ class _AdminRecruitmentPostingsScreenState
 String _postingStatusLabel(String? status) {
   switch (status?.toLowerCase()) {
     case 'draft':
-      return essT('ats.posting_status.draft', 'Taslak');
+      return essT('ats.posting_status.draft', 'Draft');
     case 'open':
       return essT('ats.posting_status.open', 'Open');
     case 'on_hold':
@@ -121,7 +121,7 @@ class _PostingCard extends StatelessWidget {
             Text(
               posting.departmentName?.isNotEmpty == true
                   ? posting.departmentName!
-                  : essT('ats.posting.no_department', 'Departman yok'),
+                  : essT('ats.posting.no_department', 'No departments'),
               style: AppTypography.footnote
                   .copyWith(color: AppColors.secondaryLabel(context)),
               maxLines: 1,

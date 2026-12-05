@@ -444,7 +444,7 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
           content: _step == 2 ? _dealStep() : const SizedBox.shrink(),
         ),
         Step(
-          title: Text(crmT('crm.lead_convert.step.confirm', 'Onayla')),
+          title: Text(crmT('crm.lead_convert.step.confirm', 'Confirm')),
           isActive: _step >= 3,
           content: _step == 3 ? _confirmStep() : const SizedBox.shrink(),
         ),
@@ -462,7 +462,7 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
           if (_step > 0)
             TextButton(
               onPressed: _converting ? null : () => setState(() => _step -= 1),
-              child: Text(crmT('common.back', 'Geri')),
+              child: Text(crmT('common.back', 'Back')),
             ),
           const SizedBox(width: AppSpacing.sm),
           if (last)
@@ -533,7 +533,7 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
       children: [
         _kv(crmT('crm.leads.col_subject', 'Konu'),
             [_leadTitle(l), if (l.code != null) l.code!].join('  ')),
-        _kv(crmT('crm.leads.col_status', 'Durum'),
+        _kv(crmT('crm.leads.col_status', 'Status'),
             status?.name ?? EntityStatusLabels.humanize(l.status)),
         _kv(
             crmT('crm.lead_convert.contact_name', 'Contact name'),
@@ -544,11 +544,11 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
             LeadConvertLogic.text(v['contact_email']) ??
                 LeadConvertLogic.text(v['email'])),
         _kv(
-            crmT('crm.lead_convert.contact_phone', 'Telefon'),
+            crmT('crm.lead_convert.contact_phone', 'Phone'),
             LeadConvertLogic.text(v['contact_phone']) ??
                 LeadConvertLogic.text(v['phone'])),
         _kv(
-            crmT('crm.lead_convert.company', 'Firma'),
+            crmT('crm.lead_convert.company', 'Company'),
             LeadConvertLogic.readLookup(v['company']).name ??
                 LeadConvertLogic.text(v['company_text'])),
         _kv(crmT('crm.lead_convert.est_value', 'Estimated value'),
@@ -574,11 +574,11 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
       );
 
   Widget _partiesStep() {
-    final required = crmT('common.required', 'Zorunlu');
+    final required = crmT('common.required', 'Required');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(crmT('crm.lead_convert.company', 'Firma'),
+        Text(crmT('crm.lead_convert.company', 'Company'),
             style: AppTypography.headline),
         const SizedBox(height: AppSpacing.xs),
         Row(children: [
@@ -587,7 +587,7 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
               key: const Key('lead-convert-company-search'),
               controller: _companySearch,
               decoration: InputDecoration(
-                labelText: crmT('crm.lead_convert.company_search', 'Firma ara'),
+                labelText: crmT('crm.lead_convert.company_search', 'Search companies'),
                 isDense: true,
                 border: const OutlineInputBorder(),
               ),
@@ -596,7 +596,7 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
           ),
           const SizedBox(width: AppSpacing.xs),
           IconButton(
-            tooltip: crmT('common.search', 'Ara'),
+            tooltip: crmT('common.search', 'Search'),
             onPressed: _searching ? null : () => _searchCompanies(),
             icon: _searching
                 ? const SizedBox(
@@ -733,12 +733,12 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
           if (_partiesAttempted && _firstName.text.trim().isEmpty)
             _errorText(required),
           const SizedBox(height: AppSpacing.xs),
-          _field(_lastName, crmT('crm.lead_convert.last_name', 'Soyad')),
+          _field(_lastName, crmT('crm.lead_convert.last_name', 'Last name')),
           const SizedBox(height: AppSpacing.xs),
           _field(_email, crmT('crm.lead_convert.contact_email', 'E-posta'),
               keyboard: TextInputType.emailAddress),
           const SizedBox(height: AppSpacing.xs),
-          _field(_phone, crmT('crm.lead_convert.contact_phone', 'Telefon'),
+          _field(_phone, crmT('crm.lead_convert.contact_phone', 'Phone'),
               keyboard: TextInputType.phone),
         ],
       ],
@@ -760,7 +760,7 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
       );
 
   Widget _dealStep() {
-    final required = crmT('common.required', 'Zorunlu');
+    final required = crmT('common.required', 'Required');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -836,7 +836,7 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
         _Pick.create => crmTp('crm.lead_convert.summary_new',
             'Will be created: {{name}}', {'name': name}),
         _Pick.existing => crmTp('crm.lead_convert.summary_existing',
-            'Mevcut: {{name}}', {'name': name}),
+            'Current: {{name}}', {'name': name}),
         _Pick.none => crmT('crm.lead_convert.summary_none', 'Not linked'),
       };
 
@@ -853,11 +853,11 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _kv(crmT('crm.leads.col_subject', 'Konu'), _leadTitle(_lead!)),
-        _kv(crmT('crm.lead_convert.company', 'Firma'),
+        _kv(crmT('crm.lead_convert.company', 'Company'),
             _summary(_companyPick, companyName)),
         _kv(crmT('crm.lead_convert.contact', 'Contact'),
             _summary(_contactPick, contactName)),
-        _kv(crmT('crm.lead_convert.amount', 'Tutar'), _amount.text.trim()),
+        _kv(crmT('crm.lead_convert.amount', 'Amount'), _amount.text.trim()),
         _kv(crmT('crm.lead_convert.stage', 'Stage'),
             _dealStages.where((s) => s.code == _stage).firstOrNull?.name),
         _kv(crmT('crm.lead_convert.owner', 'Sorumlu'),

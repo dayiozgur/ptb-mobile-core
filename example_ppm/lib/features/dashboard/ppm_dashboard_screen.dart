@@ -39,7 +39,7 @@ class PpmDashboardScreen extends StatelessWidget {
                 ppmT('ppm.dashboard.total_issues', 'Total Issues'), 'total'),
             KpiSpec(ppmT('ppm.dashboard.done', 'Tamamlanan'), 'done'),
             KpiSpec(
-                ppmT('ppm.dashboard.pts_total', 'Puan (Toplam)'), 'pts_total'),
+                ppmT('ppm.dashboard.pts_total', 'Points (total)'), 'pts_total'),
           ],
         ),
         // Projelere göre iş ilerlemesi — tamamlanan vs açık (yığılmış bar).

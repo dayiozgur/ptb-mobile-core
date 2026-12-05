@@ -286,7 +286,7 @@ class _PdksCard extends StatelessWidget {
                       size: 14, color: AppColors.tertiaryLabel(context)),
                   const SizedBox(width: 4),
                   Text(
-                    day.shiftName ?? essT('hr.pdks.no_shift', 'Vardiya yok'),
+                    day.shiftName ?? essT('hr.pdks.no_shift', 'No shifts'),
                     style: AppTypography.footnote
                         .copyWith(color: AppColors.secondaryLabel(context)),
                   ),
@@ -401,7 +401,7 @@ class _DayPunchesSheetState extends State<_DayPunchesSheet> {
   String _sourceLabel(String? s) {
     switch (s) {
       case 'mobile_geo':
-        return essT('hr.pdks.source_geo', 'Otomatik (konum)');
+        return essT('hr.pdks.source_geo', 'Automatic (location)');
       case 'manual':
         return essT('hr.pdks.source_manual', 'Manuel');
       default:

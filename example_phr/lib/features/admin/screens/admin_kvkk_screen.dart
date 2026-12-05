@@ -86,7 +86,7 @@ class _ConsentCard extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 AppBadge(
                   label: row.required
-                      ? essT('kvkk.required', 'Zorunlu')
+                      ? essT('kvkk.required', 'Required')
                       : essT('kvkk.optional', 'Opsiyonel'),
                   variant: row.required
                       ? AppBadgeVariant.warning

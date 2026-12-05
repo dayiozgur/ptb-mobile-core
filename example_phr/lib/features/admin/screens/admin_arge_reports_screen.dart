@@ -71,7 +71,7 @@ class _ArgeCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    row.staffName ?? essT('arge_report.no_staff', 'Personel'),
+                    row.staffName ?? essT('arge_report.no_staff', 'Staff member'),
                     style: AppTypography.headline,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

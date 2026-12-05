@@ -201,7 +201,7 @@ class _ContactsListScreenState extends State<ContactsListScreen> {
               onChanged: _onSearch,
               decoration: InputDecoration(
                 hintText: crmT(
-                    'crm.contact.search_hint', 'Ara: ad, e-posta, telefon…'),
+                    'crm.contact.search_hint', 'Search: name, email, phone…'),
                 prefixIcon: const Icon(Icons.search),
                 isDense: true,
                 border: const OutlineInputBorder(),
@@ -398,7 +398,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
           TextField(
               controller: _last,
               decoration: InputDecoration(
-                  labelText: crmT('crm.contact.last_name', 'Soyad'),
+                  labelText: crmT('crm.contact.last_name', 'Last name'),
                   isDense: true,
                   border: const OutlineInputBorder())),
           const SizedBox(height: AppSpacing.sm),
@@ -414,7 +414,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
               controller: _phone,
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
-                  labelText: crmT('crm.contact.phone', 'Telefon'),
+                  labelText: crmT('crm.contact.phone', 'Phone'),
                   isDense: true,
                   border: const OutlineInputBorder())),
           const SizedBox(height: AppSpacing.sm),
@@ -429,7 +429,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
           TextField(
               controller: _company,
               decoration: InputDecoration(
-                  labelText: crmT('crm.contact.company', 'Firma'),
+                  labelText: crmT('crm.contact.company', 'Company'),
                   isDense: true,
                   border: const OutlineInputBorder())),
           const SizedBox(height: AppSpacing.md),
@@ -440,7 +440,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                     height: 18,
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(crmT('crm.common.save', 'Kaydet')),
+                : Text(crmT('crm.common.save', 'Save')),
           ),
         ],
       ),

@@ -76,7 +76,7 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
       actions: [
         AppIconButton(
           icon: Icons.refresh,
-          tooltip: pemT('common.refresh', 'Yenile'),
+          tooltip: pemT('common.refresh', 'Refresh'),
           onPressed: () => _load(),
         ),
       ],
@@ -193,12 +193,12 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
         icon: Icons.bolt,
       ),
       PemKpiTile(
-        label: pemT('energy.cockpit.kpi_total_cost', 'Toplam Maliyet'),
+        label: pemT('energy.cockpit.kpi_total_cost', 'Total cost'),
         value: pemNum(k.totalCost, decimals: 2),
         icon: Icons.payments_outlined,
       ),
       PemKpiTile(
-        label: pemT('energy.cockpit.kpi_peak', 'Tepe Talep'),
+        label: pemT('energy.cockpit.kpi_peak', 'Peak demand'),
         value: '${pemNum(k.peakDemandKw, decimals: 1)} kW',
         icon: Icons.show_chart,
       ),

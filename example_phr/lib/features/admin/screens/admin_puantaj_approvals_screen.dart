@@ -41,7 +41,7 @@ class _AdminPuantajApprovalsScreenState
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(essT('common.approve', 'Onayla')),
+            child: Text(essT('common.approve', 'Approve')),
           ),
         ],
       ),
@@ -227,7 +227,7 @@ class _PeriodCard extends StatelessWidget {
               SizedBox(
                 width: 108,
                 child: AppButton(
-                  label: essT('common.approve', 'Onayla'),
+                  label: essT('common.approve', 'Approve'),
                   onPressed: busy ? null : onApprove,
                   variant: AppButtonVariant.primary,
                   size: AppButtonSize.small,

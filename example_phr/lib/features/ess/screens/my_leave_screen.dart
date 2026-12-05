@@ -85,7 +85,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openCreateForm,
         icon: const Icon(Icons.add),
-        label: Text(essT('hr.leave.new_request', 'Yeni izin talebi')),
+        label: Text(essT('hr.leave.new_request', 'New leave request')),
       ),
       child: Column(
         children: [

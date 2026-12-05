@@ -243,7 +243,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
             }
             Navigator.of(context).pop(_selected);
           },
-          child: Text(crmT('fixflow.kanban.confirm', 'Onayla')),
+          child: Text(crmT('fixflow.kanban.confirm', 'Confirm')),
         ),
       ],
     );

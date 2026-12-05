@@ -170,7 +170,7 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
     return UnsavedChangesGuard(
       hasChanges: _hasChanges,
       child: AppScaffold(
-        title: essT('hr.leave.new_request', 'Yeni izin talebi'),
+        title: essT('hr.leave.new_request', 'New leave request'),
         onBack: () => Navigator.of(context).maybePop(false),
         child: _loadingTypes
             ? const Center(child: AppLoadingIndicator())

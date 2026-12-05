@@ -56,7 +56,7 @@ class _AdminPerfCyclesScreenState extends State<AdminPerfCyclesScreen> {
 String _cycleStatusLabel(String? status) {
   switch (status?.toLowerCase()) {
     case 'draft':
-      return essT('performance.cycle_status.draft', 'Taslak');
+      return essT('performance.cycle_status.draft', 'Draft');
     case 'active':
       return essT('performance.cycle_status.active', 'Aktif');
     case 'closed':
