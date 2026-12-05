@@ -86,22 +86,7 @@ class _CrmForecastScreenState extends State<CrmForecastScreen> {
       final q = ((_periodStart.month - 1) ~/ 3) + 1;
       return 'Q$q ${_periodStart.year}';
     }
-    const months = [
-      '',
-      'Ocak',
-      'Şubat',
-      'Mart',
-      'Nisan',
-      'Mayıs',
-      'Haziran',
-      'Temmuz',
-      'Ağustos',
-      'Eylül',
-      'Ekim',
-      'Kasım',
-      'Aralık'
-    ];
-    return '${months[_periodStart.month]} ${_periodStart.year}';
+    return '${DateNames.monthLong(_periodStart.month)} ${_periodStart.year}';
   }
 
   static String _money(double v) {
@@ -120,8 +105,9 @@ class _CrmForecastScreenState extends State<CrmForecastScreen> {
       context: context,
       builder: (dctx) => AlertDialog(
         title: Text(crmT('crm.forecast.submit', 'Submit my forecast')),
-        content: Text(crmT('crm.forecast.submit_confirm',
-            '$_periodLabel dönemi için kendi tahminin dondurulacak. Devam?')),
+        content: Text(crmTp('crm.forecast.submit_confirm',
+            'Your own forecast for {{period}} will be frozen. Continue?',
+            {'period': _periodLabel})),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dctx).pop(false),

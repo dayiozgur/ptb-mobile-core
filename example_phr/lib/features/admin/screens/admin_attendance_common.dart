@@ -87,7 +87,6 @@ Widget pdksEmptyScroll({
 
 /// ISO gün numarası (1=Pzt .. 7=Paz) → kısa Türkçe gün adı.
 String pdksDowShort(int iso) {
-  const names = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
   if (iso < 1 || iso > 7) return '?';
-  return names[iso - 1];
+  return DateNames.weekdayShort(iso);
 }

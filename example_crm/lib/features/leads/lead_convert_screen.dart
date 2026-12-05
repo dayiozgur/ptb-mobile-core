@@ -385,7 +385,7 @@ class _LeadConvertScreenState extends State<LeadConvertScreen> {
       // form-submit / RLS refusal (403 ERR_FORBIDDEN, 42501) → "no permission".
       messenger.showSnackBar(SnackBar(
           content: Text(AccessErrors.actionMessage(e,
-              fallback: crmT(key, 'Potansiyel dönüştürülemedi')))));
+              fallback: crmT(key, 'The lead could not be converted')))));
       setState(() => _converting = false);
     }
   }

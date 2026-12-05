@@ -60,8 +60,9 @@ class _CrmDuplicatesScreenState extends State<CrmDuplicatesScreen> {
       context: context,
       builder: (dctx) => AlertDialog(
         title: Text(crmT('crm.dup.merge', 'Merge')),
-        content: Text(crmT('crm.dup.merge_confirm',
-            '"$goneName" → "$keptName" içine birleşecek. Bu geri alınamaz. Devam?')),
+        content: Text(crmTp('crm.dup.merge_confirm',
+            '"{{gone}}" will be merged into "{{kept}}". This cannot be undone. Continue?',
+            {'gone': goneName, 'kept': keptName})),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dctx).pop(false),

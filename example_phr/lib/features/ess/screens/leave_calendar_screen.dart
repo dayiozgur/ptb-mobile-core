@@ -39,15 +39,8 @@ Color _colorForType(String? typeId) {
   return _typePalette[h];
 }
 
-const List<String> _weekdayLabels = [
-  'Pzt',
-  'Sal',
-  'Çar',
-  'Per',
-  'Cum',
-  'Cmt',
-  'Paz',
-];
+List<String> get _weekdayLabels =>
+    List.generate(7, (i) => DateNames.weekdayShort(i + 1));
 
 class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
   bool _isLoading = true;

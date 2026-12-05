@@ -84,7 +84,7 @@ void main() {
       await tester.pumpWidget(_app(PemDashboardScreen(
           service: PemDashboardService(backend: be, clock: fixedNow))));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Yıl başından'));
+      await tester.tap(find.text('Year to date'));
       await tester.pumpAndSettle();
       expect(be.last('fn_energy_consumption_rollup')!.params['p_bucket'],
           'month');
@@ -134,7 +134,7 @@ void main() {
       await tester.pumpWidget(_app(PemSitesScreen(
           service: PemSitesService(backend: FakePemBackend()))));
       await tester.pumpAndSettle();
-      expect(find.text('Henüz tesis yok'), findsOneWidget);
+      expect(find.text('No sites yet'), findsOneWidget);
     });
   });
 
@@ -157,7 +157,7 @@ void main() {
       expect(find.text('100 kWh'), findsOneWidget);
       expect(find.text('#2'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Elektrik'), 200);
-      expect(find.text('Pazartesi'), findsOneWidget);
+      expect(find.text('Monday'), findsOneWidget);
       expect(find.text('Telemetri'), findsOneWidget);
     });
 
@@ -167,7 +167,7 @@ void main() {
         service: PemSitesService(backend: FakePemBackend(), clock: fixedNow),
       )));
       await tester.pumpAndSettle();
-      expect(find.text('Bu dönem için tüketim verisi yok.'), findsWidgets);
+      expect(find.text('No daily consumption data for this period. This screen needs daily data (import or a connected meter); manually entered monthly readings do not appear here.'), findsWidgets);
     });
   });
 
@@ -209,7 +209,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(be.last('fn_energy_consumption_anomalies')!.params['p_site_id'],
           's1');
-      expect(find.text('İşaretli günler'), findsOneWidget);
+      expect(find.text('Flagged days'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('01.11.2026'), 200);
       expect(find.text('Anomali'), findsOneWidget);
       await tester.tap(find.byType(Switch));
@@ -224,7 +224,7 @@ void main() {
       await tester.pumpWidget(_app(PemAnomaliesScreen(
           service: PemAnalyticsService(backend: be, clock: fixedNow))));
       await tester.pumpAndSettle();
-      expect(find.text('Bu pencere için incelenecek günlük veri yok.'),
+      expect(find.text('No daily data to analyse for this window. Anomaly detection needs daily data (import or a connected meter); manually entered monthly readings cannot be used.'),
           findsOneWidget);
     });
   });
@@ -250,7 +250,7 @@ void main() {
           service: PemAnalyticsService(backend: be, clock: fixedNow))));
       await tester.pumpAndSettle();
       expect(be.last('fn_energy_load_profile')!.params['p_site_id'], isNull);
-      expect(find.text('Bu dönem için tüketim verisi yok.'), findsOneWidget);
+      expect(find.text('No daily consumption data for this period. This screen needs daily data (import or a connected meter); manually entered monthly readings do not appear here.'), findsOneWidget);
     });
   });
 }

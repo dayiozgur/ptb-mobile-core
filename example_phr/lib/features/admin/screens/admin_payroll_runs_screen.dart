@@ -185,7 +185,7 @@ class _RunPayslipsScreenState extends State<_RunPayslipsScreen> {
     final outcome = payrollApplyOutcome(
       count,
       successTemplate:
-          essT('payroll.runs.adjustments_applied', '{n} düzeltme uygulandı'),
+          essT('payroll.runs.adjustments_applied', '{n} adjustments applied'),
       errorText: essT('payroll.runs.apply_adjustments_failed',
           'Adjustments could not be applied'),
     );

@@ -126,7 +126,7 @@ void main() {
       final be = FakeCrmBackend(error: Exception('rls'));
       await tester.pumpWidget(screen(be));
       await tester.pumpAndSettle();
-      expect(find.text('Satış hattı yüklenemedi'), findsOneWidget);
+      expect(find.text('Couldn\'t load the pipeline'), findsOneWidget);
     });
   });
 
@@ -255,7 +255,7 @@ void main() {
       await tester.pumpWidget(
           _app(WebLeadsScreen(service: WebLeadsService(backend: be))));
       await tester.pumpAndSettle();
-      expect(find.text('Bu liste yalnız yöneticilere açıktır.'), findsOneWidget);
+      expect(find.text('Only administrators can see this list.'), findsOneWidget);
     });
   });
 

@@ -127,7 +127,7 @@ class _PemSiteDetailScreenState extends State<PemSiteDetailScreen> {
               child: Text(
                 '${pemT('energy.benchmark.col.validity', 'Model kalitesi')}: '
                 '${_validity(s.validity)}'
-                '${s.intensityKwhPerDd != null ? ' · ${pemT('energy.benchmark.col.intensity', 'Yoğunluk (kWh/°gün)')}: ${pemNum(s.intensityKwhPerDd, decimals: 2)}' : ''}',
+                '${s.intensityKwhPerDd != null ? ' · ${pemT('energy.benchmark.col.intensity', 'Intensity (kWh/degree-day)')}: ${pemNum(s.intensityKwhPerDd, decimals: 2)}' : ''}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),

@@ -218,7 +218,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('deal-reason-confirm')));
       await tester.pumpAndSettle();
-      expect(find.text('Lütfen bir neden seçin.'), findsOneWidget);
+      expect(find.text('Please choose a reason.'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('deal-reason-budget')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('deal-reason-confirm')));

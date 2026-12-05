@@ -398,17 +398,9 @@ class PemShareRow extends StatelessWidget {
 
 /// Haftanın günü etiketi (`energy.loadprofile.dow.<0-6>`; 0 = Pazar).
 String pemDowLabel(int dow) {
-  const tr = [
-    'Pazar',
-    'Pazartesi',
-    'Salı',
-    'Çarşamba',
-    'Perşembe',
-    'Cuma',
-    'Cumartesi'
-  ];
   final i = dow.clamp(0, 6);
-  return pemT('energy.loadprofile.dow.$i', tr[i]);
+  // dow 0 = Sunday -> DateTime weekday 7
+  return pemT('energy.loadprofile.dow.$i', DateNames.weekdayLong(i == 0 ? 7 : i));
 }
 
 /// Yük profili tablosu (gün · ort. kWh · tepe kW).

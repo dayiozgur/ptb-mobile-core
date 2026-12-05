@@ -285,7 +285,7 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
               const SizedBox(height: AppSpacing.lg),
 
               // Alarm Analitiği — paylaşılan çekirdek grafik kartları
-              const AppSectionHeader(title: 'Alarm Analitiği'),
+              AppSectionHeader(title: tOr('mobile.pms.alarm_analytics', 'Alarm analytics')),
               const SizedBox(height: AppSpacing.sm),
               _buildAlarmCharts(),
 
@@ -341,7 +341,7 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     return Column(
       children: [
         AggregateChartCard(
-          title: 'Önceliğe Göre Alarm',
+          title: tOr('mobile.pms.alarms_by_priority', 'Alarms by priority'),
           rpc: 'fn_pms_alarm_priority_breakdown',
           params: base,
           chartKind: 'donut_chart',
@@ -354,7 +354,7 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         const SizedBox(height: AppSpacing.md),
         AggregateChartCard(
           title: 'Alarm Trendi',
-          subtitle: 'Haftalık — son 1 yıl',
+          subtitle: tOr('mobile.pms.weekly_last_year', 'Weekly: last year'),
           rpc: 'fn_pms_alarm_trend',
           params: {...base, 'p_bucket': 'week'},
           chartKind: 'line_chart',
@@ -366,7 +366,7 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
         AggregateChartCard(
-          title: 'Sahaya Göre Alarm',
+          title: tOr('mobile.pms.alarms_by_site', 'Alarms by site'),
           rpc: 'fn_pms_alarm_by_dimension',
           params: {...base, 'p_dim': 'site'},
           chartKind: 'bar_chart',
@@ -378,8 +378,8 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
         AggregateChartCard(
-          title: 'Sağlayıcı Sağlığı',
-          subtitle: 'Sağlayıcıya göre sağlık skoru',
+          title: tOr('mobile.pms.provider_health', 'Provider health'),
+          subtitle: tOr('mobile.pms.health_score_by_provider', 'Health score by provider'),
           rpc: 'fn_pms_provider_health',
           params: base,
           chartKind: 'bar_chart',

@@ -2,7 +2,7 @@
 title: Mobile hard-coded literals - measurement and progress
 date: 2026-12-05
 lane: mobile-i18n-1205
-status: in progress (shared core partly done)
+status: in progress (core, shared screens and example apps converted; showcase app `example` and non-diacritic Turkish remain)
 ---
 
 # Mobile hard-coded literals (2026-12-05)
@@ -69,3 +69,49 @@ Total Turkish literals: 2 212 before, 1 363 after (849 removed). The 10 keyed on
 
 `flutter analyze` (lib and all example apps: only the pre-existing missing `.env` asset warning), `flutter test` in the
 root package: 1 749 passed. Tests that asserted the old Turkish fallbacks now assert the English ones.
+
+
+## Continuation lane mobile-i18n2-1205 (2026-12-05)
+
+Remaining bare Turkish literals (same scan: Turkish-letter literals outside comments and log calls, tests excluded):
+
+| Package / app | After lane 1 (bare) | After lane 2 |
+|---|---:|---:|
+| lib/src/core (shared core) | 360 | 50 |
+| lib/src/presentation (shared screens) | 104 | 7 |
+| example (demo/showcase app, skipped) | 758 | 758 |
+| example_phr | 77 | 14 |
+| example_crm | 23 | 1 |
+| example_pem | 11 | 1 |
+| example_ppm | 6 | 1 |
+| example_pms | 10 | 1 |
+| example_fixflow | 4 | 1 |
+| **Total** | **1 353** | **834** (76 outside the skipped showcase app) |
+
+What is left outside the showcase app on purpose: developer-facing text kept in the code (regexes and keyword matchers in
+`card_scanner` / `receipt_parser` / `modules_screen`, `@Deprecated` notes, `StateError`/log messages, DB-field descriptions in
+`db_field_helpers`), native language names, the default city `Istanbul`, the brand slogans in `environment.dart` (`static const`)
+and the PHR expense-scan seed/notice texts (they feed Turkish receipt records; covered by `scan_expense_seed_test`).
+Turkish text without a Turkish letter (for example 'Tekrar dene', 'Taslak' as a bare literal) is still not counted by this scan.
+
+How it was converted:
+
+- Enums with a label (`label` / `displayName` / `symbol`, 40 enums in `lib/src/core`): the constructor argument is now the English
+  fallback in a private field and the public getter resolves `tOr('mobile.enum.<enum_snake>.$name', fallback)`.
+- Month / weekday names: new `DateNames` (`lib/src/core/localization/date_names.dart`, keys `mobile.date.month_long|month_short.<1-12>`,
+  `weekday_long|weekday_short.<1-7>`) replaces the hard-coded Turkish arrays in `date_extensions`, `app_clock`, dashboard HR
+  widgets, CRM forecast, PEM load profile and PHR attendance screens.
+- Service/auth/api/biometric/weather/invitation/permission messages and shared-screen texts: `tOr('mobile.<area>.<slug>', English)`.
+- The 10 interpolated keyed sites: `tOr(..., params:)` / `crmTp` with `{{name}}` placeholders (min/max validation uses new keys
+  `mobile.validation.min_value|max_value|min_items_count|max_items_count` because the live `validation.min|max` have no number;
+  `entity.edit_title` and `payroll.runs.adjustments_applied` keep the single-brace form their callers replace).
+- `failures.dart` / `exceptions.dart` default messages stay English developer constants from lane 1 (the stable `code` field drives
+  behaviour); a localized message path was not added.
+- Dev-only messages (cache manager, secure storage, replay dispatcher) were rewritten in English without keys.
+
+Keyword proposal: `mobile-i18n2-1205-keywords.sql` (509 keys x 4 languages, insert-only).
+
+Verification: `flutter analyze` (lib and the six example apps; only the pre-existing missing `.env` asset warning and 3 old CRM
+infos), `flutter test` root 1 749 passed; example_phr 33, example_crm 100, example_pms 34, example_pem 43, example_ppm 18,
+example_fixflow 16 passed (the `.env` asset line was removed from pubspec temporarily to run them, then restored). Tests that
+asserted Turkish fallbacks now assert the English ones; 3 CRM and 6 PEM widget tests that were already red after lane 1 were fixed the same way.

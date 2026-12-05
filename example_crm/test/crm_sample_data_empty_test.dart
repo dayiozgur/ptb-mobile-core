@@ -56,7 +56,7 @@ void main() {
     await tester.pumpWidget(companies(FakeCrmBackend()));
     await tester.pumpAndSettle();
     expect(find.byKey(hint), findsOneWidget);
-    expect(find.textContaining('Örnek veriyle dene'), findsOneWidget);
+    expect(find.textContaining('Try with sample data'), findsOneWidget);
     expect(
         find.descendant(
             of: find.byKey(hint), matching: find.byType(ButtonStyleButton)),

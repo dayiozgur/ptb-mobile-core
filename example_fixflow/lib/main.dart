@@ -21,8 +21,8 @@ void main() async {
     Environment.validate();
   } catch (e) {
     Logger.warning('Environment not configured');
-    runApp(const ProviderScope(
-      child: _FixflowErrorApp(message: 'Yapılandırma eksik (.env)'),
+    runApp(ProviderScope(
+      child: _FixflowErrorApp(message: tOr('mobile.fixflow.configuration_is_missing_env', 'Configuration is missing (.env)')),
     ));
     return;
   }
@@ -41,7 +41,7 @@ void main() async {
 
   if (!result.isSuccess) {
     runApp(ProviderScope(
-      child: _FixflowErrorApp(message: result.errorMessage ?? 'Başlatılamadı'),
+      child: _FixflowErrorApp(message: result.errorMessage ?? tOr('mobile.fixflow.could_not_start', 'Could not start')),
     ));
     return;
   }
@@ -119,9 +119,9 @@ class _FixflowErrorApp extends StatelessWidget {
               children: [
                 const Icon(Icons.error_outline, size: 64, color: Colors.red),
                 const SizedBox(height: 16),
-                const Text('Başlatma Hatası',
+                Text(tOr('mobile.fixflow.startup_error', 'Startup error'),
                     style:
-                        TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                        const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 Text(message,
                     textAlign: TextAlign.center,
