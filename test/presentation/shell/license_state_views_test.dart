@@ -8,6 +8,7 @@ String _t(String key) => '[$key]';
 Widget _host(Widget child) => MaterialApp(home: Scaffold(body: child));
 
 void main() {
+  trialLapseTests();
   testWidgets(
       'ReadOnlyLicenseBanner başlık/detay/bitiş tarihi ve fatura eylemi',
       (tester) async {
@@ -64,5 +65,66 @@ void main() {
     )));
     await tester.tap(find.text('[not_licensed.retry]'));
     expect(retries, 0);
+  });
+}
+
+/// Slice 4: trial / licence lapse notices (mobile.license.*).
+String _tf(String key) => LicenseKeys.fallbacks[key] ?? '[$key]';
+
+void trialLapseTests() {
+  group('trial lapse notices', () {
+    testWidgets('TrialEndingBanner: plural, singular, admin vs member hint',
+        (tester) async {
+      await tester.pumpWidget(_host(
+          const TrialEndingBanner(translate: _tf, daysLeft: 3, isAdmin: true)));
+      expect(find.text('3 days left in your free trial'), findsOneWidget);
+      expect(find.text(LicenseKeys.fallbacks[LicenseKeys.manageOnWeb]!),
+          findsOneWidget);
+
+      await tester.pumpWidget(_host(
+          const TrialEndingBanner(translate: _tf, daysLeft: 1)));
+      expect(find.text('1 day left in your free trial'), findsOneWidget);
+      expect(find.text(LicenseKeys.fallbacks[LicenseKeys.askAdmin]!),
+          findsOneWidget);
+      expect(find.textContaining(r'$'), findsNothing); // no prices
+    });
+
+    testWidgets('ReadOnlyLicenseBanner trial ended: title, until date, deletion date',
+        (tester) async {
+      await tester.pumpWidget(_host(ReadOnlyLicenseBanner(
+        translate: _tf,
+        trialEnded: true,
+        isAdmin: true,
+        graceUntilText: '5 Jan 2027',
+        deletionDateText: '5 Apr 2027',
+        onBilling: () {},
+      )));
+      expect(find.text('Your free trial has ended'), findsOneWidget);
+      final detail = tester.widget<Text>(find
+          .textContaining('Read-only until 5 Jan 2027.'));
+      expect(detail.data, contains('deleted on 5 Apr 2027'));
+      expect(find.text(LicenseKeys.fallbacks[LicenseKeys.manageOnWeb]!),
+          findsOneWidget);
+    });
+
+    testWidgets('LicenseLockedView trial ended shows deletion date and member hint',
+        (tester) async {
+      await tester.pumpWidget(_host(const LicenseLockedView(
+        translate: _tf,
+        trialEnded: true,
+        deletionDateText: '5 Apr 2027',
+      )));
+      expect(find.text('Your free trial has ended and access is locked'),
+          findsOneWidget);
+      expect(find.byKey(const Key('license-data-deletion')), findsOneWidget);
+      expect(find.text(LicenseKeys.fallbacks[LicenseKeys.askAdmin]!),
+          findsOneWidget);
+    });
+
+    testWidgets('LicenseLockedView without a deletion date shows none',
+        (tester) async {
+      await tester.pumpWidget(_host(const LicenseLockedView(translate: _tf)));
+      expect(find.byKey(const Key('license-data-deletion')), findsNothing);
+    });
   });
 }

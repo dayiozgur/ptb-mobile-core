@@ -79,6 +79,21 @@ void main() {
           'Could not save');
     });
 
+    test('actionMessage: a write refused for a lapsed subscription says so '
+        '(read-only vs locked), not the generic fallback', () {
+      const readOnly = PostgrestException(
+          message: 'cannot execute INSERT in a read-only transaction',
+          code: '25006');
+      const locked = PostgrestException(
+          message: 'entitlement_locked', code: 'PTB402');
+      final ro = AccessErrors.actionMessage(readOnly, fallback: 'Could not save');
+      final lk = AccessErrors.actionMessage(locked, fallback: 'Could not save');
+      expect(ro, contains('read-only'));
+      expect(lk, contains('locked'));
+      expect(ro, isNot('Could not save'));
+      expect(ro, isNot(contains('25006')));
+    });
+
     testWidgets('AsyncView: a refused read is a calm "no access" state without '
         'retry', (tester) async {
       await tester.pumpWidget(MaterialApp(
