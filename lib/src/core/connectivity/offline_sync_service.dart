@@ -13,6 +13,7 @@ import '../localization/localization_service.dart';
 import '../storage/hive_encryption.dart';
 import '../utils/logger.dart';
 import 'connectivity_service.dart';
+import 'queue_owner.dart';
 import '../localization/translate_or.dart';
 
 /// Bekleyen işlem türü
@@ -97,6 +98,18 @@ class PendingOperation {
   /// ignore it. Old records have no such field (`null`).
   final DateTime? nextAttemptAt;
 
+  /// User who queued this write (`auth.users.id`). The queue sends a write
+  /// only while the same user is signed in; another user's writes are held
+  /// (neither sent nor deleted) until that user signs in again. `null` =
+  /// queued by an older build (no owner): see
+  /// [OfflineSyncService.bindCurrentOwner] for how such writes are adopted.
+  final String? ownerUserId;
+
+  /// Tenant that was active when the write was queued. When set, the write
+  /// is sent only while that tenant is active (a write never crosses into
+  /// another tenant of the same user). `null` = no tenant was known.
+  final String? ownerTenantId;
+
   PendingOperationStatus status;
 
   PendingOperation({
@@ -110,6 +123,8 @@ class PendingOperation {
     this.lastError,
     this.idempotencyKey,
     this.nextAttemptAt,
+    this.ownerUserId,
+    this.ownerTenantId,
     this.status = PendingOperationStatus.pending,
   });
 
@@ -185,6 +200,8 @@ class PendingOperation {
       nextAttemptAt: json['next_attempt_at'] is String
           ? DateTime.tryParse(json['next_attempt_at'] as String)
           : null,
+      ownerUserId: _nonEmpty(json['owner_user_id']),
+      ownerTenantId: _nonEmpty(json['owner_tenant_id']),
       status: PendingOperationStatus.fromString(json['status'] as String?) ??
           PendingOperationStatus.pending,
     );
@@ -201,8 +218,13 @@ class PendingOperation {
         'last_error': lastError,
         'idempotency_key': idempotencyKey,
         'next_attempt_at': nextAttemptAt?.toIso8601String(),
+        'owner_user_id': ownerUserId,
+        'owner_tenant_id': ownerTenantId,
         'status': status.value,
       };
+
+  static String? _nonEmpty(Object? v) =>
+      v is String && v.trim().isNotEmpty ? v : null;
 
   // --- Generic-write payload okuyucuları (tipe göre güvenli) ---
 
@@ -254,9 +276,13 @@ class PendingOperation {
     String? idempotencyKey,
     DateTime? nextAttemptAt,
     bool clearNextAttempt = false,
+    String? ownerUserId,
+    String? ownerTenantId,
     PendingOperationStatus? status,
   }) {
     return PendingOperation(
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      ownerTenantId: ownerTenantId ?? this.ownerTenantId,
       nextAttemptAt:
           clearNextAttempt ? null : (nextAttemptAt ?? this.nextAttemptAt),
       id: id ?? this.id,
@@ -490,13 +516,25 @@ class OfflineSyncService {
   /// the "pending" indicator shows.
   final ValueNotifier<int> _pendingCount = ValueNotifier<int>(0);
 
+  /// Signed-in user + tenant (null = nobody). When given, the queue is
+  /// OWNED: every write is stamped with its creator and only the signed-in
+  /// creator's writes are listed, counted and sent; other users' writes are
+  /// held (never sent, never deleted). Without it (unit tests, hosts that do
+  /// not wire auth) the queue behaves as before: one shared queue.
+  final QueueOwnerResolver? _currentOwner;
+  final QueueOwnerMemory _ownerMemory;
+
   OfflineSyncService({
     required ConnectivityService connectivityService,
     this.backoffBase = const Duration(seconds: 15),
     this.backoffMax = const Duration(minutes: 5),
     DateTime Function()? clock,
+    QueueOwnerResolver? currentOwner,
+    QueueOwnerMemory? ownerMemory,
   })  : _connectivityService = connectivityService,
-        _clock = clock ?? DateTime.now;
+        _clock = clock ?? DateTime.now,
+        _currentOwner = currentOwner,
+        _ownerMemory = ownerMemory ?? InMemoryQueueOwnerMemory();
 
   // ============================================
   // GETTERS
@@ -508,10 +546,23 @@ class OfflineSyncService {
   /// Senkronizasyon devam ediyor mu?
   bool get isSyncing => _isSyncing;
 
-  /// Bekleyen işlem sayısı
+  /// Bekleyen işlem sayısı (yalnız oturumdaki kullanıcının yazımları).
   Future<int> get pendingCount async {
     final operations = await getPendingOperations();
     return operations.length;
+  }
+
+  /// Is the queue owned (writes carry and are filtered by their creator)?
+  bool get enforcesOwnership => _currentOwner != null;
+
+  /// Writes waiting for ANOTHER user (or of unknown owner) — held: not sent,
+  /// not listed, not deleted. Always 0 when ownership is not enforced.
+  Future<int> get heldCount async {
+    if (!enforcesOwnership) return 0;
+    _ensureInitialized();
+    return (await _readAll())
+        .where((op) => _isWaiting(op) && !_isMine(op))
+        .length;
   }
 
   /// Number of writes waiting in the queue, kept current (add / sent /
@@ -651,6 +702,11 @@ class OfflineSyncService {
       }
     }
 
+    final owner = _currentOwner?.call();
+    if (enforcesOwnership && owner == null) {
+      // No session: the write cannot be attributed and will be held.
+      Logger.warning('Offline write queued without a signed-in user; held');
+    }
     final operation = PendingOperation(
       id: _generateId(),
       type: type,
@@ -658,6 +714,8 @@ class OfflineSyncService {
       entityId: entityId,
       data: data,
       createdAt: _clock(),
+      ownerUserId: owner?.userId,
+      ownerTenantId: owner?.tenantId,
       // Every queued write carries a client-generated key: the handler sends
       // it along where the server can use it, and a replay is recognisable.
       idempotencyKey: (idempotencyKey != null && idempotencyKey.isNotEmpty)
@@ -761,30 +819,99 @@ class OfflineSyncService {
     return true;
   }
 
-  /// Bekleyen işlemleri getir
+  /// Bekleyen işlemleri getir — the signed-in user's own writes only (when
+  /// ownership is enforced); other users' writes are held and not listed.
   Future<List<PendingOperation>> getPendingOperations() async {
     _ensureInitialized();
 
+    final operations =
+        (await _readAll()).where((op) => _isWaiting(op) && _isMine(op)).toList();
+
+    // Oluşturulma tarihine göre sırala
+    operations.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return operations;
+  }
+
+  /// Every stored record, any status and any owner.
+  Future<List<PendingOperation>> _readAll() async {
     final operations = <PendingOperation>[];
     for (final key in _box!.keys) {
       final json = _box!.get(key);
       if (json != null) {
         try {
           final data = jsonDecode(json) as Map<String, dynamic>;
-          final operation = PendingOperation.fromJson(data);
-          if (operation.status == PendingOperationStatus.pending ||
-              operation.status == PendingOperationStatus.failed) {
-            operations.add(operation);
-          }
+          operations.add(PendingOperation.fromJson(data));
         } catch (e) {
           Logger.warning('Failed to parse operation: $key', e);
         }
       }
     }
-
-    // Oluşturulma tarihine göre sırala
-    operations.sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return operations;
+  }
+
+  static bool _isWaiting(PendingOperation op) =>
+      op.status == PendingOperationStatus.pending ||
+      op.status == PendingOperationStatus.failed;
+
+  /// May this write be listed / sent for the signed-in owner? Same user, and
+  /// the same tenant when the write recorded one. Nobody signed in → no.
+  bool _isMine(PendingOperation op) {
+    final resolve = _currentOwner;
+    if (resolve == null) return true;
+    final owner = resolve();
+    if (owner == null || op.ownerUserId == null) return false;
+    if (op.ownerUserId != owner.userId) return false;
+    final tenant = op.ownerTenantId;
+    return tenant == null || tenant == owner.tenantId;
+  }
+
+  /// Tell the queue who is signed in now (after a sign-in, a restored
+  /// session, a tenant switch). Remembers the user on the device, decides
+  /// ONCE what happens to writes queued by an older build (no owner), then
+  /// sends the user's waiting writes when online.
+  ///
+  /// Writes without an owner are adopted by this user only when this user is
+  /// the last one who signed in on the device: the remembered user, or — on
+  /// the first start after the upgrade, when nothing is remembered yet — the
+  /// user whose stored session was restored ([restoredSession] = the session
+  /// was still on the device, so that user was the last to sign in). A fresh
+  /// sign-in with nothing remembered, or a different user, puts them on hold
+  /// for good (never sent, never deleted). Never throws.
+  Future<void> bindCurrentOwner({bool restoredSession = false}) async {
+    final resolve = _currentOwner;
+    if (resolve == null || !_isInitialized || _box == null) return;
+    try {
+      final owner = resolve();
+      if (owner == null) return;
+      final last = await _ownerMemory.lastUserId();
+      if (!await _ownerMemory.legacyResolved()) {
+        final candidate = last ?? (restoredSession ? owner.userId : null);
+        final legacy =
+            (await _readAll()).where((op) => op.ownerUserId == null).toList();
+        if (legacy.isNotEmpty) {
+          if (candidate == owner.userId) {
+            for (final op in legacy) {
+              await _saveOperation(op.copyWith(ownerUserId: owner.userId));
+            }
+            Logger.info('Offline queue: ${legacy.length} write(s) from an '
+                'older build adopted by the last signed-in user');
+          } else {
+            Logger.warning('Offline queue: ${legacy.length} write(s) from an '
+                'older build have no known owner; held');
+          }
+        }
+        await _ownerMemory.markLegacyResolved();
+      }
+      if (last != owner.userId) await _ownerMemory.setLastUserId(owner.userId);
+    } catch (e) {
+      Logger.warning('Offline queue owner binding failed', e);
+    }
+    await _refreshPending();
+    if (_connectivityService.isOnline &&
+        !_isSyncing &&
+        !isPausedForEntitlement) {
+      unawaited(syncPendingOperations());
+    }
   }
 
   /// Kalıcı başarısız (dead-letter) işlemleri getir.
@@ -816,6 +943,7 @@ class OfflineSyncService {
     if (json == null) return;
     final op =
         PendingOperation.fromJson(jsonDecode(json) as Map<String, dynamic>);
+    if (!_isMine(op)) return; // another user's write: held, untouched
     await _saveOperation(op.copyWith(
       retryCount: 0,
       status: PendingOperationStatus.pending,
@@ -829,20 +957,39 @@ class OfflineSyncService {
     }
   }
 
-  /// İşlem sil
+  /// İşlem sil — only the signed-in user's own write; another user's held
+  /// write is never deleted from this device's session.
   Future<void> removeOperation(String operationId) async {
     _ensureInitialized();
+    final json = _box!.get(operationId);
+    if (json != null && enforcesOwnership) {
+      try {
+        final op = PendingOperation.fromJson(
+            jsonDecode(json) as Map<String, dynamic>);
+        if (!_isMine(op)) {
+          Logger.warning('Not removing another user\'s queued write');
+          return;
+        }
+      } catch (_) {/* unreadable record: may be removed */}
+    }
     await _box!.delete(operationId);
     await _refreshPending();
     Logger.debug('Operation removed: $operationId');
   }
 
-  /// Tüm bekleyen işlemleri temizle
+  /// Tüm bekleyen işlemleri temizle. With ownership: the signed-in user's
+  /// writes only (other users' held writes stay).
   Future<void> clearAllOperations() async {
     _ensureInitialized();
-    await _box!.clear();
+    if (!enforcesOwnership) {
+      await _box!.clear();
+    } else {
+      for (final op in await _readAll()) {
+        if (_isMine(op)) await _box!.delete(op.id);
+      }
+    }
     await _refreshPending();
-    Logger.info('All pending operations cleared');
+    Logger.info('Pending operations cleared');
   }
 
   // ============================================
@@ -916,6 +1063,11 @@ class OfflineSyncService {
       for (int i = 0; i < operations.length; i++) {
         final operation = operations[i];
 
+        // The signed-in user may have changed while this sync runs (sign-out,
+        // another user signed in): never send a write under someone else's
+        // session. It stays held for its owner.
+        if (!_isMine(operation)) continue;
+
         // İlerleme bildir
         _syncProgressController.add(SyncProgress(
           current: i + 1,
@@ -926,7 +1078,7 @@ class OfflineSyncService {
         final result = await _processOperation(operation);
 
         if (result == _OpResult.ok) {
-          await removeOperation(operation.id);
+          await _deleteOperation(operation.id);
           _operationCompletedController.add(operation);
           processed++;
         } else if (result == _OpResult.rejected) {
@@ -1030,7 +1182,7 @@ class OfflineSyncService {
       if (rejection != null) {
         Logger.warning('Operation ${operation.id} (${operation.entityType}) '
             'refused by the server (${rejection.name}); removed from queue');
-        await removeOperation(operation.id);
+        await _deleteOperation(operation.id);
         // A lock / field-permission refusal gets its own one-line notice
         // (same reason: denied) when the handler did not give one.
         String? noticeKey = refused?.messageKey;
@@ -1191,6 +1343,13 @@ class OfflineSyncService {
     if (!_isInitialized) {
       throw StateError('OfflineSyncService henüz başlatılmadı');
     }
+  }
+
+  /// Removal after the write was sent / refused (its owner was checked
+  /// before it was sent).
+  Future<void> _deleteOperation(String operationId) async {
+    await _box!.delete(operationId);
+    await _refreshPending();
   }
 
   Future<void> _saveOperation(PendingOperation operation) async {

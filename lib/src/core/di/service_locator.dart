@@ -13,6 +13,7 @@ import '../integration/entity_file_link_service.dart';
 import '../ppm/planner_link_service.dart';
 import '../connectivity/connectivity_service.dart';
 import '../connectivity/offline_sync_service.dart';
+import '../connectivity/queue_owner.dart';
 import '../consent/consent_service.dart';
 import '../entitlement/entitlement_service.dart';
 import '../invitation/invitation_service.dart';
@@ -378,9 +379,17 @@ Future<void> setupServiceLocator({
   // OFFLINE SYNC SERVICE
   // ============================================
 
+  // Owned queue: each write carries its creator (user + tenant); another
+  // user's writes are held until that user signs in again.
   sl.registerLazySingleton<OfflineSyncService>(
     () => OfflineSyncService(
       connectivityService: sl<ConnectivityService>(),
+      currentOwner: () {
+        final uid = sl<SupabaseClient>().auth.currentUser?.id;
+        if (uid == null || uid.isEmpty) return null;
+        return QueueOwner(uid, sl<TenantService>().currentTenantId);
+      },
+      ownerMemory: SecureQueueOwnerMemory(),
     ),
   );
 
