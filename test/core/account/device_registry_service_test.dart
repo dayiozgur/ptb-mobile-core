@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -411,6 +412,85 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('devices.rename.save')));
       await tester.pumpAndSettle();
       expect(api.labels.single, ('dev-2', 'Tablet'));
+      svc.dispose();
+    });
+  });
+
+  group('push token that arrives after the first registration', () {
+    late StreamController<String> tokens;
+
+    DeviceRegistryService buildWithTokens() => DeviceRegistryService(
+          api: api,
+          keyStore: keys,
+          info: info,
+          userId: () => user,
+          accessToken: () => session == null ? null : _token(session!),
+          appCode: () => 'FIXFLOW',
+          appVersion: () async => '3.2.1',
+          pushToken: () => push,
+          pushTokenChanges: tokens.stream,
+          signOut: () async => signOuts++,
+          clock: () => now,
+        );
+
+    Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+    setUp(() => tokens = StreamController<String>.broadcast());
+    tearDown(() => tokens.close());
+
+    test('token known before start: first register carries it, the event adds nothing',
+        () async {
+      push = 'push-1';
+      final svc = buildWithTokens();
+      await svc.start();
+      expect(api.posts.single['push_token'], 'push-1');
+      tokens.add('push-1');
+      await settle();
+      expect(api.posts.length, 1);
+      svc.stop();
+      svc.dispose();
+    });
+
+    test('token arrives after start: one more register, outside the throttle',
+        () async {
+      final svc = buildWithTokens();
+      await svc.start();
+      expect(api.posts.single.containsKey('push_token'), isFalse);
+      now = now.add(const Duration(minutes: 1)); // inside the 30 minute window
+      push = 'push-2';
+      tokens.add('push-2');
+      await settle();
+      await settle();
+      expect(api.posts.length, 2);
+      expect(api.posts.last['push_token'], 'push-2');
+      svc.stop();
+      svc.dispose();
+    });
+
+    test('the same token twice: no second call', () async {
+      final svc = buildWithTokens();
+      await svc.start();
+      push = 'push-2';
+      tokens.add('push-2');
+      await settle();
+      await settle();
+      expect(api.posts.length, 2);
+      tokens.add('push-2');
+      await settle();
+      await settle();
+      expect(api.posts.length, 2);
+      svc.stop();
+      svc.dispose();
+    });
+
+    test('after stop the event is ignored', () async {
+      final svc = buildWithTokens();
+      await svc.start();
+      svc.stop();
+      push = 'push-3';
+      tokens.add('push-3');
+      await settle();
+      expect(api.posts.length, 1);
       svc.dispose();
     });
   });
