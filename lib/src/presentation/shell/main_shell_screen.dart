@@ -74,6 +74,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
   LicenseAccessState _access = LicenseAccessState.full;
   bool _licenseBusy = false;
 
+  // Deletion date of a lapsed tenant (`fn_my_tenant_retention`), cached per tenant.
+  final TenantRetentionService _retentionService = TenantRetentionService();
+  TenantRetention? _retention;
+
   // Offline writes the server refused for good (locked month / no permission):
   // removed from the queue, told to the user once.
   StreamSubscription<RejectedOperation>? _rejectedSub;
@@ -106,6 +110,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       _loadMenu(forceRefresh: true);
     });
     _startEntitlement();
+    unawaited(_loadRetention());
     _startOfflineRejections();
     _listenDeviceRevoked();
     // The offline queue sends only this user's writes (covers sign-in paths
@@ -207,11 +212,28 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final next = _entitlement?.accessState ?? LicenseAccessState.full;
     if (!mounted || next == _access) return;
     setState(() => _access = next);
+    unawaited(_loadRetention());
+  }
+
+  /// Read-only / locked only: the deletion date (cached per tenant for the session; a missing
+  /// function or an error leaves it null and the line stays hidden).
+  Future<void> _loadRetention() async {
+    final tenantId = tenantService.currentTenantId;
+    if (tenantId == null ||
+        (_access != LicenseAccessState.readOnly &&
+            _access != LicenseAccessState.locked)) {
+      if (_retention != null && mounted) setState(() => _retention = null);
+      return;
+    }
+    final value = await _retentionService.load(tenantId);
+    if (!mounted || tenantService.currentTenantId != tenantId) return;
+    if (value != _retention) setState(() => _retention = value);
   }
 
   /// Trial countdown / dates changed with a refresh (the access state itself may not have).
   void _onLicenseChanged() {
     if (mounted) setState(() {});
+    unawaited(_loadRetention());
   }
 
   /// Licence texts: DB keyword, else the English fallback of [LicenseKeys.fallbacks].
@@ -383,7 +405,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
         busy: _licenseBusy,
         trialEnded: _entitlement?.license?.isTrialLapse ?? false,
         isAdmin: _isAdmin,
-        deletionDateText: _formatDate(_entitlement?.license?.dataDeletionAt),
+        deletionDateText: _formatDate(_retention?.visibleDeleteOn),
+        deletionRequested: _retention?.showRequested ?? false,
         onBilling: () => _push(const AccountHubScreen()),
         onRetry: _retryLicense,
         onSignOut: _signOutFromLocked,
@@ -396,8 +419,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
             graceUntilText: _graceUntilText(),
             trialEnded: _entitlement?.license?.isTrialLapse ?? false,
             isAdmin: _isAdmin,
-            deletionDateText:
-                _formatDate(_entitlement?.license?.dataDeletionAt),
+            deletionDateText: _formatDate(_retention?.visibleDeleteOn),
+            deletionRequested: _retention?.showRequested ?? false,
             onBilling: () => _push(const AccountHubScreen()),
           ),
           Expanded(child: tabs),

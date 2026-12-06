@@ -37,9 +37,6 @@ class PlatformLicense {
   /// `license.lapseReason`; null when absent (older server) or not lapsed.
   final String? lapseReason;
 
-  /// Date after which the tenant's data is deleted, when the server states one
-  /// (`license.dataDeletionAt`; absent until the retention rollout, then the field is simply null).
-  final DateTime? dataDeletionAt;
   final String? planCode;
   final String? planName;
   final num? priceMonthly;
@@ -55,7 +52,6 @@ class PlatformLicense {
     this.trialEndsAt,
     this.expiresAt,
     this.lapseReason,
-    this.dataDeletionAt,
     this.planCode,
     this.planName,
     this.priceMonthly,
@@ -109,7 +105,6 @@ class PlatformLicense {
       trialEndsAt: d('trialEndsAt'),
       expiresAt: d('expiresAt'),
       lapseReason: json['lapseReason'] as String?,
-      dataDeletionAt: d('dataDeletionAt'),
       planCode: plan?['plan_code'] as String?,
       planName: plan?['plan_name'] as String?,
       priceMonthly: plan?['price_monthly'] as num?,

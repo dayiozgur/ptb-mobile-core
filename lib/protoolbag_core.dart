@@ -36,6 +36,7 @@ export 'src/core/errors/entitlement_errors.dart';
 export 'src/core/errors/access_errors.dart';
 export 'src/core/errors/write_outcome.dart';
 export 'src/core/entitlement/entitlement_service.dart';
+export 'src/core/entitlement/tenant_retention_service.dart';
 export 'src/core/consent/consent_service.dart';
 
 // Core - Deep / universal links (STORY-0083)
