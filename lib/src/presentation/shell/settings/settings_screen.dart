@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
+import 'offline_settings_section.dart';
+
 /// A public legal page of the web app (`<web origin>/legal/<slug>`).
 class _LegalLink {
   final String slug;
@@ -229,6 +231,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
 
             const SizedBox(height: AppSpacing.lg),
+
+            // Offline: other accounts' held writes (hidden when none)
+            const OfflineSettingsSection(),
 
             // Integrations section — connect Microsoft (Outlook / Teams / OneDrive)
             AppSectionHeader(

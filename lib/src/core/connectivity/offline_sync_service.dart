@@ -565,6 +565,55 @@ class OfflineSyncService {
         .length;
   }
 
+  /// How long another account's held writes are kept before they are dropped
+  /// (PM decision 2026-12-05). Counted from each write's `created_at`.
+  static const Duration foreignRetention = Duration(days: 30);
+
+  /// Writes waiting for ANOTHER account (a different user, or no known owner)
+  /// than the one signed in now. Never sent. Expired ones (older than
+  /// [foreignRetention]) are dropped first. 0 when ownership is not enforced
+  /// or nobody is signed in. A user's own writes of another tenant do not count.
+  Future<int> get foreignHeldCount async {
+    if (!enforcesOwnership) return 0;
+    _ensureInitialized();
+    await purgeExpiredForeign();
+    return (await _readAll()).where(_isForeign).length;
+  }
+
+  /// Drop another account's writes older than [foreignRetention]; returns how
+  /// many were dropped. The signed-in user's own writes are never touched.
+  Future<int> purgeExpiredForeign() async {
+    if (!enforcesOwnership || !_isInitialized || _box == null) return 0;
+    final cutoff = _clock().subtract(foreignRetention);
+    var dropped = 0;
+    for (final op in await _readAll()) {
+      if (_isForeign(op) && op.createdAt.isBefore(cutoff)) {
+        await _box!.delete(op.id);
+        dropped++;
+      }
+    }
+    if (dropped > 0) {
+      Logger.info('Offline queue: $dropped write(s) of another account expired');
+    }
+    return dropped;
+  }
+
+  /// Delete every write that waits for another account (the user confirmed).
+  /// Returns how many were deleted; the signed-in user's own writes stay.
+  Future<int> discardForeign() async {
+    if (!enforcesOwnership) return 0;
+    _ensureInitialized();
+    var removed = 0;
+    for (final op in await _readAll()) {
+      if (_isForeign(op)) {
+        await _box!.delete(op.id);
+        removed++;
+      }
+    }
+    await _refreshPending();
+    return removed;
+  }
+
   /// Number of writes waiting in the queue, kept current (add / sent /
   /// refused / discarded). Listen to it for a visible "pending" indicator.
   ValueListenable<int> get pendingCountListenable => _pendingCount;
@@ -865,6 +914,15 @@ class OfflineSyncService {
     return tenant == null || tenant == owner.tenantId;
   }
 
+  /// A waiting write that belongs to another account than the signed-in one.
+  bool _isForeign(PendingOperation op) {
+    final resolve = _currentOwner;
+    if (resolve == null || !_isWaiting(op)) return false;
+    final owner = resolve();
+    if (owner == null) return false;
+    return op.ownerUserId != owner.userId;
+  }
+
   /// Tell the queue who is signed in now (after a sign-in, a restored
   /// session, a tenant switch). Remembers the user on the device, decides
   /// ONCE what happens to writes queued by an older build (no owner), then
@@ -903,6 +961,7 @@ class OfflineSyncService {
         await _ownerMemory.markLegacyResolved();
       }
       if (last != owner.userId) await _ownerMemory.setLastUserId(owner.userId);
+      await purgeExpiredForeign();
     } catch (e) {
       Logger.warning('Offline queue owner binding failed', e);
     }
