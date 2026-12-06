@@ -143,7 +143,7 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dctx) => AlertDialog(
-        title: Text(ppmT('ppm.sprint.complete', 'Sprint\'i tamamla')),
+        title: Text(ppmT('ppm.sprint.complete', 'Complete sprint')),
         content: Text(ppmT('ppm.sprint.complete_confirm',
             'The sprint will be closed; unfinished items return to the backlog. Continue?')),
         actions: [
@@ -185,7 +185,7 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
           Padding(
             padding: const EdgeInsets.all(AppSpacing.sm),
             child: AppDropdown<String>(
-              label: ppmT('ppm.sprint.project', 'Proje'),
+              label: ppmT('ppm.sprint.project', 'Project'),
               placeholder:
                   ppmT('ppm.sprint.select_project', 'Select a project…'),
               prefixIcon: Icons.folder_outlined,
@@ -232,7 +232,7 @@ class _PpmSprintsManageScreenState extends State<PpmSprintsManageScreen> {
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.xl),
                 child: Center(
-                    child: Text(ppmT('ppm.sprint.empty', 'Sprint yok.'))),
+                    child: Text(ppmT('ppm.sprint.empty', 'No sprints.'))),
               )
             ])
           : ListView.builder(

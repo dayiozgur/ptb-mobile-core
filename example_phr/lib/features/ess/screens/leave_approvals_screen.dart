@@ -51,7 +51,7 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
           SnackBar(
             content: Text(approve
                 ? essT('hr.leave.approved_ok', 'Request approved')
-                : essT('hr.leave.rejected_ok', 'Talep reddedildi')),
+                : essT('hr.leave.rejected_ok', 'Request rejected')),
             backgroundColor: AppColors.success,
           ),
         );
@@ -99,7 +99,7 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
               if (t.length < 3) return; // web ile aynı: min 3 karakter
               Navigator.of(ctx).pop(t);
             },
-            child: Text(essT('common.reject', 'Reddet')),
+            child: Text(essT('common.reject', 'Reject')),
           ),
         ],
       ),
@@ -123,7 +123,7 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
             'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.task_alt,
-        emptyTitle: essT('hr.leave.no_pending', 'Bekleyen onay yok'),
+        emptyTitle: essT('hr.leave.no_pending', 'No pending approvals'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -233,7 +233,7 @@ class _ApprovalCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: AppButton(
-                            label: essT('common.approve', 'Onayla'),
+                            label: essT('common.approve', 'Approve'),
                             variant: AppButtonVariant.primary,
                             size: AppButtonSize.small,
                             icon: Icons.check,
@@ -243,7 +243,7 @@ class _ApprovalCard extends StatelessWidget {
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: AppButton(
-                            label: essT('common.reject', 'Reddet'),
+                            label: essT('common.reject', 'Reject'),
                             variant: AppButtonVariant.secondary,
                             size: AppButtonSize.small,
                             icon: Icons.close,

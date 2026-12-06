@@ -124,7 +124,7 @@ class _ReviewQueueCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = review.staffName?.isNotEmpty == true
         ? review.staffName!
-        : essT('performance.review_queue.unknown_staff', 'Personel');
+        : essT('performance.review_queue.unknown_staff', 'Unknown staff member');
     return AppCard(
       onTap: onTap,
       child: Padding(
@@ -251,7 +251,7 @@ class _ReviewQueueDetailSheetState extends State<_ReviewQueueDetailSheet> {
                     r.staffName?.isNotEmpty == true
                         ? r.staffName!
                         : essT('performance.review_queue.unknown_staff',
-                            'Personel'),
+                            'Unknown staff member'),
                     style: AppTypography.title3,
                   ),
                 ),
@@ -270,7 +270,7 @@ class _ReviewQueueDetailSheetState extends State<_ReviewQueueDetailSheet> {
             ),
             if (r.displayDate != null)
               _DetailRow(
-                label: essT('performance.review.date', 'Tarih'),
+                label: essT('performance.review.date', 'Date'),
                 value: essDate(r.displayDate),
               ),
             const SizedBox(height: AppSpacing.sm),
@@ -292,7 +292,7 @@ class _ReviewQueueDetailSheetState extends State<_ReviewQueueDetailSheet> {
               value: _ratingStr(r.managerRating),
             ),
             _DetailRow(
-              label: essT('performance.review.overall_rating', 'Genel'),
+              label: essT('performance.review.overall_rating', 'Overall'),
               value: _ratingStr(r.overallRating),
             ),
 

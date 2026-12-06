@@ -179,7 +179,7 @@ class _PersonalDashboardScreenState extends State<PersonalDashboardScreen> {
       AppEmptyState(
         icon: Icons.dashboard_customize_outlined,
         title: tOr('mobile.ui.your_dashboard_is_empty_add_a_widget', 'Your dashboard is empty: add a widget'),
-        actionLabel: 'Widget Ekle',
+        actionLabel: tOr('mobile.common.add_widget', 'Add widget'),
         onAction: _openCatalog,
       ),
     );
@@ -213,7 +213,7 @@ class _PersonalDashboardScreenState extends State<PersonalDashboardScreen> {
         Padding(
           padding: AppSpacing.screenPadding,
           child: AppButton(
-            label: 'Widget Ekle',
+            label: tOr('mobile.common.add_widget', 'Add widget'),
             variant: AppButtonVariant.secondary,
             icon: Icons.add,
             onPressed: _openCatalog,
@@ -347,11 +347,11 @@ class _PersonalDashboardScreenState extends State<PersonalDashboardScreen> {
       case 'stat_card':
         return tOr('mobile.ui.statistic', 'Statistic');
       case 'chart_widget':
-        return 'Grafik';
+        return tOr('mobile.common.chart', 'Chart');
       case 'data_table':
-        return 'Tablo';
+        return tOr('mobile.common.table', 'Table');
       case 'text_block':
-        return 'Not / Metin';
+        return tOr('mobile.common.note_text', 'Note / text');
       case 'heading':
         return tOr('mobile.ui.heading', 'Heading');
       case 'divider':
@@ -413,7 +413,7 @@ class DashboardCatalogSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Widget Ekle',
+                      tOr('mobile.common.add_widget', 'Add widget'),
                       style: AppTypography.withColor(
                         AppTypography.headline,
                         AppColors.textPrimary(brightness),
@@ -431,7 +431,7 @@ class DashboardCatalogSheet extends StatelessWidget {
               Padding(
                 padding: AppSpacing.screenPadding,
                 child: Text(
-                  'Eklenebilecek widget yok',
+                  tOr('mobile.common.no_widgets_left_to_add', 'No widgets left to add'),
                   style: AppTypography.withColor(
                     AppTypography.subhead,
                     AppColors.textSecondary(brightness),

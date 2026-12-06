@@ -143,7 +143,7 @@ class _MediaFieldViewState extends State<_MediaFieldView> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Kamera'),
+              title: Text(tOr('mobile.common.camera', 'Camera')),
               onTap: () => Navigator.pop(context, ImageSource.camera),
             ),
             ListTile(
@@ -200,7 +200,7 @@ class _MediaFieldViewState extends State<_MediaFieldView> {
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
-                      name ?? 'Dosya',
+                      name ?? tOr('mobile.common.file', 'File'),
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.body.copyWith(
                         color: AppColors.textPrimary(brightness),

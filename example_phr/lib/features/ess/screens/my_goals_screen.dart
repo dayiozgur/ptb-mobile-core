@@ -76,7 +76,7 @@ String _goalStatusLabel(String? status) {
     case 'canceled':
       return essT('performance.goal_status.cancelled', 'Cancelled');
     case 'active':
-      return essT('performance.goal_status.active', 'Devam ediyor');
+      return essT('performance.goal_status.active', 'In progress');
     default:
       return essStatusLabel(status);
   }

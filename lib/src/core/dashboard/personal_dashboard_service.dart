@@ -407,10 +407,10 @@ class PersonalDashboardService {
         config: {'city': 'İstanbul'},
         gridColumn: 'span 6',
       ),
-      const DashboardWidgetDescriptor(
+      DashboardWidgetDescriptor(
         id: '__preset_text',
         type: 'text_block',
-        title: 'Not',
+        title: tOr('mobile.common.note', 'Note'),
         config: {'text': ''},
         gridColumn: 'span 6',
       ),

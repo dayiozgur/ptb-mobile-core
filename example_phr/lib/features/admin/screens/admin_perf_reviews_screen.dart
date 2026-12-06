@@ -241,7 +241,7 @@ class _ReviewDetailSheet extends StatelessWidget {
             ),
             if (review.displayDate != null)
               _DetailRow(
-                label: essT('performance.review.date', 'Tarih'),
+                label: essT('performance.review.date', 'Date'),
                 value: essDate(review.displayDate),
               ),
             const SizedBox(height: AppSpacing.sm),
@@ -261,7 +261,7 @@ class _ReviewDetailSheet extends StatelessWidget {
               value: _ratingStr(review.managerRating),
             ),
             _DetailRow(
-              label: essT('performance.review.overall_rating', 'Genel'),
+              label: essT('performance.review.overall_rating', 'Overall'),
               value: _ratingStr(review.overallRating),
             ),
             const SizedBox(height: AppSpacing.md),

@@ -62,7 +62,7 @@ Future<void> _editStoryPoints(BuildContext ctx, String entityId, num? current,
             child: Text(ppmT('ppm.common.cancel', 'Cancel'))),
         TextButton(
             onPressed: () => Navigator.of(dctx).pop(controller.text.trim()),
-            child: Text(ppmT('ppm.common.save', 'Kaydet'))),
+            child: Text(ppmT('ppm.common.save', 'Save'))),
       ],
     ),
   );
@@ -160,14 +160,14 @@ class _LogWorkSheetState extends State<_LogWorkSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(ppmT('ppm.worklog.title', 'Efor Kaydet'),
+          Text(ppmT('ppm.worklog.title', 'Log effort'),
               style: AppTypography.headline),
           const SizedBox(height: AppSpacing.md),
           TextField(
             controller: _hours,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-                labelText: ppmT('ppm.worklog.hours', 'Harcanan saat *'),
+                labelText: ppmT('ppm.worklog.hours', 'Hours spent *'),
                 isDense: true,
                 border: const OutlineInputBorder()),
           ),
@@ -176,7 +176,7 @@ class _LogWorkSheetState extends State<_LogWorkSheet> {
             controller: _remaining,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-                labelText: ppmT('ppm.worklog.remaining', 'Kalan tahmin (saat)'),
+                labelText: ppmT('ppm.worklog.remaining', 'Remaining estimate (hours)'),
                 isDense: true,
                 border: const OutlineInputBorder()),
           ),
@@ -185,7 +185,7 @@ class _LogWorkSheetState extends State<_LogWorkSheet> {
             controller: _note,
             maxLines: 2,
             decoration: InputDecoration(
-                labelText: ppmT('ppm.common.note', 'Not'),
+                labelText: ppmT('ppm.common.note', 'Note'),
                 isDense: true,
                 border: const OutlineInputBorder()),
           ),
@@ -197,7 +197,7 @@ class _LogWorkSheetState extends State<_LogWorkSheet> {
                     height: 18,
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(ppmT('ppm.common.save', 'Kaydet')),
+                : Text(ppmT('ppm.common.save', 'Save')),
           ),
           const SizedBox(height: AppSpacing.md),
           _WorklogHistory(future: _history),

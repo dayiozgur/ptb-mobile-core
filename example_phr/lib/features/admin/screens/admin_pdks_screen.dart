@@ -243,7 +243,7 @@ class _BoardCard extends StatelessWidget {
                     size: 14, color: AppColors.tertiaryLabel(context)),
                 const SizedBox(width: 4),
                 Text(
-                  row.shiftName ?? essT('hr.pdks.no_shift', 'Vardiya yok'),
+                  row.shiftName ?? essT('hr.pdks.no_shift', 'No shifts'),
                   style: AppTypography.footnote
                       .copyWith(color: AppColors.secondaryLabel(context)),
                 ),

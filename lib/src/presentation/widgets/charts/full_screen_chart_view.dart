@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../feedback/app_loading_indicator.dart';
 import 'multi_log_line_chart.dart';
 import 'multi_log_onoff_chart.dart';
+import '../../../core/localization/translate_or.dart';
 
 /// Landscape modda tam ekran grafik goruntuleme widget'i.
 ///
@@ -123,7 +124,7 @@ class _FullScreenChartViewState extends State<FullScreenChartView> {
             Icon(Icons.touch_app, size: 36, color: Colors.white.withValues(alpha: 0.4)),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Grafik icin variable secin',
+              tOr('mobile.common.select_a_variable_for_the_chart', 'Select a variable for the chart'),
               style: TextStyle(
                 fontSize: 14,
                 color: Colors.white.withValues(alpha: 0.5),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/translate_or.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -139,7 +140,7 @@ class DynWidgetCard extends StatelessWidget {
               TextButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh, size: AppSpacing.iconSizeSm),
-                label: const Text('Tekrar dene'),
+                label: Text(tOr('mobile.common.try_again', 'Try again')),
               ),
             ],
           ],

@@ -78,13 +78,13 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
           title: essT('hr.profile.section_contact', 'Contact'),
           rows: [
             _Row(essT('hr.profile.field_email', 'E-posta'), _txt(p.email)),
-            _Row(essT('hr.profile.field_phone', 'Telefon'), _txt(p.phone)),
-            _Row(essT('hr.profile.field_address', 'Adres'), _txt(p.address)),
+            _Row(essT('hr.profile.field_phone', 'Phone'), _txt(p.phone)),
+            _Row(essT('hr.profile.field_address', 'Address'), _txt(p.address)),
             _Row(essT('hr.profile.field_town', 'Town / City'), _txt(p.town)),
             _Row(essT('hr.profile.field_emergency_name', 'Emergency Contact'),
                 _txt(p.emergencyContactName)),
             _Row(
-                essT('hr.profile.field_emergency_phone', 'Acil durum telefonu'),
+                essT('hr.profile.field_emergency_phone', 'Emergency phone'),
                 _txt(p.emergencyContactPhone)),
             _Row(
                 essT('hr.profile.field_emergency_relation',
@@ -100,7 +100,7 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
           rows: [
             _Row(essT('hr.profile.field_gender', 'Cinsiyet'),
                 _enumTxt(p.gender, _genderMap)),
-            _Row(essT('hr.profile.field_marital_status', 'Medeni durum'),
+            _Row(essT('hr.profile.field_marital_status', 'Marital status'),
                 _enumTxt(p.maritalStatus, _maritalMap)),
             _Row(essT('hr.profile.field_blood_type', 'Kan grubu'),
                 _txt(p.bloodType)),

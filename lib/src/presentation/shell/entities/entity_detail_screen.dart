@@ -354,7 +354,8 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
   String _transitionError(Object e) {
     final s = e.toString();
     final refusal = AccessErrors.refusalOf(e);
-    if (refusal == AccessRefusal.recordLocked ||
+    if (isEntitlementError(e) != null ||
+        refusal == AccessRefusal.recordLocked ||
         refusal == AccessRefusal.fieldForbidden) {
       return AccessErrors.actionMessage(e, fallback: '');
     }

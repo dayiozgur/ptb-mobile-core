@@ -120,7 +120,7 @@ String tesvikStatusLabel(String status) {
     case 'approved':
       return essT('tesvik.status.approved', 'Approved');
     case 'draft':
-      return essT('tesvik.status.draft', 'Taslak');
+      return essT('tesvik.status.draft', 'Draft');
     default:
       return status;
   }
@@ -143,7 +143,7 @@ class _TesvikCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    row.staffName ?? essT('tesvik.no_staff', 'Personel'),
+                    row.staffName ?? essT('tesvik.no_staff', 'Staff member'),
                     style: AppTypography.headline,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

@@ -199,6 +199,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     _entitlement = svc;
     _access = svc.accessState;
     svc.accessStateListenable.addListener(_onAccessChanged);
+    svc.licenseListenable.addListener(_onLicenseChanged);
     svc.start();
   }
 
@@ -206,6 +207,29 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final next = _entitlement?.accessState ?? LicenseAccessState.full;
     if (!mounted || next == _access) return;
     setState(() => _access = next);
+  }
+
+  /// Trial countdown / dates changed with a refresh (the access state itself may not have).
+  void _onLicenseChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Licence texts: DB keyword, else the English fallback of [LicenseKeys.fallbacks].
+  String _lt(String key) => tOr(key, LicenseKeys.fallbacks[key] ?? key);
+
+  bool get _isAdmin => sessionCoarseRole.value == 'ROLE_ADMIN';
+
+  String? _formatDate(DateTime? date) {
+    if (date == null) return null;
+    final local = date.toLocal();
+    try {
+      return DateFormat.yMMMd(
+              sl<LocalizationService>().currentLocale.languageCode)
+          .format(local);
+    } catch (_) {
+      return '${local.year}-${local.month.toString().padLeft(2, '0')}-'
+          '${local.day.toString().padLeft(2, '0')}';
+    }
   }
 
   Future<void> _retryLicense() async {
@@ -303,6 +327,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     _tenantSub?.cancel();
     _orgSub?.cancel();
     _entitlement?.accessStateListenable.removeListener(_onAccessChanged);
+    _entitlement?.licenseListenable.removeListener(_onLicenseChanged);
     _entitlement?.stop();
     announcementNotifier.stop();
     super.dispose();
@@ -354,8 +379,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
     if (locked) {
       // Ürün ekranları kapalı; hesap/abonelik, tekrar dene ve çıkış açık.
       body = LicenseLockedView(
-        translate: _t,
+        translate: _lt,
         busy: _licenseBusy,
+        trialEnded: _entitlement?.license?.isTrialLapse ?? false,
+        isAdmin: _isAdmin,
+        deletionDateText: _formatDate(_entitlement?.license?.dataDeletionAt),
         onBilling: () => _push(const AccountHubScreen()),
         onRetry: _retryLicense,
         onSignOut: _signOutFromLocked,
@@ -364,15 +392,32 @@ class _MainShellScreenState extends State<MainShellScreen> {
       body = Column(
         children: [
           ReadOnlyLicenseBanner(
-            translate: _t,
+            translate: _lt,
             graceUntilText: _graceUntilText(),
+            trialEnded: _entitlement?.license?.isTrialLapse ?? false,
+            isAdmin: _isAdmin,
+            deletionDateText:
+                _formatDate(_entitlement?.license?.dataDeletionAt),
             onBilling: () => _push(const AccountHubScreen()),
           ),
           Expanded(child: tabs),
         ],
       );
     } else {
-      body = tabs;
+      // Last days of a running trial: a countdown above the tabs (the state is still full).
+      final daysLeft = _entitlement?.license?.trialDaysLeft(DateTime.now());
+      body = (daysLeft != null && daysLeft <= 3)
+          ? Column(
+              children: [
+                TrialEndingBanner(
+                  translate: _lt,
+                  daysLeft: daysLeft,
+                  isAdmin: _isAdmin,
+                ),
+                Expanded(child: tabs),
+              ],
+            )
+          : tabs;
     }
     // Yasal onay kapısı (web consentActiveGuard): eksik zorunlu onay → onay
     // ekranı; aksi/hata → shell (fail-open).
@@ -404,7 +449,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
               if (!locked) ...[
                 IconButton(
                   icon: const Icon(Icons.search),
-                  tooltip: 'Ara',
+                  tooltip: tOr('mobile.common.search', 'Search'),
                   onPressed: () => _push(const GlobalSearchScreen()),
                 ),
                 // Writes saved offline that still wait to be sent (hidden

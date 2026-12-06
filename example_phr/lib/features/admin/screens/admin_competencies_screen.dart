@@ -82,7 +82,7 @@ class _CompetencyCard extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 if (competency.isGlobal)
                   AppBadge(
-                    label: essT('competencies.global', 'Genel'),
+                    label: essT('competencies.global', 'Global'),
                     variant: AppBadgeVariant.info,
                     size: AppBadgeSize.small,
                   )

@@ -189,7 +189,8 @@ class DashboardWidgetView extends StatelessWidget {
           return DynWidgetCard(
             title: w.title,
             subtitle: w.subtitle,
-            error: 'Hata: ${snap.error}',
+            error: tOr('mobile.common.error_with_detail', 'Error: {{error}}',
+                params: {'error': snap.error}),
             onRetry: onRetry,
           );
         }
@@ -293,7 +294,7 @@ class DashboardWidgetView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Not',
+            Text(tOr('mobile.common.note', 'Note'),
                 style: AppTypography.withColor(AppTypography.headline,
                     AppColors.textPrimary(brightness))),
             const SizedBox(height: AppSpacing.md),
@@ -321,7 +322,7 @@ class DashboardWidgetView extends StatelessWidget {
                     Navigator.of(sheetCtx).maybePop();
                     onSave(controller.text.trim());
                   },
-                  child: const Text('Kaydet'),
+                  child: Text(tOr('mobile.common.save', 'Save')),
                 ),
               ],
             ),

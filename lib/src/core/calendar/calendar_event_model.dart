@@ -677,7 +677,7 @@ class EventReminder {
 /// Hatırlatıcı tipi
 enum ReminderType {
   /// Push bildirim
-  notification('NOTIFICATION', 'Bildirim'),
+  notification('NOTIFICATION', 'Notification'),
 
   /// Email
   email('EMAIL', 'Email'),

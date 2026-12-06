@@ -57,7 +57,7 @@ class _AdminLeaveRequestsScreenState extends State<AdminLeaveRequestsScreen> {
           SnackBar(
             content: Text(approve
                 ? essT('hr.leave.approved_ok', 'Request approved')
-                : essT('hr.leave.rejected_ok', 'Talep reddedildi')),
+                : essT('hr.leave.rejected_ok', 'Request rejected')),
             backgroundColor: AppColors.success,
           ),
         );
@@ -105,7 +105,7 @@ class _AdminLeaveRequestsScreenState extends State<AdminLeaveRequestsScreen> {
               if (t.length < 3) return; // web ile aynı: min 3 karakter
               Navigator.of(ctx).pop(t);
             },
-            child: Text(essT('common.reject', 'Reddet')),
+            child: Text(essT('common.reject', 'Reject')),
           ),
         ],
       ),
@@ -264,7 +264,7 @@ class _RequestCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: AppButton(
-                            label: essT('common.approve', 'Onayla'),
+                            label: essT('common.approve', 'Approve'),
                             variant: AppButtonVariant.primary,
                             size: AppButtonSize.small,
                             icon: Icons.check,
@@ -274,7 +274,7 @@ class _RequestCard extends StatelessWidget {
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: AppButton(
-                            label: essT('common.reject', 'Reddet'),
+                            label: essT('common.reject', 'Reject'),
                             variant: AppButtonVariant.secondary,
                             size: AppButtonSize.small,
                             icon: Icons.close,

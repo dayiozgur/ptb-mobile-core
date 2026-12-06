@@ -207,7 +207,7 @@ class _EntityFilesCardState extends State<EntityFilesCard> {
                   if (_connected)
                     AppIconButton(
                       icon: Icons.cloud_upload_outlined,
-                      tooltip: _t('crm.files.attach', 'OneDrive\'dan ekle'),
+                      tooltip: _t('crm.files.attach', 'Add from OneDrive'),
                       onPressed: _attach,
                     ),
                 ],

@@ -21,6 +21,134 @@ class LicenseKeys {
   static const lockedBilling = 'not_licensed.billing';
   static const lockedRetry = 'not_licensed.retry';
   static const lockedSignOut = 'not_licensed.sign_out';
+
+  // Slice 4 (trial / licence lapse on mobile). New `mobile.license.*` keys; [fallbacks] keep the
+  // English text until the keywords are applied, so a raw key never shows.
+  static const trialDaysOne = 'mobile.license.trial_days_one';
+  static const trialDaysOther = 'mobile.license.trial_days_other';
+  static const trialEndingDetail = 'mobile.license.trial_ending_detail';
+  static const trialEndedTitle = 'mobile.license.trial_ended_title';
+  static const trialEndedDetail = 'mobile.license.trial_ended_detail';
+  static const readOnlyUntilDate = 'mobile.license.read_only_until_date';
+  static const lockedTrialTitle = 'mobile.license.locked_trial_title';
+  static const dataDeletion = 'mobile.license.data_deletion';
+  static const manageOnWeb = 'mobile.license.manage_on_web';
+  static const askAdmin = 'mobile.license.ask_admin';
+  static const writeRefusedReadOnly = 'mobile.license.write_refused_read_only';
+  static const writeRefusedLocked = 'mobile.license.write_refused_locked';
+
+  /// English fallbacks of the `mobile.license.*` keys (`{{days}}` / `{{date}}` are filled by the widgets).
+  static const Map<String, String> fallbacks = {
+    trialDaysOne: '1 day left in your free trial',
+    trialDaysOther: '{{days}} days left in your free trial',
+    trialEndingDetail:
+        'Your data stays safe. When the trial ends you can still view it, but changes pause until a plan is chosen.',
+    trialEndedTitle: 'Your free trial has ended',
+    trialEndedDetail:
+        'You can view and export your data. Changes are paused until a plan is chosen.',
+    readOnlyUntilDate: 'Read-only until {{date}}.',
+    lockedTrialTitle: 'Your free trial has ended and access is locked',
+    dataDeletion:
+        'Your data will be deleted on {{date}} unless a plan is chosen before then.',
+    manageOnWeb:
+        'Manage your subscription on the web (Account, then Subscription).',
+    askAdmin: 'Ask a workspace admin to choose a plan.',
+    writeRefusedReadOnly:
+        'This workspace is read-only because its subscription has ended, so the change was not saved.',
+    writeRefusedLocked:
+        'This workspace is locked because its subscription has ended, so the change was not saved.',
+  };
+}
+
+String _fill(String text, Map<String, Object> params) {
+  var out = text;
+  params.forEach((k, v) {
+    out = out.replaceAll('{{$k}}', '$v');
+  });
+  return out;
+}
+
+/// Hint under a lapse notice: admins manage the plan on the web (no in-app purchase, no prices);
+/// everyone else is told to ask an admin.
+Widget _lapseHint(LicenseTranslate translate, bool isAdmin, Brightness brightness) {
+  return Text(
+    translate(isAdmin ? LicenseKeys.manageOnWeb : LicenseKeys.askAdmin),
+    key: const Key('license-lapse-hint'),
+    style: AppTypography.footnote.copyWith(
+      color: AppColors.textPrimary(brightness),
+    ),
+  );
+}
+
+/// "N days left in your free trial": shown in the last days of a running trial (state is still full).
+class TrialEndingBanner extends StatelessWidget {
+  final LicenseTranslate translate;
+  final int daysLeft;
+  final bool isAdmin;
+
+  const TrialEndingBanner({
+    super.key,
+    required this.translate,
+    required this.daysLeft,
+    this.isAdmin = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final title = daysLeft == 1
+        ? translate(LicenseKeys.trialDaysOne)
+        : _fill(translate(LicenseKeys.trialDaysOther), {'days': daysLeft});
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Material(
+        key: const Key('license-trial-ending-banner'),
+        color: AppColors.warning.withValues(alpha: 0.14),
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(Icons.hourglass_bottom,
+                      size: 20, color: AppColors.warning),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTypography.subhead.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary(brightness),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        translate(LicenseKeys.trialEndingDetail),
+                        style: AppTypography.footnote.copyWith(
+                          color: AppColors.textPrimary(brightness),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      _lapseHint(translate, isAdmin, brightness),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Salt-okunur (grace) bandı: lisans bitti, veriler güvende ve okunabilir, yazma
@@ -32,19 +160,42 @@ class ReadOnlyLicenseBanner extends StatelessWidget {
   final String? graceUntilText;
   final VoidCallback? onBilling;
 
+  /// The licence lapsed because the trial ended (the text says so).
+  final bool trialEnded;
+
+  /// Tenant admins get the "manage on the web" hint; others "ask an admin".
+  final bool isAdmin;
+
+  /// Formatted date the data is deleted on, when the server states one.
+  final String? deletionDateText;
+
   const ReadOnlyLicenseBanner({
     super.key,
     required this.translate,
     this.graceUntilText,
     this.onBilling,
+    this.trialEnded = false,
+    this.isAdmin = false,
+    this.deletionDateText,
   });
 
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final detail = StringBuffer(translate(LicenseKeys.readOnlyDetail));
+    final detail = StringBuffer(translate(
+        trialEnded ? LicenseKeys.trialEndedDetail : LicenseKeys.readOnlyDetail));
     if (graceUntilText != null && graceUntilText!.isNotEmpty) {
-      detail.write(' ${translate(LicenseKeys.readOnlyUntil)} $graceUntilText');
+      if (trialEnded) {
+        detail.write(
+            ' ${_fill(translate(LicenseKeys.readOnlyUntilDate), {'date': graceUntilText!})}');
+      } else {
+        detail
+            .write(' ${translate(LicenseKeys.readOnlyUntil)} $graceUntilText');
+      }
+    }
+    if (deletionDateText != null && deletionDateText!.isNotEmpty) {
+      detail.write(
+          ' ${_fill(translate(LicenseKeys.dataDeletion), {'date': deletionDateText!})}');
     }
     return Semantics(
       liveRegion: true,
@@ -71,7 +222,9 @@ class ReadOnlyLicenseBanner extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        translate(LicenseKeys.readOnlyTitle),
+                        translate(trialEnded
+                            ? LicenseKeys.trialEndedTitle
+                            : LicenseKeys.readOnlyTitle),
                         style: AppTypography.subhead.copyWith(
                           fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary(brightness),
@@ -84,6 +237,8 @@ class ReadOnlyLicenseBanner extends StatelessWidget {
                           color: AppColors.textPrimary(brightness),
                         ),
                       ),
+                      const SizedBox(height: 2),
+                      _lapseHint(translate, isAdmin, brightness),
                     ],
                   ),
                 ),
@@ -113,6 +268,13 @@ class LicenseLockedView extends StatelessWidget {
   /// Yenileme sürüyor mu (tekrar dene butonu meşgul).
   final bool busy;
 
+  /// The lock follows an ended trial (own title).
+  final bool trialEnded;
+  final bool isAdmin;
+
+  /// Formatted date the data is deleted on, when the server states one.
+  final String? deletionDateText;
+
   const LicenseLockedView({
     super.key,
     required this.translate,
@@ -120,6 +282,9 @@ class LicenseLockedView extends StatelessWidget {
     this.onRetry,
     this.onSignOut,
     this.busy = false,
+    this.trialEnded = false,
+    this.isAdmin = false,
+    this.deletionDateText,
   });
 
   @override
@@ -138,7 +303,9 @@ class LicenseLockedView extends StatelessWidget {
                   size: 56, color: AppColors.warning),
               const SizedBox(height: 16),
               Text(
-                translate(LicenseKeys.lockedTitle),
+                translate(trialEnded
+                    ? LicenseKeys.lockedTrialTitle
+                    : LicenseKeys.lockedTitle),
                 textAlign: TextAlign.center,
                 style: AppTypography.title3.copyWith(
                   color: AppColors.textPrimary(brightness),
@@ -152,6 +319,21 @@ class LicenseLockedView extends StatelessWidget {
                   color: AppColors.secondaryLabel(context),
                 ),
               ),
+              if (deletionDateText != null && deletionDateText!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _fill(translate(LicenseKeys.dataDeletion),
+                      {'date': deletionDateText!}),
+                  key: const Key('license-data-deletion'),
+                  textAlign: TextAlign.center,
+                  style: AppTypography.footnote.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary(brightness),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              _lapseHint(translate, isAdmin, brightness),
               const SizedBox(height: 24),
               if (onBilling != null)
                 SizedBox(

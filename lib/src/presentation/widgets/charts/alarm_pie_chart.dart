@@ -149,7 +149,7 @@ class _AlarmPieChartState extends State<AlarmPieChart> {
 
   /// Toggle moduna göre merkez etiket
   String get _centerLabel {
-    if (!widget.showToggle) return 'Toplam';
+    if (!widget.showToggle) return tOr('mobile.common.total', 'Total');
     return _selectedMode == 0 ? tOr('mobile.ui.active', 'Active') : 'Reset';
   }
 

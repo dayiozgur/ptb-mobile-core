@@ -82,7 +82,7 @@ class _PemLoadProfileScreenState extends State<PemLoadProfileScreen> {
       actions: [
         AppIconButton(
           icon: Icons.refresh,
-          tooltip: pemT('common.refresh', 'Yenile'),
+          tooltip: pemT('common.refresh', 'Refresh'),
           onPressed: _load,
         ),
       ],

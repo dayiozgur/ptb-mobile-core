@@ -45,7 +45,7 @@ class _AdminPayrollParametersScreenState
             'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.tune_outlined,
-        emptyTitle: essT('payroll.parameters.empty', 'Parametre yok'),
+        emptyTitle: essT('payroll.parameters.empty', 'No parameters'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -104,7 +104,7 @@ class _ParameterCard extends StatelessWidget {
                       const SizedBox(width: AppSpacing.xs),
                       AppBadge(
                         label: param.isGlobalDefault
-                            ? essT('payroll.parameters.global', 'Genel')
+                            ? essT('payroll.parameters.global', 'Global')
                             : essT('payroll.parameters.tenant',
                                 'Organization-specific'),
                         variant: param.isGlobalDefault

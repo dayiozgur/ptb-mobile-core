@@ -89,7 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final code = sl<PlatformContext>().activePlatformCode;
       if (code != null && code.trim().isNotEmpty) return code.trim();
     } catch (_) {}
-    return 'Ana Sayfa';
+    return tOr('mobile.common.home', 'Home');
   }
 
   @override

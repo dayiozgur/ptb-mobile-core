@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/iot_log/iot_log_stats_model.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/localization/translate_or.dart';
 
 /// Tek bir variable'ın zaman serisi verisi
 class VariableTimeSeries {
@@ -84,7 +85,7 @@ class _MultiLogLineChartState extends State<MultiLogLineChart> {
             children: [
               Icon(Icons.show_chart, size: 32, color: AppColors.textSecondary(brightness)),
               const SizedBox(height: AppSpacing.sm),
-              Text('Yeterli veri yok', style: TextStyle(fontSize: 14, color: AppColors.textSecondary(brightness))),
+              Text(tOr('mobile.common.not_enough_data', 'Not enough data'), style: TextStyle(fontSize: 14, color: AppColors.textSecondary(brightness))),
             ],
           ),
         ),

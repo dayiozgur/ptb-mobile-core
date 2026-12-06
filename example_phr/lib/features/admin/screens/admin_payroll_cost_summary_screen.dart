@@ -188,7 +188,7 @@ class _TotalsGrid extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: _TotalTile(
-                label: essT('payroll.cost.total_net', 'Toplam net'),
+                label: essT('payroll.cost.total_net', 'Total net'),
                 value: essMoney(summary.totalNet),
                 color: AppColors.success,
               ),
@@ -320,7 +320,7 @@ class _CostRowCard extends StatelessWidget {
             ),
             _amountRow(
               context,
-              essT('payroll.cost.total_net', 'Toplam net'),
+              essT('payroll.cost.total_net', 'Total net'),
               essMoney(row.totalNet),
               AppColors.success,
             ),

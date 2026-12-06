@@ -84,20 +84,20 @@ class _MsActionsSheet extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.chat_outlined),
-            title: Text(crmT('crm.teams.chat_action', 'Teams\'te Mesaj')),
+            title: Text(crmT('crm.teams.chat_action', 'Message in Teams')),
             enabled: (contactEmail ?? '').isNotEmpty,
             onTap: () => _teamsChat(context),
           ),
           ListTile(
             leading: const Icon(Icons.outgoing_mail),
             title:
-                Text(crmT('crm.outlook_reply.compose', 'Outlook ile e-posta')),
+                Text(crmT('crm.outlook_reply.compose', 'Email with Outlook')),
             enabled: (contactEmail ?? '').isNotEmpty,
             onTap: () => _outlookEmail(context),
           ),
           ListTile(
             leading: const Icon(Icons.attach_file),
-            title: Text(crmT('crm.files.attach', 'OneDrive\'dan dosya ekle')),
+            title: Text(crmT('crm.files.attach', 'Attach file from OneDrive')),
             onTap: () => _attachFile(context),
           ),
         ],
@@ -159,7 +159,7 @@ class _MsActionsSheet extends StatelessWidget {
     Navigator.pop(context);
     final email = contactEmail!;
     final msg = await _promptText(context,
-        title: crmT('crm.teams.chat_title', 'Teams\'te Mesaj'),
+        title: crmT('crm.teams.chat_title', 'Message in Teams'),
         hint: crmT('crm.teams.message_ph', 'Type your message…'),
         multiline: true);
     if (msg == null || msg.trim().isEmpty || !context.mounted) return;
@@ -357,7 +357,7 @@ class _ComposeSheetState extends State<_ComposeSheet> {
             controller: _body,
             maxLines: 5,
             decoration: InputDecoration(
-                labelText: crmT('crm.outlook_reply.body', 'Mesaj')),
+                labelText: crmT('crm.outlook_reply.body', 'Message')),
           ),
           const SizedBox(height: 12),
           FilledButton.icon(

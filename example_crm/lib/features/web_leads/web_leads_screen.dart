@@ -148,7 +148,7 @@ class _WebLeadsScreenState extends State<WebLeadsScreen> {
               segments: [
                 ButtonSegment(
                     value: WebLeadFilter.newLeads,
-                    label: Text(crmT('crm.web_leads.f_new', 'Yeni'))),
+                    label: Text(crmT('crm.web_leads.f_new', 'New'))),
                 ButtonSegment(
                     value: WebLeadFilter.converted,
                     label:

@@ -300,7 +300,7 @@ class BiometricAuth {
       default:
         return BiometricResult.failure(
           status: BiometricStatus.unknown,
-          message: e.message ?? 'Bilinmeyen hata',
+          message: e.message ?? tOr('mobile.common.unknown_error', 'Unknown error'),
         );
     }
   }

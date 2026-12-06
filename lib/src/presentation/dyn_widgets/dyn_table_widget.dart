@@ -148,7 +148,7 @@ class DynDataTableWidget extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   child: Text(
-                    'Detay',
+                    tOr('mobile.common.details', 'Details'),
                     style: AppTypography.withColor(
                       AppTypography.headline,
                       AppColors.textPrimary(b),

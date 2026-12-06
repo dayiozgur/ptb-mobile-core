@@ -262,7 +262,7 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
   Widget build(BuildContext context) {
     final hasWidgets = _template != null && _template!.widgets.isNotEmpty;
     return AppScaffold(
-      title: _template?.name ?? 'Rapor',
+      title: _template?.name ?? tOr('mobile.common.report', 'Report'),
       actions: hasWidgets
           ? [
               IconButton(
@@ -604,7 +604,7 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
               const SizedBox(width: AppSpacing.sm),
               Flexible(
                 child: Text(
-                  'Bu widget mobilde desteklenmiyor',
+                  tOr('mobile.common.this_widget_is_not_supported_on_mobile', 'This widget is not supported on mobile'),
                   style: AppTypography.withColor(
                     AppTypography.footnote,
                     textSecondary,

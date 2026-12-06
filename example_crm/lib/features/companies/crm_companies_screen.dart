@@ -118,7 +118,7 @@ class _CrmCompaniesScreenState extends State<CrmCompaniesScreen> {
       onBack: () => Navigator.of(context).maybePop(),
       actions: [AppIconButton(icon: Icons.refresh, onPressed: () => _load())],
       floatingActionButton: FloatingActionButton(
-        tooltip: crmT('crm.companies.new', 'Yeni firma'),
+        tooltip: crmT('crm.companies.new', 'New company'),
         onPressed: _create,
         child: const Icon(Icons.add_business_outlined),
       ),
@@ -131,7 +131,7 @@ class _CrmCompaniesScreenState extends State<CrmCompaniesScreen> {
               onChanged: _onSearch,
               decoration: InputDecoration(
                 hintText:
-                    crmT('crm.companies.search_placeholder', 'Firma ara…'),
+                    crmT('crm.companies.search_placeholder', 'Search companies…'),
                 prefixIcon: const Icon(Icons.search),
                 isDense: true,
                 border: const OutlineInputBorder(),
@@ -166,7 +166,7 @@ class _CrmCompaniesScreenState extends State<CrmCompaniesScreen> {
             const SizedBox(height: 120),
             AppEmptyState(
               icon: Icons.business_outlined,
-              title: crmT('crm.companies.no_data', 'Firma yok'),
+              title: crmT('crm.companies.no_data', 'No companies'),
               message: _all.isEmpty
                   ? crmT('crm.companies.no_data_message',
                       'Get started by adding your first company.')

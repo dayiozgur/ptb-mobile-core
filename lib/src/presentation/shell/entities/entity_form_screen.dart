@@ -248,7 +248,7 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
     final lang = sl<LocalizationService>().currentLocale.languageCode;
     final name = config != null ? config.localizedName(lang) : widget.typeCode;
     if (_isCreate) {
-      final tpl = _t('entity.create_title', 'Yeni {name}');
+      final tpl = _t('entity.create_title', 'New {name}');
       return tpl.replaceAll('{name}', name);
     }
     final tpl = _t('entity.edit_title', 'Edit {name}');

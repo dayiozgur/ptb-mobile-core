@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/localization_service.dart';
+import '../../../core/localization/translate_or.dart';
 import '../../../core/search/search_model.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -19,7 +20,7 @@ import '../../../core/theme/app_typography.dart';
 /// AppSearchBar(
 ///   onSearch: (query) => searchService.search(query),
 ///   onSuggestionTap: (suggestion) => _handleSuggestion(suggestion),
-///   placeholder: 'Ara...',
+///   placeholder: 'Search...',
 /// )
 /// ```
 class AppSearchBar extends StatefulWidget {
@@ -42,7 +43,7 @@ class AppSearchBar extends StatefulWidget {
   final VoidCallback? onCancel;
 
   /// Placeholder metin
-  final String placeholder;
+  final String? placeholder;
 
   /// Otomatik odaklan
   final bool autofocus;
@@ -94,7 +95,7 @@ class AppSearchBar extends StatefulWidget {
     this.onRecentTap,
     this.onClear,
     this.onCancel,
-    this.placeholder = 'Ara...',
+    this.placeholder,
     this.autofocus = false,
     this.readOnly = false,
     this.enabled = true,
@@ -276,7 +277,8 @@ class _AppSearchBarState extends State<AppSearchBar> {
                 color: AppColors.textPrimary(brightness),
               ),
               decoration: InputDecoration(
-                hintText: widget.placeholder,
+                hintText:
+                    widget.placeholder ?? tOr('mobile.common.search', 'Search…'),
                 hintStyle: AppTypography.body.copyWith(
                   color: AppColors.textSecondary(brightness),
                 ),
@@ -593,12 +595,12 @@ class _AppSearchBarState extends State<AppSearchBar> {
 /// Tıklandığında arama ekranına yönlendirir.
 class SearchButton extends StatelessWidget {
   final VoidCallback? onTap;
-  final String placeholder;
+  final String? placeholder;
 
   const SearchButton({
     super.key,
     this.onTap,
-    this.placeholder = 'Ara...',
+    this.placeholder,
   });
 
   @override
@@ -624,7 +626,7 @@ class SearchButton extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             Text(
-              placeholder,
+              placeholder ?? tOr('mobile.common.search', 'Search…'),
               style: AppTypography.subhead.copyWith(
                 color: AppColors.textSecondary(brightness),
               ),

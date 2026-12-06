@@ -32,7 +32,7 @@ class _KvkkScreenState extends State<KvkkScreen> {
         title: essT('kvkk.revoke_confirm_title', 'Withdraw consent'),
         message: essT('kvkk.revoke_confirm',
             'Are you sure you want to revoke this consent?'),
-        confirmLabel: essT('kvkk.revoke', 'Geri Al'),
+        confirmLabel: essT('kvkk.revoke', 'Revoke'),
         irreversible: false,
       );
       if (!confirmed || !mounted) return;
@@ -88,7 +88,7 @@ class _KvkkScreenState extends State<KvkkScreen> {
         if (required.isNotEmpty) ...[
           _SectionHeader(
             icon: Icons.priority_high,
-            title: essT('kvkk.required', 'Zorunlu'),
+            title: essT('kvkk.required', 'Required'),
           ),
           const SizedBox(height: AppSpacing.sm),
           ...required.map((r) => Padding(
@@ -239,7 +239,7 @@ class _ConsentCard extends StatelessWidget {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () => onSetConsent!(true),
-                    child: Text(essT('kvkk.grant', 'Onayla')),
+                    child: Text(essT('kvkk.grant', 'Give consent')),
                   ),
                 )
               else if (!type.required)
@@ -247,7 +247,7 @@ class _ConsentCard extends StatelessWidget {
                   width: double.infinity,
                   child: OutlinedButton(
                     onPressed: () => onSetConsent!(false),
-                    child: Text(essT('kvkk.revoke', 'Geri Al')),
+                    child: Text(essT('kvkk.revoke', 'Revoke')),
                   ),
                 ),
             ],

@@ -115,3 +115,24 @@ Verification: `flutter analyze` (lib and the six example apps; only the pre-exis
 infos), `flutter test` root 1 749 passed; example_phr 33, example_crm 100, example_pms 34, example_pem 43, example_ppm 18,
 example_fixflow 16 passed (the `.env` asset line was removed from pubspec temporarily to run them, then restored). Tests that
 asserted Turkish fallbacks now assert the English ones; 3 CRM and 6 PEM widget tests that were already red after lane 1 were fixed the same way.
+
+
+## Lane mobile-lapse-1205 (2026-12-05): Turkish without Turkish letters
+
+The earlier scans counted only literals with a Turkish letter. A word-list heuristic (about 260 Turkish words written without
+diacritics: "Tekrar dene", "Kaydet", "Onayla", "Yenile", "Firma", "Bu alan zorunludur" ...) over `lib/` and the six product apps
+(not `example`, not tests, not log calls) found 196 + 52 literals in two passes.
+
+- 211 of them were converted (`tOr('mobile.<area>.<slug>', English)` for bare literals; for literals that were already the
+  fallback of a keyed lookup the Turkish text was replaced by English and the key is in the proposal).
+- Interpolated ones use `{{name}}` params: `mobile.scan.total_mismatch`, `mobile.common.error_with_detail`,
+  `mobile.ui.unsupported_chart`, `mobile.validation.min_length_chars|max_length_chars`.
+- Left on purpose (not Turkish, or record data): 25 English hits of the heuristic ("Normal", "Not found", "Sprint" ...), and the PHR
+  expense-scan seed labels and the CRM `Firma: ...` record text (they feed Turkish receipt / contact records).
+- Remaining count with the same word-list scan: 0 Turkish user-visible literals outside the list above.
+- Keyword proposal: `mobile-lapse-1205-keywords.sql` (165 keys x 4 languages, insert-only; includes the `mobile.license.*` keys).
+
+Verification: `flutter analyze` (lib clean; example apps only the pre-existing `.env` asset warning and 3 old CRM infos),
+`flutter test` root 1 756 passed; example_phr 33, example_crm 100, example_pms 34, example_pem 43, example_ppm 18, example_fixflow 16
+passed (the `.env` asset line removed temporarily and restored). Tests that asserted the Turkish fallbacks ("Kaydet",
+"Bu alan zorunludur", "Zorunlu") now assert the English ones.

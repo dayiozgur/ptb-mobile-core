@@ -41,6 +41,7 @@ Map<String, dynamic> _license({
     };
 
 void main() {
+  lapseFieldTests();
   group('PlatformLicense / EntitlementSnapshot parsing', () {
     test('tam lisans alanları ayrıştırılır', () {
       final snap = EntitlementSnapshot.fromContext(
@@ -232,6 +233,34 @@ void main() {
       await service.start();
       expect(service.reportError(Exception('boom')), isFalse);
       expect(service.accessState, LicenseAccessState.full);
+    });
+  });
+}
+
+void lapseFieldTests() {
+  group('PlatformLicense lapse fields', () {
+    test('lapseReason and dataDeletionAt are parsed; absent means null', () {
+      final lic = PlatformLicense.fromJson({
+        ..._license(accessState: 'read_only', isActive: false, status: 'expired'),
+        'lapseReason': 'trial_ended',
+        'dataDeletionAt': '2027-04-05T00:00:00Z',
+      });
+      expect(lic.isTrialLapse, isTrue);
+      expect(lic.dataDeletionAt, DateTime.utc(2027, 4, 5));
+      final old = PlatformLicense.fromJson(_license());
+      expect(old.isTrialLapse, isFalse);
+      expect(old.dataDeletionAt, isNull);
+    });
+
+    test('trialDaysLeft counts up and is null when not a running trial', () {
+      final now = DateTime.utc(2026, 12, 5, 12);
+      PlatformLicense trial(DateTime end) => PlatformLicense(
+          isTrial: true, isActive: true, status: 'trial', trialEndsAt: end);
+      expect(trial(DateTime.utc(2026, 12, 5, 18)).trialDaysLeft(now), 1);
+      expect(trial(DateTime.utc(2026, 12, 8, 12)).trialDaysLeft(now), 3);
+      expect(trial(DateTime.utc(2026, 12, 8, 13)).trialDaysLeft(now), 4);
+      expect(trial(DateTime.utc(2026, 12, 5, 11)).trialDaysLeft(now), isNull);
+      expect(const PlatformLicense(isActive: true).trialDaysLeft(now), isNull);
     });
   });
 }

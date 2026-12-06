@@ -108,7 +108,7 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
               ),
               IconButton(
                 icon: const Icon(Icons.alt_route_outlined),
-                tooltip: crmT('crm.sequence.enroll_tooltip', 'Diziye ekle'),
+                tooltip: crmT('crm.sequence.enroll_tooltip', 'Add to array'),
                 onPressed: () => _enrollSequence(c),
               ),
               IconButton(
@@ -461,7 +461,7 @@ class _LogActivitySheetState extends State<_LogActivitySheet> {
                     height: 18,
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(crmT('crm.common.save', 'Kaydet')),
+                : Text(crmT('crm.common.save', 'Save')),
           ),
         ],
       ),
@@ -548,7 +548,7 @@ class _EnrollSequenceSheetState extends State<_EnrollSequenceSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(crmT('crm.sequence.enroll_title', 'Diziye ekle'),
+          Text(crmT('crm.sequence.enroll_title', 'Add to array'),
               style: AppTypography.headline),
           if ((widget.contactName ?? '').isNotEmpty) ...[
             const SizedBox(height: 2),
@@ -575,7 +575,7 @@ class _EnrollSequenceSheetState extends State<_EnrollSequenceSheet> {
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
               child: AppEmptyState(
                 icon: Icons.alt_route_outlined,
-                title: crmT('crm.sequence.none', 'Aktif dizi yok'),
+                title: crmT('crm.sequence.none', 'No active array'),
               ),
             )
           else
@@ -681,7 +681,7 @@ class _EditContactSheetState extends State<_EditContactSheet> {
                 controller: _first),
             const SizedBox(height: AppSpacing.sm),
             AppTextField(
-                label: crmT('crm.contact.last_name', 'Soyad'),
+                label: crmT('crm.contact.last_name', 'Last name'),
                 controller: _last),
             const SizedBox(height: AppSpacing.sm),
             AppTextField(
@@ -690,7 +690,7 @@ class _EditContactSheetState extends State<_EditContactSheet> {
                 keyboardType: TextInputType.emailAddress),
             const SizedBox(height: AppSpacing.sm),
             AppTextField(
-                label: crmT('crm.contact.phone', 'Telefon'),
+                label: crmT('crm.contact.phone', 'Phone'),
                 controller: _phone,
                 keyboardType: TextInputType.phone),
             const SizedBox(height: AppSpacing.sm),
@@ -704,7 +704,7 @@ class _EditContactSheetState extends State<_EditContactSheet> {
                 maxLines: 3),
             const SizedBox(height: AppSpacing.lg),
             AppButton(
-              label: crmT('common.save', 'Kaydet'),
+              label: crmT('common.save', 'Save'),
               icon: Icons.check,
               isLoading: _saving,
               onPressed: _saving ? null : _save,

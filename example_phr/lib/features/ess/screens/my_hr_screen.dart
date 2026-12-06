@@ -96,7 +96,7 @@ class _MyHrScreenState extends State<MyHrScreen> {
         icon: Icons.hourglass_bottom_outlined,
         color: AppColors.warning,
         value: '${s.pendingLeaveRequests}',
-        label: essT('hr.my_hr.kpi_leave_pending', 'Bekleyen izin talebi'),
+        label: essT('hr.my_hr.kpi_leave_pending', 'Pending leave requests'),
       ),
       _StatTile(
         icon: Icons.receipt_long_outlined,

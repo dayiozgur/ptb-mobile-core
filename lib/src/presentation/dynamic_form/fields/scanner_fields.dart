@@ -117,7 +117,7 @@ class _ScannerFieldViewState extends State<_ScannerFieldView> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Kamera'),
+              title: Text(tOr('mobile.common.camera', 'Camera')),
               onTap: () => Navigator.pop(context, ImageSource.camera),
             ),
             ListTile(

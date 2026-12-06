@@ -248,7 +248,7 @@ class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
         child: Center(
           child: AppEmptyState(
             icon: Icons.event_available_outlined,
-            title: essT('hr.leave.calendar_empty', 'Bu ay izin bulunmuyor'),
+            title: essT('hr.leave.calendar_empty', 'No leave this month'),
           ),
         ),
       );
@@ -257,7 +257,7 @@ class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          essT('hr.leave.calendar_month_list', 'Bu ayki izinler'),
+          essT('hr.leave.calendar_month_list', 'Leave this month'),
           style: AppTypography.footnote
               .copyWith(color: AppColors.secondaryLabel(context)),
         ),
@@ -360,7 +360,7 @@ class _LeaveEntryCard extends StatelessWidget {
                 children: [
                   Text(
                     entry.staffName ??
-                        essT('hr.leave.calendar_someone', 'Personel'),
+                        essT('hr.leave.calendar_someone', 'Someone'),
                     style: AppTypography.subheadline,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

@@ -221,7 +221,7 @@ class _PeopleImportSheetState extends State<_PeopleImportSheet> {
                                           : TextButton(
                                               onPressed: () => _add(p),
                                               child: Text(crmT(
-                                                  'crm.people.add', 'Ekle'))))),
+                                                  'crm.people.add', 'Add'))))),
                             );
                           },
                         )),
@@ -231,7 +231,7 @@ class _PeopleImportSheetState extends State<_PeopleImportSheet> {
             padding: const EdgeInsets.all(8),
             child: TextButton(
               onPressed: () => Navigator.pop(context, _importedAny),
-              child: Text(crmT('common.close', 'Kapat')),
+              child: Text(crmT('common.close', 'Close')),
             ),
           ),
         ),

@@ -31,9 +31,9 @@ class _AdminPayrollAdjustmentsScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-            essT('payroll.adjustments.cancel_title', 'Ek/kesintiyi iptal et')),
+            essT('payroll.adjustments.cancel_title', 'Cancel adjustment')),
         content: Text(essT('payroll.adjustments.cancel_confirm',
-            'Bu bekleyen ek/kesintiyi iptal etmek istiyor musunuz?')),
+            'Do you want to cancel this pending adjustment?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -41,7 +41,7 @@ class _AdminPayrollAdjustmentsScreenState
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(essT('common.confirm', 'Onayla')),
+            child: Text(essT('common.confirm', 'Confirm')),
           ),
         ],
       ),
@@ -55,7 +55,7 @@ class _AdminPayrollAdjustmentsScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(essT(
-              'payroll.adjustments.cancelled_ok', 'Ek/kesinti iptal edildi')),
+              'payroll.adjustments.cancelled_ok', 'Adjustment cancelled')),
           backgroundColor: AppColors.success,
         ),
       );
@@ -96,7 +96,7 @@ class _AdminPayrollAdjustmentsScreenState
             'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.swap_vert_outlined,
-        emptyTitle: essT('payroll.adjustments.empty', 'Ek/kesinti yok'),
+        emptyTitle: essT('payroll.adjustments.empty', 'No adjustments'),
         builder: (context, d) => _content(context, d),
       ),
     );

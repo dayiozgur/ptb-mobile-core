@@ -87,7 +87,7 @@ class _SummaryHeader extends StatelessWidget {
             ),
             Expanded(
               child: _Metric(
-                label: essT('hr.org_rollup.headcount', 'Toplam Personel'),
+                label: essT('hr.org_rollup.headcount', 'Total staff'),
                 value: '$totalHeadcount',
                 color: AppColors.success,
               ),

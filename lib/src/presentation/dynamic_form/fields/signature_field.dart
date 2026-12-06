@@ -158,7 +158,7 @@ class _SignatureFieldViewState extends State<_SignatureFieldView> {
           Row(
             children: [
               AppButton(
-                label: 'Kaydet',
+                label: tOr('mobile.common.save', 'Save'),
                 icon: Icons.check,
                 variant: AppButtonVariant.primary,
                 size: AppButtonSize.medium,

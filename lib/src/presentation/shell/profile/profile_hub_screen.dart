@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import '../../../core/di/core_initializer.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/localization_service.dart';
+import '../../../core/localization/translate_or.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -401,15 +402,15 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
   Widget _buildContactCard(Brightness brightness) {
     final p = _profile!;
     return _section(_t('profile.section.contact'), [
-      _infoRow(Icons.mail_outline, 'E-posta', p.email.isEmpty ? '—' : p.email),
-      if (p.hasPhone) _infoRow(Icons.phone_outlined, 'Telefon', p.phone!),
+      _infoRow(Icons.mail_outline, tOr('mobile.common.email', 'Email'), p.email.isEmpty ? '—' : p.email),
+      if (p.hasPhone) _infoRow(Icons.phone_outlined, tOr('mobile.common.phone', 'Phone'), p.phone!),
     ]);
   }
 
   Widget _buildAccountCard(Brightness brightness) {
     final p = _profile!;
-    return _section('Hesap', [
-      _infoRow(Icons.badge_outlined, 'Rol', _roleLabel(p.coarseRole)),
+    return _section(tOr('mobile.common.account', 'Account'), [
+      _infoRow(Icons.badge_outlined, tOr('mobile.common.role', 'Role'), _roleLabel(p.coarseRole)),
       if ((p.tenantName ?? '').isNotEmpty)
         _infoRow(Icons.apartment_outlined, 'Organizasyon', p.tenantName!),
       if (p.createdAt != null)
@@ -442,7 +443,7 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.settings_outlined),
-              title: const Text('Ayarlar'),
+              title: Text(tOr('mobile.common.settings', 'Settings')),
               trailing: const Icon(Icons.chevron_right, size: 20),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),

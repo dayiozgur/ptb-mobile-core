@@ -102,7 +102,7 @@ Future<StatusTransitionChoice?> showStatusTransitionFlow(
           TextButton(
               key: const Key('status-transition-confirm'),
               onPressed: () => Navigator.of(dctx).pop(true),
-              child: Text(_t('fixflow.kanban.confirm', 'Onayla'))),
+              child: Text(_t('fixflow.kanban.confirm', 'Confirm'))),
         ],
       ),
     );
@@ -133,7 +133,7 @@ Future<String?> _promptComment(BuildContext context, String message) {
             maxLines: 3,
             decoration: InputDecoration(
               labelText:
-                  _t('fixflow.kanban.comment_required', 'Yorum (zorunlu)'),
+                  _t('fixflow.kanban.comment_required', 'Comment (required)'),
               hintText: _t('fixflow.kanban.comment_placeholder',
                   'Enter a reason for the status change...'),
               border: const OutlineInputBorder(),
@@ -149,7 +149,7 @@ Future<String?> _promptComment(BuildContext context, String message) {
         TextButton(
             key: const Key('status-transition-confirm'),
             onPressed: () => Navigator.of(dctx).pop(ctrl.text.trim()),
-            child: Text(_t('fixflow.kanban.confirm', 'Onayla'))),
+            child: Text(_t('fixflow.kanban.confirm', 'Confirm'))),
       ],
     ),
   );
