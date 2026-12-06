@@ -30,7 +30,7 @@ class _SetupWaitingScreenState extends State<SetupWaitingScreen> {
   Future<void> _signOut() async {
     SetupGate.instance.clear();
     try {
-      await authService.signOut();
+      await CoreInitializer.signOut();
     } catch (_) {}
     if (mounted) context.go('/login');
   }

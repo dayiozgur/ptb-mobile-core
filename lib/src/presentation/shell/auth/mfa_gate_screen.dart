@@ -322,7 +322,7 @@ class _MfaGateScreenState extends State<MfaGateScreen> {
   Future<void> _signOut() async {
     MfaGate.instance.clear();
     try {
-      await authService.signOut();
+      await CoreInitializer.signOut();
     } catch (_) {}
     if (mounted) context.go('/login');
   }

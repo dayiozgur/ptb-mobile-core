@@ -42,7 +42,7 @@ release.
 
 ### Android push (FCM)
 
-- Added `PushRegistrar` (iOS -> unchanged `ApnsRegistrar`, Android -> new `FcmRegistrar`). Firebase is
+- Added `PushRegistrar` (iOS -> `ApnsRegistrar`, Android -> new `FcmRegistrar`). Firebase is
   initialised only on Android and only when `google-services.json` exists; otherwise Android push is
   skipped. google-services Gradle plugin is applied conditionally in each example app. See
   `docs/push/ANDROID-FCM.md`.

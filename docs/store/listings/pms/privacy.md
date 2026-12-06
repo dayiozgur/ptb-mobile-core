@@ -27,7 +27,7 @@ purpose **App Functionality** only (Diagnostics: App Functionality).
 | Email address | yes (sign-in) | Contact Info > Email Address | Personal info > Email address |
 | Phone number | only if the user enters it in the profile (optional) | Contact Info > Phone Number | Personal info > Phone number |
 | User ID | yes | Identifiers > User ID | Personal info > User IDs |
-| Device push token | iOS only (after the user allows notifications); Android has no remote push | Identifiers > Device ID | not collected on Android |
+| Device push token | iOS; Android once push is configured (code ready, Firebase config pending), after the user allows notifications | Identifiers > Device ID | Device or other IDs: declare when Android push goes live |
 | Precise location | only while in use and only after permission: Site map and nearby Sites; location fields in forms. | Location > Precise Location | Location > Precise location |
 | Photos | profile photo, attachments, scanned documents (optional) | User Content > Photos or Videos | Photos and videos > Photos |
 | Files | attachments chosen by the user (optional) | User Content > Other User Content | Files and docs |

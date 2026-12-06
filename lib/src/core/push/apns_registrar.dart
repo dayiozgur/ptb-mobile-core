@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../di/service_locator.dart';
 import '../tenant/tenant_service.dart';
 import '../utils/logger.dart';
+import 'fcm_registrar.dart' show SupabaseUserDeviceStore, UserDeviceStore;
 import 'push_notification_service.dart';
 
 /// **APNs kayıt yöneticisi** — saf Apple push (Firebase/FCM YOK).
@@ -17,13 +19,44 @@ import 'push_notification_service.dart';
 class ApnsRegistrar {
   static const _channel = MethodChannel('ptb/apns');
   final SupabaseClient _supabase;
+  final UserDeviceStore _store;
+  final String? Function()? _userIdOverride;
   bool _handlerSet = false;
   String? _token;
 
   /// Last APNs token saved for this device (device registry links it).
   String? get token => _token;
 
-  ApnsRegistrar({required SupabaseClient supabase}) : _supabase = supabase;
+  /// [store] / [userId] yalnız test içindir (sahte istemci); üretimde Supabase.
+  ApnsRegistrar({
+    required SupabaseClient supabase,
+    UserDeviceStore? store,
+    String? Function()? userId,
+  })  : _supabase = supabase,
+        _store = store ?? SupabaseUserDeviceStore(supabase),
+        _userIdOverride = userId;
+
+  /// Yalnız test: native'den token gelmiş gibi hatırla.
+  @visibleForTesting
+  void rememberTokenForTest(String token) => _token = token;
+
+  String? _currentUserId() =>
+      _userIdOverride != null ? _userIdOverride() : authService.currentUser?.id;
+
+  /// Çıkış: bu cihazın APNs satırını `active=false` yap (önceki kullanıcıya
+  /// bildirim gitmesin). Auth oturumu HENÜZ açıkken çağır. Token bilinmiyorsa
+  /// (henüz native'den gelmedi) yapılacak bir şey yok; hata fırlatmaz.
+  Future<void> unregister() async {
+    final token = _token;
+    final uid = _currentUserId();
+    _token = null;
+    if (token == null || uid == null) return;
+    try {
+      await _store.deactivate(token: token, userId: uid);
+    } catch (e) {
+      Logger.warning('APNs cihaz pasifleştirme başarısız: $e');
+    }
+  }
 
   /// Push iznini iste + APNs kaydını başlat. Token native'den `onToken` ile gelir.
   Future<void> register() async {
@@ -103,10 +136,11 @@ class ApnsRegistrar {
 
   /// Token'ı user_devices'a upsert (token benzersiz → aynı cihaz güncellenir).
   Future<void> _saveToken(String token, [String? bundleId]) async {
-    final userId = authService.currentUser?.id;
+    final userId = _currentUserId();
     if (userId == null) return;
     final tenantId = sl<TenantService>().currentTenantId;
     try {
+      _token = token;
       await _supabase.from('user_devices').upsert({
         'user_id': userId,
         'tenant_id': tenantId,

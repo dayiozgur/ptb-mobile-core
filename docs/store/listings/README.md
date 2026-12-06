@@ -8,7 +8,7 @@ Rules applied (the website copy rules)
 - No supplier, hosting-location, framework or competitor names; no prices.
 - Hosting other than the cloud service is "per project".
 - Product terms: CRM — Potansiyel, Fırsat, Satış Hattı, Firma, Sorumlu; FixFlow — Talep; PMS — Site.
-- Android has no remote push notifications yet: the texts say "notifications" only in the iOS
+- Android remote push: code ready, Firebase config pending (`docs/push/ANDROID-FCM.md`); until it is live the texts say "notifications" only in the iOS
   sense where they mention a platform, and otherwise describe the in-app notification list.
 - The AI assistant line must be removed if the assistant is switched off in the store builds
   (see the readiness document, privacy section).
