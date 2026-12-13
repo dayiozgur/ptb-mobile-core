@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../di/service_locator.dart';
@@ -45,10 +46,44 @@ import '../utils/logger.dart';
 class ReportQueryService {
   final SupabaseClient _supabase;
 
+  /// Seçili organizasyonun id'sini döner (yoksa null = tüm organizasyonlar).
+  /// Sunucu `organizationId`'yi arayanın tenant'ına karşı doğrular.
+  final String? Function()? _organizationIdProvider;
+
   /// `report-query` Edge Function adı.
   static const String _functionName = 'report-query';
 
-  ReportQueryService(this._supabase);
+  ReportQueryService(
+    this._supabase, {
+    String? Function()? organizationIdProvider,
+  }) : _organizationIdProvider = organizationIdProvider;
+
+  /// İstek gövdesini kurar. [organizationId] null/boş ise anahtar HİÇ
+  /// gönderilmez (= tüm organizasyonlar).
+  @visibleForTesting
+  static Map<String, dynamic> buildBody({
+    required String dataSourceId,
+    Map<String, dynamic>? queryConfig,
+    Map<String, dynamic>? filterValues,
+    String? organizationId,
+  }) =>
+      <String, dynamic>{
+        'dataSourceId': dataSourceId,
+        'queryConfig': queryConfig ?? <String, dynamic>{},
+        'filterValues': filterValues ?? <String, dynamic>{},
+        if (organizationId != null && organizationId.isNotEmpty)
+          'organizationId': organizationId,
+      };
+
+  /// Yanıt zarfındaki `meta.organizationId` (çözümlenen id ya da null).
+  @visibleForTesting
+  static String? parseMetaOrganizationId(dynamic envelope) {
+    if (envelope is! Map) return null;
+    final meta = envelope['meta'];
+    if (meta is! Map) return null;
+    final v = meta['organizationId'];
+    return v is String && v.isNotEmpty ? v : null;
+  }
 
   /// Tek bir widget için veriyi getirir.
   ///
@@ -61,14 +96,30 @@ class ReportQueryService {
     Map<String, dynamic>? queryConfig,
     Map<String, dynamic>? filterValues,
   }) async {
+    final r = await runWidgetWithMeta(
+      dataSourceId: dataSourceId,
+      queryConfig: queryConfig,
+      filterValues: filterValues,
+    );
+    return r.rows;
+  }
+
+  /// [runWidget] ile aynı; ek olarak yanıttaki `meta.organizationId`'yi döner.
+  Future<ReportQueryResult> runWidgetWithMeta({
+    required String dataSourceId,
+    Map<String, dynamic>? queryConfig,
+    Map<String, dynamic>? filterValues,
+  }) async {
     try {
+      final sentOrg = _organizationIdProvider?.call();
       final res = await _supabase.functions.invoke(
         _functionName,
-        body: <String, dynamic>{
-          'dataSourceId': dataSourceId,
-          'queryConfig': queryConfig ?? <String, dynamic>{},
-          'filterValues': filterValues ?? <String, dynamic>{},
-        },
+        body: buildBody(
+          dataSourceId: dataSourceId,
+          queryConfig: queryConfig,
+          filterValues: filterValues,
+          organizationId: sentOrg,
+        ),
       );
 
       final body = res.data;
@@ -92,11 +143,20 @@ class ReportQueryService {
 
         // Başarılı zarf: satırlar body['data'] içinde.
         final rows = map['data'];
-        return await _withStatusNames(dataSourceId, _asRowList(rows));
+        final metaOrg = parseMetaOrganizationId(map);
+        if (kDebugMode && sentOrg != null && sentOrg.isNotEmpty && metaOrg != sentOrg) {
+          Logger.warning(
+              'report-query organizationId uyuşmuyor (ds=$dataSourceId): gönderilen=$sentOrg, meta=$metaOrg');
+        }
+        return ReportQueryResult(
+          await _withStatusNames(dataSourceId, _asRowList(rows)),
+          organizationId: metaOrg,
+        );
       }
 
       // Zarf yoksa body zaten satır listesi olabilir.
-      return await _withStatusNames(dataSourceId, _asRowList(body));
+      return ReportQueryResult(
+          await _withStatusNames(dataSourceId, _asRowList(body)));
     } catch (e) {
       Logger.error('ReportQueryService.runWidget başarısız (ds=$dataSourceId)', e);
       rethrow;
@@ -183,4 +243,14 @@ class ReportQueryService {
     }
     return <Map<String, dynamic>>[];
   }
+}
+
+/// `report-query` sonucu: satırlar + sunucunun çözümlediği organizasyon.
+class ReportQueryResult {
+  final List<Map<String, dynamic>> rows;
+
+  /// `meta.organizationId`; null = tüm organizasyonlar (ya da zarfta yok).
+  final String? organizationId;
+
+  const ReportQueryResult(this.rows, {this.organizationId});
 }

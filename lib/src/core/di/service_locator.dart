@@ -354,7 +354,12 @@ Future<void> setupServiceLocator({
 
   // Dinamik report/page widget'ları için tek veri yolu (report-query EF)
   sl.registerLazySingleton<ReportQueryService>(
-    () => ReportQueryService(sl<SupabaseClient>()),
+    () => ReportQueryService(
+      sl<SupabaseClient>(),
+      organizationIdProvider: () => sl.isRegistered<OrganizationService>()
+          ? sl<OrganizationService>().currentOrganizationId
+          : null,
+    ),
   );
 
   // Web builder'da tasarlanmış dashboard sayfalarını (pb_page_templates) yükler
