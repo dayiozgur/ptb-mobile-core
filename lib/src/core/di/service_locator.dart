@@ -356,9 +356,11 @@ Future<void> setupServiceLocator({
   sl.registerLazySingleton<ReportQueryService>(
     () => ReportQueryService(
       sl<SupabaseClient>(),
-      organizationIdProvider: () => sl.isRegistered<OrganizationService>()
-          ? sl<OrganizationService>().currentOrganizationId
-          : null,
+      // Web WorkspaceService.selectedOrgId semantiği: açık seçim yok = null =
+      // "tüm organizasyonlarım" (RLS zaten üye org'larla sınırlar). Mobilde org
+      // değiştirici yok; profil org'u varsayılan GÖNDERİLMEZ. İleride bir
+      // değiştirici eklenirse bu sağlayıcı seçili id'yi döndürmeli.
+      organizationIdProvider: () => null,
     ),
   );
 
