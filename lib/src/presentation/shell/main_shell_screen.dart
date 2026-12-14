@@ -241,23 +241,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
         coarseRole: role,
         forceRefresh: forceRefresh,
       );
-      final pruned = _pruneToScreens(tree);
-      if (mounted) setState(() => _tree = pruned.isNotEmpty ? pruned : tree);
+      // Route guard is applied inside MobileMenuService (fail-safe: an empty
+      // result stays empty — never fall back to the unguarded tree).
+      if (mounted) setState(() => _tree = tree);
     } catch (_) {
       // Menü yüklenemezse sidebar boş kalır (shell çalışmaya devam eder).
     }
-  }
-
-  List<MenuItem> _pruneToScreens(List<MenuItem> items) {
-    final out = <MenuItem>[];
-    for (final it in items) {
-      final prunedChildren = _pruneToScreens(it.children);
-      final ownScreen = it.hasPath && ScreenResolver.hasScreen(it.path);
-      if (ownScreen || prunedChildren.isNotEmpty) {
-        out.add(it.copyWith(children: prunedChildren));
-      }
-    }
-    return out;
   }
 
   @override
