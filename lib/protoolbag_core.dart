@@ -109,6 +109,7 @@ export 'src/core/security/device_integrity.dart';
 export 'src/core/security/secure_screen.dart';
 export 'src/core/work/work_inbox_service.dart';
 export 'src/core/ppm/worklog_service.dart';
+export 'src/core/ppm/ppm_timesheet_errors.dart';
 export 'src/core/ppm/sprint_service.dart';
 export 'src/core/ppm/ppm_permission_service.dart';
 export 'src/core/ppm/planner_link_service.dart';
@@ -226,6 +227,7 @@ export 'src/core/map/map_service.dart';
 
 // Core - Menu (M1 — Windows-OS DB menu)
 export 'src/core/menu/menu_item.dart';
+export 'src/core/menu/menu_route_guard.dart';
 export 'src/core/menu/mobile_menu_service.dart';
 export 'src/core/menu/menu_capability.dart';
 export 'src/core/menu/bootstrap_icon_map.dart';

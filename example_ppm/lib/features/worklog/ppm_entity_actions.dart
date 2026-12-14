@@ -135,20 +135,21 @@ class _LogWorkSheetState extends State<_LogWorkSheet> {
     if (hours == null || hours <= 0 || _saving) return;
     setState(() => _saving = true);
     final remaining = num.tryParse(_remaining.text.trim().replaceAll(',', '.'));
-    final ok = await _worklog.logWork(
+    final res = await _worklog.logWorkResult(
       submissionId: widget.submissionId,
       hours: hours,
       remainingEstimate: remaining,
       note: _note.text,
     );
     if (!mounted) return;
-    if (ok) {
+    if (res.ok) {
       Navigator.of(context).pop(true);
     } else {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:
-              Text(ppmT('ppm.worklog.save_failed', 'Efor kaydedilemedi'))));
+          content: Text(res.isLocked
+              ? PpmTimesheetErrors.lockedText()
+              : ppmT('ppm.worklog.save_failed', 'Efor kaydedilemedi'))));
     }
   }
 

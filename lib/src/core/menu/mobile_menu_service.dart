@@ -5,11 +5,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../di/service_locator.dart';
 import '../entity/models/entity_type_config.dart';
 import '../localization/localization_service.dart';
+import '../../presentation/shell/screen_resolver.dart';
 import '../platform/builder_platform_filter.dart';
 import '../storage/cache_manager.dart';
 import '../utils/logger.dart';
 import 'menu_capability.dart';
 import 'menu_item.dart';
+import 'menu_route_guard.dart';
 
 /// Mobil menü servisi — DB-tabanlı platform menüsü (Windows-OS modeli).
 ///
@@ -19,7 +21,10 @@ import 'menu_item.dart';
 ///   2. coarse rol dışında kalan (roles gate) öğeleri düşür,
 ///   3. item_key / parent_item_key ile ağaç kur,
 ///   4. `requires_capability` yeteneği verilmeyen öğeleri düşür (web
-///      `filterByCapabilitiesRecursive`; bkz. [MenuCapabilities]).
+///      `filterByCapabilitiesRecursive`; bkz. [MenuCapabilities]),
+///   5. ROUTE GUARD: uygulamanın yönlendiremediği (ekranı olmayan) yollar
+///      gizlenir — menü web ile paylaşımlıdır, web'e eklenen satırlar mobilde
+///      ölü girdi olmasın (bkz. [MenuRouteGuard]; fail-safe).
 ///
 /// Platform: çağıran AKTİF platformu ([PlatformContext.activePlatformId])
 /// vermek ZORUNDADIR — servis artık sabit bir PMS varsayılanı taşımaz.
@@ -42,6 +47,10 @@ class MobileMenuService {
   final Future<Set<String>> Function(Set<String> capabilities)?
       _capabilityResolver;
 
+  /// Route guard: uygulama bu yolu açabiliyor mu? null → varsayılan
+  /// [ScreenResolver.hasScreen] (kayıtlı ürün çözümleyicileri + nötr çekirdek).
+  final bool Function(String? path) _canRoute;
+
   /// Son yüklenen menüyü yayınlar (platform switch / rol değişiminde rebuild).
   final _menuController = StreamController<List<MenuItem>>.broadcast();
 
@@ -49,9 +58,11 @@ class MobileMenuService {
     required SupabaseClient supabase,
     required CacheManager cacheManager,
     Future<Set<String>> Function(Set<String> capabilities)? capabilityResolver,
+    bool Function(String? path)? canRoute,
   })  : _supabase = supabase,
         _cacheManager = cacheManager,
-        _capabilityResolver = capabilityResolver;
+        _capabilityResolver = capabilityResolver,
+        _canRoute = canRoute ?? ScreenResolver.hasScreen;
 
   /// Menü ağacı stream'i (top-level öğeler, çocuklar `children` altında).
   Stream<List<MenuItem>> get menuStream => _menuController.stream;
@@ -109,8 +120,16 @@ class MobileMenuService {
         ? built
         : MenuCapabilities.filter(built, await _grantedCapabilities(required));
 
-    _menuController.add(tree);
-    return tree;
+    // 4) route guard — ekranı olmayan yollar (web'e özgü yeni satırlar) gizli.
+    final guarded = MenuRouteGuard.prune(tree, _canRoute);
+    if (guarded.hiddenPaths.isNotEmpty) {
+      Logger.debug(
+          'Menu route guard hid ${guarded.hiddenPaths.length} path(s) '
+          '($platformId): ${guarded.hiddenPaths.join(', ')}');
+    }
+
+    _menuController.add(guarded.tree);
+    return guarded.tree;
   }
 
   /// İstenen yeteneklerden verilenler. Hata → boş küme (öğeler gizli kalır;

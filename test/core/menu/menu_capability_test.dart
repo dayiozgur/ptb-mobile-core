@@ -145,7 +145,8 @@ void main() {
 
     test('bağlantı yok → yetenekli öğe + boş grup gizli', () async {
       h.stubFrom('integration_connections', result: <Map<String, dynamic>>[]);
-      final svc = MobileMenuService(supabase: h.client, cacheManager: cache);
+      final svc = MobileMenuService(
+          supabase: h.client, cacheManager: cache, canRoute: (_) => true);
       final tree = await svc.loadMenu(platformId: 'plat-x', coarseRole: 'ROLE_USER');
       expect(tree.map((e) => e.itemKey), ['dash']);
       // platform_id aktif platformdan gelir (sabit PMS varsayılanı yok).
@@ -160,7 +161,8 @@ void main() {
       h.stubFrom('integration_connections', result: [
         _conn(scopes: ['Files.ReadWrite.All'])
       ]);
-      final svc = MobileMenuService(supabase: h.client, cacheManager: cache);
+      final svc = MobileMenuService(
+          supabase: h.client, cacheManager: cache, canRoute: (_) => true);
       final tree = await svc.loadMenu(platformId: 'p', coarseRole: 'ROLE_USER');
       expect(tree.map((e) => e.itemKey), ['dash', 'm365']);
       expect(tree[1].children.single.itemKey, 'm365/files');
@@ -168,7 +170,8 @@ void main() {
 
     test('bağlantı sorgusu hata → öğe gizli, menü düşmez', () async {
       h.stubFrom('integration_connections', error: Exception('boom'));
-      final svc = MobileMenuService(supabase: h.client, cacheManager: cache);
+      final svc = MobileMenuService(
+          supabase: h.client, cacheManager: cache, canRoute: (_) => true);
       final tree = await svc.loadMenu(platformId: 'p', coarseRole: 'ROLE_USER');
       expect(tree.map((e) => e.itemKey), ['dash']);
     });
