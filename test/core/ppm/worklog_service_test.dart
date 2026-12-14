@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../helpers/supabase_fakes.dart';
 
@@ -72,6 +73,38 @@ void main() {
     test('RPC hatası → false (fırlatmaz)', () async {
       h.stubRpc('fn_ppm_log_work', error: Exception('boom'));
       expect(await service.logWork(submissionId: 's5', hours: 1), isFalse);
+    });
+
+    test('ppm_timesheet_locked (P0TS1) → logWorkResult.isLocked + week_start',
+        () async {
+      h.stubRpc('fn_ppm_log_work',
+          error: const PostgrestException(
+              message: 'ppm_timesheet_locked',
+              code: 'P0TS1',
+              details: 'week_start=2026-12-07'));
+      final r = await service.logWorkResult(submissionId: 's8', hours: 1);
+      expect(r.ok, isFalse);
+      expect(r.isLocked, isTrue);
+      expect(r.lockedWeekStart, '2026-12-07');
+      // legacy bool API still just says false
+      expect(await service.logWork(submissionId: 's8', hours: 1), isFalse);
+    });
+
+    test('other errors are not "locked"', () async {
+      h.stubRpc('fn_ppm_log_work',
+          error: const PostgrestException(message: 'boom', code: '42501'));
+      final r = await service.logWorkResult(submissionId: 's9', hours: 1);
+      expect(r.ok, isFalse);
+      expect(r.isLocked, isFalse);
+    });
+
+    test('payload never carries p_billable (5-argument call keeps working)',
+        () async {
+      h.stubRpc('fn_ppm_log_work', result: null);
+      await service.logWork(
+          submissionId: 's10', hours: 1, remainingEstimate: 1, note: 'n');
+      expect(h.capturedRpcParams('fn_ppm_log_work')!.containsKey('p_billable'),
+          isFalse);
     });
 
     test('OFFLINE → RPC kuyruğa alınır (enqueueRpc), ağa gitmez, true',

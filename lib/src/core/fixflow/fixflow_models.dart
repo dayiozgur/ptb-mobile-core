@@ -170,6 +170,10 @@ class FixflowTicket {
   final String? organizationId;
   final DateTime? dueDate;
   final DateTime? resolutionDate;
+  /// Planned work window (`tickets.scheduled_start/scheduled_end`, additive
+  /// 2026-12-14; null on rows without a schedule).
+  final DateTime? scheduledStart;
+  final DateTime? scheduledEnd;
   final String? resolutionNote;
   final DateTime? firstResponseAt;
   final DateTime? createdAt;
@@ -197,6 +201,8 @@ class FixflowTicket {
     this.organizationId,
     this.dueDate,
     this.resolutionDate,
+    this.scheduledStart,
+    this.scheduledEnd,
     this.resolutionNote,
     this.firstResponseAt,
     this.createdAt,
@@ -246,6 +252,8 @@ class FixflowTicket {
       organizationId: _str(j['organization_id']),
       dueDate: _date(j['due_date']),
       resolutionDate: _date(j['resolution_date']),
+      scheduledStart: _date(j['scheduled_start']),
+      scheduledEnd: _date(j['scheduled_end']),
       resolutionNote: _str(j['resolution_note']),
       firstResponseAt: _date(j['first_response_at']),
       createdAt: _date(j['created_at']),
@@ -327,6 +335,8 @@ class FixflowMaintenance {
   final String? assignedStaffId;
   final String? siteId;
   final DateTime? scheduledDate;
+  /// `maintenances.scheduled_end` (additive 2026-12-14; null when unset).
+  final DateTime? scheduledEnd;
   final DateTime? dueDate;
   final DateTime? completedDate;
   final int? estimatedDurationHours;
@@ -342,6 +352,7 @@ class FixflowMaintenance {
     this.assignedStaffId,
     this.siteId,
     this.scheduledDate,
+    this.scheduledEnd,
     this.dueDate,
     this.completedDate,
     this.estimatedDurationHours,
@@ -362,6 +373,7 @@ class FixflowMaintenance {
         assignedStaffId: _str(j['assigned_staff_id']),
         siteId: _str(j['site_id']),
         scheduledDate: _date(j['scheduled_date']),
+        scheduledEnd: _date(j['scheduled_end']),
         dueDate: _date(j['due_date']),
         completedDate: _date(j['completed_date']),
         estimatedDurationHours: (j['estimated_duration_hours'] as num?)
@@ -378,6 +390,9 @@ class FixflowWorklog {
   final String? createdBy;
   final DateTime? createdAt;
 
+  /// `worklogs.billable` (additive 2026-12-14, DB default false).
+  final bool billable;
+
   const FixflowWorklog({
     required this.id,
     required this.minutes,
@@ -385,6 +400,7 @@ class FixflowWorklog {
     this.workDate,
     this.createdBy,
     this.createdAt,
+    this.billable = false,
   });
 
   factory FixflowWorklog.fromJson(Map<String, dynamic> j) => FixflowWorklog(
@@ -394,6 +410,7 @@ class FixflowWorklog {
     workDate: _date(j['work_date']),
     createdBy: _str(j['created_by']),
     createdAt: _date(j['created_at']),
+    billable: j['billable'] == true,
   );
 }
 

@@ -4,6 +4,7 @@ import '../connectivity/connectivity_service.dart';
 import '../connectivity/offline_sync_service.dart';
 import '../di/service_locator.dart';
 import '../utils/logger.dart';
+import 'ppm_timesheet_errors.dart';
 
 /// Bir iş öğesine (epic/story/task/sub_task = `form_submissions` satırı) ait
 /// tek efor kaydı — kanonik `worklogs` satırı.
@@ -56,6 +57,31 @@ class WorklogEntry {
       );
 }
 
+/// Result of [WorklogService.logWorkResult].
+class WorklogLogResult {
+  final bool ok;
+
+  /// The week is submitted/approved (`ppm_timesheet_locked`, SQLSTATE `P0TS1`).
+  final bool isLocked;
+
+  /// `week_start=…` from the error DETAIL when the server sent it.
+  final String? lockedWeekStart;
+
+  const WorklogLogResult.success()
+      : ok = true,
+        isLocked = false,
+        lockedWeekStart = null;
+
+  const WorklogLogResult.failed()
+      : ok = false,
+        isLocked = false,
+        lockedWeekStart = null;
+
+  const WorklogLogResult.locked(this.lockedWeekStart)
+      : ok = false,
+        isLocked = true;
+}
+
 /// **PPM efor (worklog) servisi** — bir iş öğesine efor kaydeder ve o öğenin
 /// efor geçmişini listeler. Yazma `fn_ppm_log_work` RPC'si üzerinden (tenant +
 /// created_by sunucuda set edilir); listeleme kanonik `worklogs` üstünde
@@ -87,8 +113,28 @@ class WorklogService {
     required num hours,
     num? remainingEstimate,
     String? note,
+  }) async =>
+      (await logWorkResult(
+        submissionId: submissionId,
+        hours: hours,
+        remainingEstimate: remainingEstimate,
+        note: note,
+      ))
+          .ok;
+
+  /// Like [logWork] but tells WHY a write failed, so the UI can show the
+  /// translated "week is locked" message ([WorklogLogResult.isLocked]).
+  ///
+  /// `fn_ppm_log_work` got an optional 6th argument `p_billable` (default
+  /// false); this call deliberately does NOT send it — the 5-argument payload
+  /// keeps working unchanged.
+  Future<WorklogLogResult> logWorkResult({
+    required String submissionId,
+    required num hours,
+    num? remainingEstimate,
+    String? note,
   }) async {
-    if (hours <= 0) return false;
+    if (hours <= 0) return const WorklogLogResult.failed();
     final params = <String, dynamic>{
       'p_submission_id': submissionId,
       'p_hours_spent': hours,
@@ -104,15 +150,18 @@ class WorklogService {
         entityId: submissionId,
       );
       Logger.info('Offline: ppm logWork queued (${op.id}, $submissionId)');
-      return true;
+      return const WorklogLogResult.success();
     }
 
     try {
       await _supabase.rpc('fn_ppm_log_work', params: params);
-      return true;
+      return const WorklogLogResult.success();
     } catch (e) {
+      if (PpmTimesheetErrors.isLocked(e)) {
+        return WorklogLogResult.locked(PpmTimesheetErrors.weekStart(e));
+      }
       Logger.error('ppm logWork ($submissionId) hata', e);
-      return false;
+      return const WorklogLogResult.failed();
     }
   }
 
