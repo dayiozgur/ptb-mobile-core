@@ -16,6 +16,19 @@ released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
 
+### FixFlow work-order lines on the phone (2026-12-15)
+
+- Ticket detail has a "Parts & labour" section: lines of the ticket's work-order sheet (`fixflow_work_order_lines`),
+  add (catalogue search with the price-list price via `fn_catalog_resolve_price`, or free text; labour by minutes),
+  change quantity / minutes, delete, totals from `fixflow_work_order_totals`; cost + margin only when
+  `fixflow_work_order_cost_totals` returns a row (`fixflow.cost.view`).
+- Same rules as the web: read-only unless the sheet is `open`; add = `fixflow.workorder.manage` (`fn_has_permission`)
+  or the ticket assignee; change / delete = manage or the line's author. The database row rules still decide.
+- Writes are direct (not queued), like work logs and photos: offline they stop with the offline message. The section is
+  hidden while the work-order tables are not applied, and not shown on the saved (offline) copy of a ticket.
+- New public API: `FixflowWorkOrderService` (`FixflowServices.workOrders`), `FixflowWorkOrder*` models,
+  `FixflowWorkOrderRules`, `FixflowWorkOrderLinesSection`. New keywords: `fixflow.mobile.wo_*`.
+
 ### Control-group fixes (2026-12-06)
 
 - Licence: `PlatformLicense.dataDeletionAt` removed (no server emits it). The deletion date now comes from

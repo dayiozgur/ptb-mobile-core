@@ -12,6 +12,7 @@ import '../../core/fixflow/fixflow_services.dart';
 import '../shell/collaboration/comments_thread.dart';
 import '../widgets/feedback/app_empty_state.dart';
 import 'fixflow_common.dart';
+import 'fixflow_work_order_lines_section.dart';
 
 /// Seçilen fotoğraf (bayt + ad + MIME).
 typedef FixflowPickedFile = ({Uint8List bytes, String name, String? mimeType});
@@ -849,6 +850,14 @@ class _FixflowTicketDetailScreenState extends State<FixflowTicketDetailScreen> {
                             ].where((s) => s.isNotEmpty).join(' · '),
                           ),
                         ),
+                      ),
+                    ],
+                    if (_cachedAt == null) ...[
+                      const Divider(height: 32),
+                      FixflowWorkOrderLinesSection(
+                        key: const Key('fixflow_wo_section'),
+                        ticketId: t.id,
+                        assignedTo: t.assignedTo,
                       ),
                     ],
                     const Divider(height: 32),

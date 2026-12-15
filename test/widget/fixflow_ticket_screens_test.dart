@@ -12,6 +12,8 @@ class _MockTickets extends Mock implements FixflowTicketService {}
 
 class _MockConnectivity extends Mock implements ConnectivityService {}
 
+class _MockWorkOrders extends Mock implements FixflowWorkOrderService {}
+
 /// Widget tests for the FixFlow technician ticket list + detail screens.
 /// Services are swapped through [FixflowServices.override]; the locator is
 /// empty so `ffT` falls back to the English literals.
@@ -301,6 +303,51 @@ void main() {
       requiresComment: true,
     );
 
+    testWidgets('detay: "Parts & labour" bölümü bilet + atanan ile gömülür',
+        (tester) async {
+      final wo = _MockWorkOrders();
+      FixflowServices.override(workOrders: wo);
+      when(() => wo.load('tk1')).thenAnswer((_) async => const FixflowWorkOrderSnapshot(
+            order: FixflowWorkOrder(
+                id: 'w1', ticketId: 'tk1', currency: 'TRY', status: 'open'),
+            lines: [
+              FixflowWorkOrderLine(
+                  id: 'l1',
+                  workOrderId: 'w1',
+                  lineType: 'part',
+                  description: 'Filtre',
+                  quantity: 1,
+                  unitPrice: 10,
+                  lineTotal: 12),
+            ],
+          ));
+      when(() => wo.canManage()).thenAnswer((_) async => false);
+      when(() => wo.userId).thenReturn('tech1');
+      stubDetail(t: ticket());
+
+      await tester.pumpWidget(const MaterialApp(
+          home: FixflowTicketDetailScreen(ticketId: 'tk1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('fixflow_wo_section')), findsOneWidget);
+      expect(find.text('Filtre'), findsOneWidget);
+      // not the assignee (the fixture has no assigned_to id) and no manage right
+      expect(find.byKey(const Key('fixflow_wo_add_line')), findsNothing);
+    });
+
+    testWidgets('detay: kayıtlı kopyada (önbellek) satır bölümü yok',
+        (tester) async {
+      final wo = _MockWorkOrders();
+      FixflowServices.override(workOrders: wo);
+      when(() => tickets.getTicket('tk1')).thenThrow(Exception('no network'));
+      when(() => tickets.cachedTicket('tk1')).thenAnswer(
+          (_) async => FixflowCached(ticket(), DateTime.utc(2026, 11, 8)));
+      await tester.pumpWidget(const MaterialApp(
+          home: FixflowTicketDetailScreen(ticketId: 'tk1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('fixflow_wo_section')), findsNothing);
+      verifyNever(() => wo.load(any()));
+    });
+
     testWidgets('detay alanları, efor toplamı ve aksiyonlar', (tester) async {
       stubDetail(t: ticket(), transitions: const [toInProgress, toResolved]);
       await tester.pumpWidget(const MaterialApp(
@@ -476,6 +523,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('fixflow_add_photo')));
+      await tester.pumpAndSettle(); // the new "Parts & labour" section made the page taller
       await tester.tap(find.byKey(const Key('fixflow_add_photo')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Take photo'));
