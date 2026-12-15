@@ -96,6 +96,7 @@ bool _done = false;
 void registerCrmScreens() {
   if (_done) return;
   ScreenResolver.addResolver(crmResolve);
+  registerOfficeScreens(); // Ofis onayları: /office/approvals + menü girdisi (yalnız kiracıda Ofis varsa)
   registerCrmEntityActions(); // entity_detail'e CRM aksiyon-çubuğu + feed
   registerMicrosoftFilesSection(); // OneDrive/SharePoint dosya kartı (tüm tipler)
   _done = true;

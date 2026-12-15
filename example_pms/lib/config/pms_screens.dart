@@ -68,6 +68,7 @@ bool _registered = false;
 void registerPmsScreens() {
   if (_registered) return;
   ScreenResolver.addResolver(pmsResolve);
+  registerOfficeScreens(); // Ofis onayları: /office/approvals + menü girdisi (yalnız kiracıda Ofis varsa)
   registerMicrosoftFilesSection(); // OneDrive/SharePoint dosya kartı (tüm tipler)
   _registered = true;
 }

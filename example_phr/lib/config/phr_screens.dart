@@ -198,6 +198,7 @@ bool _done = false;
 void registerPhrScreens() {
   if (_done) return;
   ScreenResolver.addResolver(phrResolve);
+  registerOfficeScreens(); // Ofis onayları: /office/approvals + menü girdisi (yalnız kiracıda Ofis varsa)
   registerMicrosoftFilesSection(); // OneDrive/SharePoint dosya kartı (tüm tipler)
   _done = true;
 }
