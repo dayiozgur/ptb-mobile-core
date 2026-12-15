@@ -7,6 +7,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import '../alarm/alarm_service.dart';
 import '../auth/auth_service.dart';
 import '../auth/mfa_gate.dart';
+import '../fixflow/fixflow_models.dart';
+import '../fixflow/fixflow_services.dart';
 import '../security/device_integrity.dart';
 import '../security/secure_screen.dart';
 import '../connectivity/connectivity_service.dart';
@@ -497,6 +499,12 @@ class CoreInitializer {
       sync.registerHandler(
         kPunchCreateOpType,
         (op) => sl<HrEssService>().replayPunch(op),
+      );
+      // FixFlow status-change REQUEST → `status-transition` Edge Function
+      // (the server validates; refusals are told to the person).
+      sync.registerHandler(
+        kFixflowTransitionOpType,
+        (op) => FixflowServices.status.replayTransition(op),
       );
       Logger.debug('Offline replay handlers registered ($kEntitySubmitOpType, '
           '$kLeaveRequestCreateOpType, $kCommentCreateOpType)');

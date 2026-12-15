@@ -100,6 +100,17 @@ release.
   `MicrosoftIntegrationService.lookupConnection`.
 
 ### Changed
+- **ML Kit plugins and minimum iOS 15.5 (2026-12-03).**
+  `google_mlkit_text_recognition` 0.13.1 → 0.17.1, `google_mlkit_barcode_scanning`
+  0.12.1 → 0.16.1 (shared `google_mlkit_commons` 0.13.0; GoogleMLKit pods 6.0.0 →
+  9.0.0). These are the last releases that still support CocoaPods; 1.0.x is
+  Swift Package Manager only on iOS and is not used. No Dart API change. All
+  seven apps now require iOS 15.5 (Podfile and Xcode project; was 15.0, the
+  skeleton `example` 13.0). ML Kit ships no arm64 simulator slice: the Podfiles
+  call `tool/ios/ptb_mlkit_simulator.rb`, which is off by default and, with
+  `PTB_MLKIT_SIM_ARM64=1` at `pod install`, lets a simulator build link on Apple
+  Silicon (used by the Xcode Cloud Test action; `docs/release/XCODE-CLOUD.md`).
+  PMS `RunnerTests` gained a launch smoke test.
 - **Behaviour change — list reads rethrow instead of returning an empty list
   (2026-11-14):** `NotificationService.getNotifications`,
   `CommentsService.list`, `CrmActionsService.listSequences`,
@@ -169,6 +180,31 @@ release.
 - Settings: privacy policy and terms of service links (public web pages), the
   installed version instead of a hardcoded one.
 - Release scripts accept FixFlow (and PEM on Android).
+- **Launch readiness of FixFlow and CRM (2026-12-03).** iOS privacy manifests
+  declare the required-reason APIs that are in the app binary through the
+  statically linked ML Kit and `package_info_plus` (file timestamp, system
+  boot time, disk space; only `UserDefaults` was declared) and repeat the data
+  types Google declares for ML Kit, whose own manifests do not reach the app
+  bundle. Both apps pin CocoaPods in `pubspec.yaml`
+  (`enable-swift-package-manager: false`); CRM's `Podfile.lock` is the full
+  CocoaPods resolution. `RunnerTests` launch smoke test in both. Android
+  adaptive launcher icon (from the existing brand icon). CRM URL type name
+  `com.protoolbag.crm.oauth`. Link verification templates for the two hosts
+  moved to `docs/release/app-links/` (`<TEAM_ID>`,
+  `<SHA256_CERT_FINGERPRINT>`). `test/release/launch_apps_store_contract_test.dart`
+  keeps the native configuration of the two apps from regressing. Built
+  locally: simulator test, unsigned Release device build and debug APK of
+  both; nothing signed or uploaded. Checklist:
+  `docs/store/STORE-READINESS-2026-11.md` §15.
+- **Same privacy manifest content in PMS, PHR, PPM and PEM (2026-12-03).**
+  The four apps link the same statically linked ML Kit, so their
+  `PrivacyInfo.xcprivacy` now also declares file timestamp (`C617.1`,
+  `3B52.1`), system boot time (`35F9.1`) and disk space (`E174.1`) and repeats
+  ML Kit's six data types (not linked, no tracking); each app's own entries
+  are unchanged. The contract test covers the privacy manifest of all six
+  apps (reason codes, ML Kit data types, `Runner` target membership). Not
+  built here: to verify with the processing e-mail of the next upload (PMS
+  Build 8). `docs/store/STORE-READINESS-2026-11.md` §15.6.
 
 ### Keywords
 18 new keys (tr / en / de / it) are proposed in

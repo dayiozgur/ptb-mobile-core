@@ -10,7 +10,9 @@ submission.
 Related files
 
 - Per-app submission packs (listing tr / en, privacy answers, review notes, screenshot plan): [`listings/<app>/`](listings/) — `listing.md`, `privacy.md`, `review-notes.md`, `screenshots.md` (2026-12-02)
-- Deep-link association files (templates with placeholders): [`well-known/`](well-known/)
+- Deep-link association files (templates with placeholders): FixFlow and CRM in
+  [`../release/app-links/`](../release/app-links/) (2026-12-03), the other four hosts in [`well-known/`](well-known/)
+- Launch readiness of FixFlow and CRM (2026-12-03): [section 15](#15-launch-readiness--fixflow-and-crm-2026-12-03-lane-mobile-launch-1203)
 - New UI keywords (not applied): [`../proposed-sql/20261113_mobile_store_prep_keywords.sql`](../proposed-sql/20261113_mobile_store_prep_keywords.sql)
 - TestFlight upload procedure (existing): [`../testflight-release.md`](../testflight-release.md)
 
@@ -65,14 +67,18 @@ Legend: ✅ in place · 🔧 fixed in this lane (commit in §11) · ⚠️ gap, 
 | | PMS | CRM | PHR | PPM | FixFlow | PEM |
 |---|---|---|---|---|---|---|
 | Android minSdk / targetSdk / compileSdk | 24 / 36 / 36 | 24 / 36 / 36 | 24 / 36 / 36 | 24 / 36 / 36 | 24 / 36 / 36 | 24 / 36 / 36 |
-| iOS deployment target (Xcode project) | 13.0 ❓ | 13.0 ❓ | 13.0 ❓ | 15.0 | 13.0 ❓ | 15.0 |
+| iOS deployment target (Xcode project) | 15.5 | 15.5 | 15.5 | 15.5 | 15.5 | 15.5 |
 | Device families (iOS) | iPhone + iPad | iPhone + iPad | iPhone + iPad | iPhone + iPad | iPhone + iPad | iPhone + iPad |
 
 - Android values are the toolchain defaults of the installed SDK (`flutter.minSdkVersion` = 24,
   `targetSdkVersion` = 36, `compileSdkVersion` = 36; Java 17). Google Play requires new apps and
   updates to target a recent API level (API 35 since 31 Aug 2025); 36 satisfies that. The exact level
   required on the submission date: **to verify** in Play Console.
-- **iOS deployment target, to verify:** four projects say 13.0. The ML Kit pods in the committed
+- **iOS deployment target: resolved 2026-12-03.** All projects and Podfiles are at 15.5, the
+  minimum of the ML Kit 9.0.0 pods (`google_mlkit_text_recognition` 0.17.1,
+  `google_mlkit_barcode_scanning` 0.16.1, `google_mlkit_commons` 0.13.0); an unsigned PMS Release
+  device build links with `minos 15.5` (see `docs/release/XCODE-CLOUD.md`, "Test eylemi"). The
+  text below is the earlier finding, kept for history: four projects said 13.0. The ML Kit pods in the committed
   `Podfile.lock` (GoogleMLKit 6.0.0, pulled in by the text-recognition and barcode plugins of the
   shared core) state a higher minimum iOS version than 13.0. The lock files exist, so `pod install`
   succeeded at some point, but no iOS build was run here. If the archive fails on the deployment
@@ -182,6 +188,8 @@ The app-level manifest of each app declares: **no tracking, no tracking domains*
 id, device id (APNs token), photos or videos, other user content, crash data, precise location;
 PHR additionally "other financial info" (payslips). Required-reason API of the app's own code:
 `UserDefaults` — `CA92.1` (the app reads and writes only its own preferences).
+*Update 2026-12-03:* all six manifests also declare file timestamp, system boot time and disk space
+and ML Kit's six data types (not linked), because ML Kit is in the app binary — §15.2, §15.6.
 
 Third-party code in the binary (identical in all six apps; resolved versions from `pubspec.lock`):
 
@@ -280,7 +288,8 @@ cryptographic library is ever added.
 
 ### 6.2 Files the web hosts must serve
 
-Templates with placeholders are in [`well-known/`](well-known/) — one folder per host, see its
+Templates with placeholders are in [`well-known/`](well-known/) (FixFlow and CRM: moved to
+[`../release/app-links/`](../release/app-links/) on 2026-12-03) — one folder per host, see its
 README for the placeholders (Play app-signing SHA-256 fingerprint, Apple team id) and the serving
 rules. Whether the hosts already serve them: **to verify** (`curl -I
 https://app.crm.protoolbag.com/.well-known/assetlinks.json` must return 200 and JSON, not the web
@@ -599,3 +608,235 @@ Legend: done = prepared in the repository; owner = needs the owner / a console /
 | Support URL, privacy policy URL (public) | owner | owner | owner | owner | owner | owner |
 | Play 512 px icon + feature graphic | owner (design) | owner | owner | owner | owner (own icon needed, uses CRM's) | owner |
 | iOS build readiness (archive, privacy report, deployment target) | owner (to verify) | owner | owner | owner | owner (no Podfile.lock) | owner (team id, ExportOptions, package resolution: blocker) |
+
+---
+
+## 15. Launch readiness — FixFlow and CRM (2026-12-03, lane `mobile-launch-1203`)
+
+The two apps that lead the December launch were audited against `docs/release/XCODE-CLOUD.md`,
+this document and what PMS needed for its first Xcode Cloud / TestFlight builds. Unlike the earlier
+sections, **both apps were built here**: simulator test in the Xcode Cloud order, unsigned Release
+device build, debug APK (§15.3). Nothing was signed, archived, uploaded or changed in a console.
+Where this section and an earlier one disagree, this one is newer (device family, AI consent,
+`Podfile.lock`, link templates).
+
+### 15.1 Audit result
+
+Legend: ok = was already right · fixed = changed in this lane · owner = not repository work.
+
+| Item | FixFlow | CRM |
+|---|---|---|
+| iOS bundle id / Android applicationId | `com.protoolbag.fixflow` / `com.protoolbag.protoolbag_fixflow` ok | `com.protoolbag.crm` / `com.protoolbag.protoolbag_crm` ok |
+| Display name (both platforms) | Protoolbag FixFlow ok | Protoolbag CRM ok |
+| Version | `1.0.0+1` ok (build number per upload) | `1.0.0+1` ok |
+| iOS minimum / device family | 15.5 / iPhone only ok | 15.5 / iPhone only ok |
+| UIScene manifest, `FlutterImplicitEngineDelegate`, `ptb/apns` channel in `didInitializeImplicitFlutterEngine` | ok (same file as PMS) | ok (same file as PMS) |
+| Purpose strings, en in `Info.plist`, en + tr in `InfoPlist.strings`: camera, photo library, location when in use, location always-and-when-in-use, Face ID | ok | ok |
+| `ios/ci_scripts/ci_post_clone.sh` | ok | ok |
+| Entitlements: `aps-environment = production`, `applinks:app.<code>.protoolbag.com`; used by Debug, Release, Profile | ok | ok |
+| OAuth return scheme (iOS URL type, Android intent filter, `CoreConfig.appUrlScheme`) | `ptbfixflow` ok | `ptbcrm` ok; URL type name **fixed** (`com.protoolbag.exampleCrm.oauth` → `com.protoolbag.crm.oauth`) |
+| AppIcon set: every `Contents.json` entry has its file, sizes right, no alpha, 1024 px present | ok; **artwork identical to CRM: owner (design)** | ok |
+| Privacy manifest: required-reason APIs | **fixed** (§15.2) | **fixed** (§15.2) |
+| `ITSAppUsesNonExemptEncryption = false` | ok | ok |
+| `RunnerTests` launch smoke test (`testAppLaunchesWithFlutterView`) | **added** | **added** |
+| Plugins from CocoaPods regardless of the machine's `flutter config` | **fixed** (`pubspec.yaml`) | **fixed** (`pubspec.yaml`) |
+| `ios/Podfile.lock` | ok (unchanged by `pod install`) | **fixed**: listed only the pods without a Swift package; now the full resolution, identical to FixFlow's |
+| `ios/ExportOptions.plist` (app-store-connect, automatic signing) | ok | ok |
+| Android permissions in the manifest | ok | ok |
+| Android https app link (`autoVerify`, whole host) and scheme filter | ok | ok |
+| Android adaptive launcher icon | **added** | **added** |
+| Android release signing | no debug-key fallback ok; upload key: owner | same |
+| Link verification templates | **moved** to `docs/release/app-links/` | **moved** |
+
+Regression guard: `test/release/launch_apps_store_contract_test.dart` (part of the core suite; 18
+tests for these two apps, 13 more for the privacy manifests of all six since §15.6) reads the
+native files and fails when one of the rows above is undone.
+
+### 15.2 What the linked SDKs need
+
+**Purpose strings.** The plugin sources linked into both apps (same set: the shared core) were
+searched for the APIs behind each purpose key:
+
+| Key | Needed | Why |
+|---|---|---|
+| Camera, photo library | yes, present | `image_picker_ios` (`AVCaptureDevice`, photo picker), `file_picker` (photo picker) |
+| Location when in use + always-and-when-in-use | yes, present | `geolocator_apple` contains `requestAlwaysAuthorization`; App Store Connect asked PMS build 6 for the second key although the apps only request "when in use" |
+| Face ID | yes, present | `local_auth_darwin` |
+| Microphone | no | `image_picker_ios` asks for camera access only (`.video` media type = camera); no code records audio and the apps never call `pickVideo` |
+| Apple Music / media library | no key; **watch the upload e-mail** | `file_picker` compiles its audio picker (`MPMediaPickerController`) by default, the apps never open it. PMS build 6 has the same code and was not asked. If App Store Connect asks, switch the audio picker off in the `Podfile` (`Pod::PICKER_AUDIO = false`) rather than adding a key for a permission the apps never request |
+| Contacts | no | `geocoding_ios` imports the Contacts framework only to format postal addresses; no `CNContactStore` |
+| Bluetooth, calendar, motion, speech, tracking, local network | no | no linked code references them |
+
+**Required-reason APIs (the gap that was fixed).** The app manifests declared `UserDefaults`
+only. A symbol scan of the Release device build showed more in the binaries:
+
+| Where | APIs | Declared before | Now |
+|---|---|---|---|
+| App binary `Runner` (it contains ML Kit: the ML Kit pods are static) | `stat`, `fstat`, `lstat`, `NSURLContentModificationDateKey`; `mach_absolute_time`, `systemUptime`; `NSFileSystemFreeSize`; `NSUserDefaults` | `UserDefaults` only | File timestamp `C617.1`, `3B52.1`; system boot time `35F9.1`; disk space `E174.1`; user defaults `CA92.1` |
+| `package_info_plus.framework` 9.0.1 | `NSFileCreationDate`, `fileModificationDate` (install / update time of the app's own folder and bundle) | nothing (the plugin's own manifest is empty) | covered by the app's file-timestamp declaration |
+| All other embedded frameworks (Flutter, SDWebImage, GoogleUtilities, GTMSessionFetcher, shared_preferences, flutter_local_notifications, …) | — | each declares what it uses in its own manifest | unchanged |
+
+ML Kit's frameworks do ship privacy manifests (`MLKitCommon`, `MLKitTextRecognitionCommon`,
+`MLKitBarcodeScanning`), but because the code is linked statically into `Runner` those files are
+not copied into the app bundle: the built `Runner.app` contains 26 manifests and none of them is
+ML Kit's. The app manifest therefore repeats Google's declarations: the reason codes above
+(without `C56D.1`, which only an SDK may declare) and six collected data types (Device ID, Product
+Interaction, Performance Data, Other Diagnostic Data, Other User Content, Other Data Types — not
+linked, no tracking). **Consequence for the privacy answers:** "no usage analytics" holds for the
+app's own code but not for ML Kit; see question 3 / 4 in `listings/fixflow/privacy.md` and
+`listings/crm/privacy.md` (owner + DPO). §3 of this document said the ML Kit manifests were
+"to verify in the archive's privacy report"; this is the result.
+
+Not verified: whether App Store Connect would have rejected or only warned (ITMS-91053) without
+the declarations; the first upload's e-mail is the test.
+
+### 15.3 Build and test evidence (2026-12-03, Xcode 26.6, iOS 26.5 simulator, Flutter 3.47.5)
+
+| Step | FixFlow | CRM |
+|---|---|---|
+| `flutter pub get`, then `PTB_MLKIT_SIM_ARM64=1 pod install` | ok, 37 pods | ok, 37 pods |
+| `xcodebuild build-for-testing` (iPhone 17 Pro simulator, arm64) | TEST BUILD SUCCEEDED | TEST BUILD SUCCEEDED |
+| `xcodebuild test-without-building` | `testAppLaunchesWithFlutterView` passed | passed |
+| `pod install` (flag off), `xcodebuild build -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` | BUILD SUCCEEDED; `platform IOS`, `minos 15.5`, arm64; bundle id, name, version, `UIDeviceFamily = 1` as in §15.1 | BUILD SUCCEEDED; same checks |
+| Required-reason scan of that build | every category used by `Runner` is declared | same |
+| `flutter build apk --debug` | built; `com.protoolbag.protoolbag_fixflow`, 1.0.0 (1), target SDK 36, icon = `mipmap-anydpi-v26/ic_launcher.xml` | built; `com.protoolbag.protoolbag_crm`, same |
+| Permissions in the merged manifest of that APK | `INTERNET`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `ACCESS_NETWORK_STATE`, `VIBRATE`, `POST_NOTIFICATIONS`, `USE_BIOMETRIC`, `USE_FINGERPRINT` (+ the androidx internal receiver permission). No camera, microphone, storage, contacts or background location | same list |
+
+Not covered by a local build: signing and entitlements (unsigned), the archive's privacy report,
+a real device, the release (R8-shrunk) Android build — it needs the upload key —, 16 KB page
+alignment of the AAB, and the iOS 27 SDK (Xcode 26.6 here). The return of a custom-scheme link to
+Dart under the UIScene life cycle was not observed either: the simulator stopped at the system's
+"Open in Protoolbag CRM?" confirmation (the scheme is registered); the Flutter 3.47.5 engine has
+the fallback that hands scene URLs to app-delegate plugins such as `app_links` 6.4.1
+(`docs/release/XCODE-CLOUD.md`). **To verify on a device.**
+
+### 15.4 Per-app checklist
+
+**FixFlow — Protoolbag FixFlow**
+
+Done in the repository
+- [x] iOS project as PMS: UIScene, push bridge, purpose strings (en / tr), export compliance,
+      entitlements, post-clone script, shared scheme with the launch smoke test.
+- [x] Privacy manifest covers the required-reason APIs in the binary and ML Kit's data types.
+- [x] CocoaPods pinned in `pubspec.yaml`; `Podfile.lock` committed and stable.
+- [x] Android: permissions, `ptbfixflow` scheme, https app link, adaptive icon, release signing
+      without a debug fallback.
+- [x] Link verification templates: `docs/release/app-links/app.fixflow.protoolbag.com/`.
+- [x] `ptbfixflow:` is in the server's `MOBILE_SCHEMES` on the web repository's `main`.
+
+Owner — Apple
+- [ ] App Store Connect: app record for `com.protoolbag.fixflow` (name "Protoolbag FixFlow").
+- [ ] Apple Developer → Identifiers → `com.protoolbag.fixflow`: **Push Notifications** and
+      **Associated Domains** capabilities on.
+- [ ] Xcode Cloud workflow (values: `docs/release/XCODE-CLOUD.md`, "FixFlow ve CRM"): Archive +
+      Test (Required to Pass) + TestFlight internal; environment variables `SUPABASE_URL`,
+      `SUPABASE_ANON_KEY` (publishable key) as secrets.
+- [ ] After the first upload: read the processing e-mail (ITMS-90683 / ITMS-91053), generate the
+      archive's privacy report, enter App Privacy (`listings/fixflow/privacy.md`, including the
+      ML Kit question).
+- [ ] On a device from TestFlight: launch, push (prompt, token row in `user_devices`, banner,
+      tap), `ptbfixflow://oauth-callback` return from Microsoft connect, a universal link once the
+      association file is served.
+- [ ] **Own app icon** (the set is byte-identical to CRM's; two apps of one seller with the same
+      icon are hard to tell apart and may draw a review question). Replace the 15 PNGs of
+      `AppIcon.appiconset`, the five `mipmap-*/ic_launcher.png` and regenerate the five
+      `ic_launcher_foreground.png` (the icon inside the central two thirds).
+- [ ] Screenshots (iPhone 6.9"; no iPad set needed), reviewer account, review notes.
+
+Owner — Google
+- [ ] Resolve the Play account problem; create the app `com.protoolbag.protoolbag_fixflow` — or
+      rename the applicationId first (permanent after the first upload; if renamed, change
+      `assetlinks.json` and the contract test in the same commit).
+- [ ] Upload keystore + `android/key.properties` (`docs/security/RELEASE-SIGNING.md`), enrol in
+      Play App Signing, put the **app signing** SHA-256 into `assetlinks.json`.
+- [ ] Listing: 512 px icon, feature graphic, phone screenshots, Data safety, content rating,
+      account-deletion URL, app access credentials.
+- [ ] First AAB: 16 KB page-size report, pre-launch report, R8 release build on a device.
+
+Owner — web side
+- [ ] Serve the two files of `docs/release/app-links/app.fixflow.protoolbag.com/` under
+      `/.well-known/` with the placeholders filled (`<TEAM_ID>`, `<SHA256_CERT_FINGERPRINT>`),
+      as JSON, without redirect.
+- [ ] Confirm the deployed `oauth-start` / `oauth-callback` functions carry `ptbfixflow:`.
+- [ ] `https://app.fixflow.protoolbag.com/legal/account-deletion`, `/legal/privacy-policy`,
+      `/legal/terms-of-service` open without sign-in.
+
+**CRM — Protoolbag CRM**
+
+Done in the repository
+- [x] iOS project as PMS (same list as FixFlow); URL type name corrected.
+- [x] Privacy manifest covers the required-reason APIs in the binary and ML Kit's data types.
+- [x] CocoaPods pinned in `pubspec.yaml`; `Podfile.lock` regenerated as the full resolution.
+- [x] Android: permissions, `ptbcrm` scheme, https app link, adaptive icon, release signing
+      without a debug fallback.
+- [x] Link verification templates: `docs/release/app-links/app.crm.protoolbag.com/`.
+
+Owner — Apple
+- [ ] App Store Connect: app record for `com.protoolbag.crm` (name "Protoolbag CRM").
+- [ ] Apple Developer → Identifiers → `com.protoolbag.crm`: **Push Notifications** and
+      **Associated Domains** capabilities on.
+- [ ] Xcode Cloud workflow (same values with `example_crm`).
+- [ ] After the first upload: processing e-mail, privacy report, App Privacy
+      (`listings/crm/privacy.md`: ML Kit question and Apple's Contacts type).
+- [ ] On a device from TestFlight: launch, push, `ptbcrm://oauth-callback` return, a universal
+      link, business-card scan (ML Kit runs only on a device).
+- [ ] Screenshots (iPhone 6.9"), reviewer account, review notes.
+
+Owner — Google
+- [ ] Play app `com.protoolbag.protoolbag_crm` (or rename first), upload key, Play App Signing,
+      fingerprint into `assetlinks.json`, listing assets, Data safety, first AAB checks — as for
+      FixFlow.
+
+Owner — web side
+- [ ] Serve the two files of `docs/release/app-links/app.crm.protoolbag.com/` with the
+      placeholders filled.
+- [ ] The three `/legal/…` pages on `app.crm.protoolbag.com` open without sign-in.
+
+Both apps, unchanged from §1 and §14: reviewer tenant and `ROLE_USER` account (B3), the public
+account-deletion page (B1), DPO review of the privacy answers.
+
+### 15.5 The same gaps in the other apps
+
+The findings of §15.2 come from the shared core, so they apply to every app. Lane
+`mobile-launch-1203` changed FixFlow and CRM only; the privacy manifest row was closed for the
+other four on the same day (§15.6). The rest is still open.
+
+| Gap | PMS | PHR | PPM | PEM |
+|---|---|---|---|---|
+| Privacy manifest lacks file timestamp / system boot time / disk space and ML Kit's data types | **fixed** (§15.6) | **fixed** | **fixed** | **fixed** |
+| CocoaPods not pinned in `pubspec.yaml` (depends on `flutter config`) | open | open | open | open |
+| `Podfile.lock` lists only pods without a Swift package | open (same file CRM had) | open (same short file as PMS) | ok (identical to FixFlow's) | ok (identical to FixFlow's) |
+| `RunnerTests` launch smoke test | done | open | open | open |
+| Android adaptive icon | open | open | open | open |
+
+### 15.6 Privacy manifest of PMS, PHR, PPM and PEM (2026-12-03, lane `mobile-privacy-1203`)
+
+`example_<app>/ios/Runner/PrivacyInfo.xcprivacy` of the four apps now carries the same block as
+FixFlow and CRM. Each app's own entries are unchanged (nine collected data types, PHR's tenth
+"other financial info", `UserDefaults` `CA92.1`); added:
+
+- required-reason APIs: file timestamp `C617.1` + `3B52.1`, system boot time `35F9.1`, disk space
+  `E174.1`;
+- ML Kit's six collected data types (Device ID, Product Interaction, Performance Data, Other
+  Diagnostic Data, Other User Content, Other Data Types), not linked, no tracking, purposes as
+  Google declares them.
+
+Each file was already a resource of the `Runner` target in `project.pbxproj` (build file, file
+reference, `Runner` group, the target's Resources phase) — the same wiring as FixFlow / CRM; no
+project file changed. The contract test now checks, for all six apps, the reason codes, the ML Kit
+data types, the absence of SDK-only reasons and of any tracking flag, and the target membership;
+for these four also that the app's own data types are still there.
+
+**Not built in this lane** (no iOS build, no pod install): the declarations rest on the symbol scan
+of the FixFlow and CRM Release builds (§15.2, §15.3). The four apps use the same `Podfile`, and
+their `Podfile.lock` resolves the same ML Kit pods (GoogleMLKit 9.0.0, MLKitCommon 14.0.0,
+MLKitTextRecognition 7.0.0, MLKitBarcodeScanning 8.0.0, GoogleDataTransport 10.1.1), so the same
+symbols are expected in their `Runner` binary. **To verify:** the processing e-mail of the next
+upload of each app (PMS Build 8 first: no ITMS-91053) and the archive's privacy report.
+
+`example` (the scaffold app, bundle id `com.protoolbag.protoolbagExample`) has no privacy manifest,
+no store listing, no entitlements and no `ExportOptions.plist`: it is not a store app and was not
+changed. It links the same core; if it is ever uploaded, it needs the same manifest first.
+
+**Consequence for the privacy answers** (owner + DPO): the ML Kit question is now also in
+`listings/pms|phr|ppm|pem/privacy.md` (last item of section 5), as it is for FixFlow and CRM.

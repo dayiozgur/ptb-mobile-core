@@ -28,7 +28,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.protoolbag.exampleCrm.oauth</string>
+			<string>com.protoolbag.crm.oauth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>ptbcrm</string>
@@ -106,6 +106,8 @@
 		<false/>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is used to fill location fields in forms and to show local weather on your dashboard.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Your location is used to fill location fields in forms and to show local weather on your dashboard.</string>
 	<key>CFBundleLocalizations</key>
 	<array>

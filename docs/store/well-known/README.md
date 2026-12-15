@@ -1,5 +1,9 @@
 # Deep-link association files (templates)
 
+**FixFlow and CRM (the launch apps) moved to [`../../release/app-links/`](../../release/app-links/)**
+(2026-12-03; placeholders there are `<TEAM_ID>` and `<SHA256_CERT_FINGERPRINT>`). This folder
+keeps the other four hosts.
+
 One folder per web host. Each host must serve **both** files, unauthenticated, over HTTPS,
 without redirects, with `Content-Type: application/json`:
 

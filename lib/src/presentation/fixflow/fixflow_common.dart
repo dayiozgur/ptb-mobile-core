@@ -119,11 +119,67 @@ bool fixflowIsOffline() =>
     sl.isRegistered<ConnectivityService>() &&
     sl<ConnectivityService>().isOffline;
 
-/// MVP'de çevrimdışı yazma kuyruğu YOK: yazma işlemleri bağlantı gerektirir.
+/// Work logs and photos need a connection (direct writes are not queued; a
+/// status-change request is — see `FixflowStatusService.requestTransition`).
 String fixflowOfflineWriteMessage() => ffT(
   'fixflow.mobile.offline_write',
   'You are offline. Changes cannot be saved without a connection — try again when you are back online.',
 );
+
+/// A status-change request of this record waits in the offline queue (or
+/// gave up after its retries: [failed]).
+class FixflowPendingBanner extends StatelessWidget {
+  final String statusName;
+  final bool failed;
+
+  const FixflowPendingBanner({
+    super.key,
+    required this.statusName,
+    this.failed = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final fg = failed
+        ? theme.colorScheme.onErrorContainer
+        : theme.colorScheme.onTertiaryContainer;
+    return Container(
+      key: const Key('fixflow_pending_banner'),
+      width: double.infinity,
+      color: failed
+          ? theme.colorScheme.errorContainer
+          : theme.colorScheme.tertiaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Icon(
+            failed ? Icons.sync_problem : Icons.schedule_send_outlined,
+            size: 18,
+            color: fg,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              failed
+                  ? ffT(
+                      'fixflow.mobile.status_pending_failed',
+                      'The change to "{status}" could not be sent yet. Open the pending list to try again.',
+                      params: {'status': statusName},
+                    )
+                  : ffT(
+                      'fixflow.mobile.status_pending',
+                      'Waiting to be sent: status change to "{status}".',
+                      params: {'status': statusName},
+                    ),
+              style: theme.textTheme.bodySmall?.copyWith(color: fg),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Önbellekten gösterilen salt-okunur veri uyarısı.
 class FixflowOfflineBanner extends StatelessWidget {

@@ -4,14 +4,22 @@ import '../di/service_locator.dart';
 import '../platform/platform_context.dart';
 import '../utils/logger.dart';
 import '../localization/localization_service.dart';
+import 'ai_chat_stream_client.dart';
 import 'ai_consent_service.dart';
 import 'ai_models.dart';
+import 'ai_stream_protocol.dart';
 
 /// Web portalındaki AI asistanının mobil istemcisi.
 ///
 /// `ai-assistant` Edge Function'ı AYNI Supabase projesindedir; `supabase_flutter`
 /// `functions.invoke` çağrısı JWT'yi otomatik ekler → tenant/RLS kapsamı web ile
-/// birebir aynıdır. Streaming YOK; düz JSON yanıt.
+/// birebir aynıdır.
+///
+/// Two ways to run a chat turn:
+///  * [AiAssistantService.sendStream] — the streamed turn (protocol v2: tool
+///    steps, sources, heartbeats, stop). What the chat screen uses.
+///  * [AiAssistantService.send] — the blocking JSON answer (no steps, no
+///    stop); used when no stream transport is wired (tests, headless use).
 ///
 /// Geçmiş AI konuşması (liste öğesi) — web `AiConversation` ile birebir.
 class AiConversation {
@@ -50,9 +58,59 @@ class AiAssistantService {
   /// (Apple 5.1.2(i)); null keeps the old behaviour (tests, headless use).
   final AiConsentService? _consent;
 
-  AiAssistantService({required SupabaseClient supabase, AiConsentService? consent})
-      : _supabase = supabase,
-        _consent = consent;
+  /// Transport of the streamed turn; null → [sendStream] runs the blocking
+  /// call and reports it as the same events.
+  final AiChatStreamClient? _stream;
+
+  AiAssistantService({
+    required SupabaseClient supabase,
+    AiConsentService? consent,
+    AiChatStreamClient? stream,
+  })  : _supabase = supabase,
+        _consent = consent,
+        _stream = stream;
+
+  /// One chat turn as a stream of events (see [AiChatStreamClient.send] for
+  /// the guarantees: exactly one final [AiStreamDone] / [AiStreamError];
+  /// cancelling the subscription stops the turn on the server).
+  ///
+  /// Nothing is sent before the person has accepted the AI consent: the
+  /// stream then ends with [kAiConsentCode].
+  Stream<AiStreamEvent> sendStream(
+    String message, {
+    String? conversationId,
+    bool useRag = true,
+    String? platformCode,
+  }) async* {
+    if (_consent != null && !await _consent.hasConsent()) {
+      yield const AiStreamError('', code: kAiConsentCode);
+      return;
+    }
+    final resolvedPlatform = platformCode ?? _resolvePlatformCode();
+    final stream = _stream;
+    if (stream == null) {
+      final answer = await send(
+        message,
+        conversationId: conversationId,
+        useRag: useRag,
+        platformCode: resolvedPlatform,
+      );
+      if (answer.isError) {
+        yield AiStreamError(answer.answer, code: answer.errorCode);
+      } else {
+        yield AiStreamStart(conversationId: answer.conversationId);
+        yield AiStreamDone(answer);
+      }
+      return;
+    }
+    yield* stream.send(AiStreamRequest(
+      message: message,
+      conversationId: conversationId,
+      useRag: useRag,
+      platformCode: resolvedPlatform,
+      language: _language(),
+    ));
+  }
 
   /// Kullanıcının geçmiş AI konuşmaları (RLS tenant+user kapsamlı), en yeni önce.
   /// Web `AiAssistantService.listConversations` ile birebir (`ai_conversations`).
@@ -124,6 +182,7 @@ class AiAssistantService {
           if (conversationId != null) 'conversation_id': conversationId,
           'use_rag': useRag,
           if (resolvedPlatform != null) 'platform_code': resolvedPlatform,
+          if (_language() != null) 'language': _language(),
         },
       );
 
@@ -146,9 +205,19 @@ class AiAssistantService {
       // EF gövdesi application/json olduğundan `e.details` çözülmüş bir Map'tir:
       // { error, code } alanlarını buradan okuyup GERÇEK nedeni görünür kıl.
       final detail = _detailsFromFunctionError(e);
+      // A credit / plan / licence refusal (402, 429, 503 with its own code)
+      // or a failed provider chain: the server's reason, in the person's
+      // language — not "could not reach the assistant".
+      final known = aiErrorTextKey(detail.code);
+      if (known != null && detail.code != _noLlmKeyCode) {
+        final text = _translated(known) ?? detail.message ?? _genericErrorMessage;
+        return AiAnswer.error(text,
+            conversationId: conversationId, errorCode: detail.code);
+      }
       if (detail.code == _noLlmKeyCode || e.status == 503) {
         Logger.warning('ai-assistant: LLM sağlayıcı yapılandırılmamış (503)');
-        return AiAnswer.error(_noLlmKeyMessage, conversationId: conversationId);
+        return AiAnswer.error(_noLlmKeyMessage,
+            conversationId: conversationId, errorCode: _noLlmKeyCode);
       }
       Logger.error(
         'ai-assistant çağrısı başarısız — status ${e.status}'
@@ -206,6 +275,29 @@ class AiAssistantService {
   // ============================================
   // HELPERS
   // ============================================
+
+  /// The UI language as the function expects it (`tr-TR`, `en-US` …); null
+  /// when no localisation is registered (tests).
+  String? _language() {
+    try {
+      if (!sl.isRegistered<LocalizationService>()) return null;
+      final l = sl<LocalizationService>().currentLocale;
+      return '${l.languageCode}-${l.countryCode}';
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Translation of [key], or null when there is none.
+  String? _translated(String key) {
+    try {
+      if (!sl.isRegistered<LocalizationService>()) return null;
+      final v = sl<LocalizationService>().translate(key);
+      return v.isEmpty || v == key ? null : v;
+    } catch (_) {
+      return null;
+    }
+  }
 
   String? _resolvePlatformCode() {
     try {

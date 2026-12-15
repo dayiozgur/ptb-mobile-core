@@ -3,6 +3,10 @@ import 'dart:ui' show Color;
 import '../entity/entity_status_labels.dart';
 
 /// FixFlow sabitleri — web `libs/domains/fixflow-core` ile aynı değerler.
+/// Offline-queue operation type of a status-change REQUEST (sent to the
+/// `status-transition` Edge Function on reconnect).
+const String kFixflowTransitionOpType = 'fixflow.status_transition';
+
 class FixflowConstants {
   FixflowConstants._();
 
@@ -131,6 +135,9 @@ class FixflowTransitionException implements Exception {
   bool get commentRequired => code == 'ERR_COMMENT_REQUIRED';
   bool get forbidden => code == 'ERR_FORBIDDEN';
   bool get invalidTransition => code == 'ERR_INVALID_TRANSITION';
+
+  /// A request for this record already waits in the offline queue.
+  bool get pendingExists => code == 'ERR_PENDING_EXISTS';
 
   @override
   String toString() => 'FixflowTransitionException($code): $message';

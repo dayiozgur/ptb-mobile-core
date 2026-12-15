@@ -47,4 +47,11 @@ bash tool/ci/env-asset-check.sh
 if ! command -v pod >/dev/null 2>&1; then
   HOMEBREW_NO_AUTO_UPDATE=1 brew install cocoapods
 fi
+# ML Kit's pods ship no arm64 simulator slice. The Test action builds for the simulator
+# (build-for-testing), so only there the Podfile helper relabels the slice
+# (tool/ios/ptb_mlkit_simulator.rb). Archive / device builds leave it off and stay untouched.
+if [ "${CI_XCODEBUILD_ACTION:-}" = "build-for-testing" ]; then
+  export PTB_MLKIT_SIM_ARM64=1
+fi
+echo "CI_XCODEBUILD_ACTION=${CI_XCODEBUILD_ACTION:-<unset>} PTB_MLKIT_SIM_ARM64=${PTB_MLKIT_SIM_ARM64:-0}"
 (cd "$APP/ios" && pod install)
