@@ -232,9 +232,16 @@ denetler), ama bu bir derleme kanıtı değildir. **Doğrulanacak:** diskte yer 
 sıra `example_pem` için, ya da PEM workflow'unun ilk Test koşusu.
 
 Bu üç uygulamada Release cihaz derlemesi, imzalama, arşiv ve yükleme bu çalışmada denenmedi.
-PMS'in `pubspec.yaml` sabitlemesi ve kısa `Podfile.lock` dosyası değişmedi (çalışan workflow'a
-dokunulmadı; Xcode Cloud Swift paketlerini kendisi kapatır). İstenirse aynı iki adım PMS'e de
-uygulanır.
+PMS'in `pubspec.yaml` sabitlemesi ve kısa `Podfile.lock` dosyası o çalışmada değişmedi.
+
+**PMS (2026-12-03, şerit `mobile-i18n-1203`):** aynı iki adım PMS'e de uygulandı. `pubspec.yaml`
+dosyasında `flutter: config: enable-swift-package-manager: false`; `Podfile.lock` bayraksız
+`pod install` ile yeniden üretildi (CocoaPods 1.17.0, 19 bağımlılık, 37 pod) ve diğer beş
+uygulamanın dosyasıyla bayt bayt aynı. `Podfile`, Xcode projesi, şema ve workflow değişmedi.
+Sözleşme testi altı dosyanın aynı olduğunu denetler. **Doğrulanmadı:** PMS bu şeritte simülatörde
+derlenmedi ve test edilmedi (disk sınırı); kanıt PMS workflow'unun ilk Test koşusudur. Xcode Cloud
+betiği Swift paketlerini zaten kapattığı için workflow'un çözdüğü pod kümesi aynıdır; fark,
+sürümlerin artık kilit dosyasından gelmesidir.
 
 Yerel disk notu: `xcodebuild test-without-building` her koşuda
 `~/Library/Developer/XCTestDevices` altında bir simülatör kopyası bırakır ("Clone 1 of iPhone 17

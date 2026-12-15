@@ -131,6 +131,7 @@ export 'src/core/notification/notification_preferences_service.dart';
 // Core - Connectivity (Offline Support)
 export 'src/core/connectivity/connectivity_service.dart';
 export 'src/core/connectivity/offline_sync_service.dart';
+export 'src/core/connectivity/client_row_id.dart';
 export 'src/core/connectivity/supabase_replay_dispatcher.dart';
 export 'src/presentation/shell/offline_pending_indicator.dart';
 
@@ -254,6 +255,9 @@ export 'src/core/config/supabase_client_key.dart';
 export 'src/core/form/models/form_field.dart';
 export 'src/core/form/models/form_template.dart';
 export 'src/core/form/form_template_service.dart';
+export 'src/core/form/form_i18n.dart';
+export 'src/core/form/matrix_choice.dart';
+export 'src/core/form/condition_dates.dart';
 export 'src/core/form/lookup_service.dart';
 
 // Core - HR (ESS): leave / payroll / attendance (PDKS) / onboarding

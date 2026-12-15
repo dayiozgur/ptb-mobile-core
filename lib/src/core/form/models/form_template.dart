@@ -48,6 +48,11 @@ class FormSection {
   /// İkon
   final String? icon;
 
+  /// `form_sections.metadata` (JSONB). `metadata.i18n` names the keywords of
+  /// the title and the description (see `form_i18n.dart`); same contract as
+  /// the web.
+  final Map<String, dynamic>? metadata;
+
   /// Bölüme ait alanlar (sort_order'a göre sıralı)
   final List<FormField> fields;
 
@@ -65,6 +70,7 @@ class FormSection {
     this.maxRepetitions,
     this.visibilityRule,
     this.icon,
+    this.metadata,
     this.fields = const [],
   });
 
@@ -95,7 +101,35 @@ class FormSection {
           ? Map<String, dynamic>.from(json['visibility_rule'] as Map)
           : null,
       icon: json['icon'] as String?,
+      metadata: json['metadata'] is Map
+          ? Map<String, dynamic>.from(json['metadata'] as Map)
+          : null,
       fields: fields,
+    );
+  }
+
+  /// The same section with other shown texts / fields (see `form_i18n.dart`).
+  FormSection copyWith({
+    String? title,
+    String? description,
+    List<FormField>? fields,
+  }) {
+    return FormSection(
+      id: id,
+      formTemplateId: formTemplateId,
+      code: code,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      sectionType: sectionType,
+      stepNumber: stepNumber,
+      sortOrder: sortOrder,
+      isCollapsible: isCollapsible,
+      isRepeatable: isRepeatable,
+      maxRepetitions: maxRepetitions,
+      visibilityRule: visibilityRule,
+      icon: icon,
+      metadata: metadata,
+      fields: fields ?? this.fields,
     );
   }
 
@@ -292,6 +326,30 @@ class FormTemplate {
           : const {},
       active: json['active'] as bool? ?? true,
       sections: sections,
+      rules: rules,
+    );
+  }
+
+  /// The same template with other shown texts / sections (see
+  /// `form_i18n.dart`). Rules, identity and version are kept.
+  FormTemplate copyWith({
+    String? name,
+    String? description,
+    List<FormSection>? sections,
+  }) {
+    return FormTemplate(
+      id: id,
+      tenantId: tenantId,
+      code: code,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      category: category,
+      entityType: entityType,
+      version: version,
+      isPublished: isPublished,
+      metadata: metadata,
+      active: active,
+      sections: sections ?? this.sections,
       rules: rules,
     );
   }

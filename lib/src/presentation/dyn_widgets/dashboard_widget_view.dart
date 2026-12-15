@@ -14,7 +14,7 @@ import 'dyn_widgets.dart';
 /// Hem [PersonalDashboardScreen] hem Ana Sayfa'daki gömülü pano bunu kullanır
 /// (tek renderer → sapma yok). Desteklenen tipler: stat_card · chart_widget ·
 /// data_table · heading · text_block (düzenlenebilir not) · divider · **weather**.
-/// Bilinmeyen tip → gri kutu (çökme yok).
+/// Bilinmeyen tip → "web'de aç" kartı (çökme yok).
 class DashboardWidgetView extends StatelessWidget {
   final DashboardWidgetDescriptor descriptor;
 
@@ -28,12 +28,16 @@ class DashboardWidgetView extends StatelessWidget {
   /// (çağıran taraf descriptor.config'i güncelleyip kaydeder). null → salt-okuma.
   final ValueChanged<String>? onNoteChanged;
 
+  /// In-app path whose web twin the "view on web" card opens (default: root).
+  final String? webPath;
+
   const DashboardWidgetView({
     super.key,
     required this.descriptor,
     this.dataFuture,
     this.onRetry,
     this.onNoteChanged,
+    this.webPath,
   });
 
   static const double _chartHeight = 240;
@@ -64,7 +68,18 @@ class DashboardWidgetView extends StatelessWidget {
       case 'record_tree':
       case 'step_indicator':
       case 'qr_code':
+      case 'button':
+      case 'image':
+      case 'markdown':
+      case 'notes':
+      case 'greeting':
+      case 'countdown':
+      case 'link_list':
+      case 'kpi_trend':
+      case 'sparkline':
         return _kit(context);
+      case 'spacer':
+        return DynSpacerWidget(descriptor.config);
       // ── PHR (İK) veri-bağlı widget'lar (gri kutu yerine gerçek veri) ──
       case 'profile_card':
         return ProfileCardTile(descriptor: descriptor);
@@ -81,7 +96,12 @@ class DashboardWidgetView extends StatelessWidget {
       case 'link_card':
         return LinkCardTile(descriptor: descriptor);
       default:
-        return _staticBox(context);
+        // Unknown / unsupported type → a "view on web" card, never an error.
+        return DynViewOnWebCard(
+            type: descriptor.type,
+            title: descriptor.title,
+            subtitle: descriptor.subtitle,
+            webPath: webPath);
     }
   }
 

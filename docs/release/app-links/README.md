@@ -10,6 +10,13 @@ The two launch apps declare their web host in the app:
 The declaration has no effect until the **web host** serves the two files of its folder. The web
 side publishes them; nothing in this repository is served.
 
+**Where the web side keeps them (2026-12-03):** the platform repository,
+`.well-known/app-links/<host>/` (FixFlow, CRM and PMS), with the same two placeholders. Its nginx
+answers the request host's finished file as `application/json` and `404` while only the template
+exists; how to publish is in that repository's `docs/ops/app-links.md`. The copies in this folder
+are the reference for the identifiers and the `components` list: change both places together
+(the platform's `app-links.spec.ts` pins the bundle ids and application ids).
+
 | File in the host folder | Served at |
 |---|---|
 | `apple-app-site-association` (no extension) | `https://<host>/.well-known/apple-app-site-association` |

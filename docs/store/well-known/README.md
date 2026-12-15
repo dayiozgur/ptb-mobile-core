@@ -4,6 +4,11 @@
 (2026-12-03; placeholders there are `<TEAM_ID>` and `<SHA256_CERT_FINGERPRINT>`). This folder
 keeps the other four hosts.
 
+**PMS (2026-12-03):** the files of `app.pms.protoolbag.com` are also in the platform repository
+(`.well-known/app-links/app.pms.protoolbag.com/`, placeholders `<TEAM_ID>` and
+`<SHA256_CERT_FINGERPRINT>`), ready to be served once the values exist. The PMS app still does not
+declare the domain (no `applinks:` entitlement, no `autoVerify` filter), so they have no effect yet.
+
 One folder per web host. Each host must serve **both** files, unauthenticated, over HTTPS,
 without redirects, with `Content-Type: application/json`:
 

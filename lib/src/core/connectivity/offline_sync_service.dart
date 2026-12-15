@@ -205,6 +205,24 @@ class PendingOperation {
 
   // --- Generic-write payload okuyucuları (tipe göre güvenli) ---
 
+  static final RegExp _uuid = RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+      caseSensitive: false);
+
+  /// The id this write is sent under on every attempt, so the server applies
+  /// it once: [idempotencyKey] when it is a uuid (the queue generates one for
+  /// every write), else `null` (a caller-chosen key that is not a uuid, or a
+  /// record queued by an older build). How each write uses it:
+  ///  * a row insert sends it as the row's `id` — a second send hits the
+  ///    primary key;
+  ///  * an RPC that declares a request-id parameter gets it there
+  ///    ([SupabaseReplayDispatcher.requestIdParams]);
+  ///  * the `status-transition` function gets it as `clientRequestId`.
+  String? get clientRequestId {
+    final key = idempotencyKey;
+    return key != null && _uuid.hasMatch(key) ? key.toLowerCase() : null;
+  }
+
   /// [genericRpc] için çağrılacak RPC fonksiyon adı (aksi tipte `null`).
   String? get rpcFunction =>
       type == PendingOperationType.genericRpc ? data[kRpcFn] as String? : null;
@@ -323,6 +341,18 @@ class RejectedOperation {
   static const String deniedKey = 'offline.rejected.denied';
   static const String conflictKey = 'offline.rejected.conflict';
   static const String invalidKey = 'offline.rejected.invalid';
+
+  /// A queued write to a record that is locked in its status
+  /// (`record_locked:` / `ERR_RECORD_LOCKED`) — reason [OperationRejection.denied].
+  static const String recordLockedKey = 'offline.rejected.record_locked';
+  static const String recordLockedFallback =
+      'A change saved while offline was not applied: the record is locked in its status.';
+
+  /// A queued write that touched a field the person may not change
+  /// (`field_write_forbidden:` / `ERR_FIELD_FORBIDDEN`).
+  static const String fieldForbiddenKey = 'offline.rejected.field_forbidden';
+  static const String fieldForbiddenFallback =
+      'A change saved while offline was not applied: it touched a field you may not change.';
 
   /// Translated notice for the user (built-in tr / en / de fallbacks).
   String get message {
@@ -997,11 +1027,28 @@ class OfflineSyncService {
         Logger.warning('Operation ${operation.id} (${operation.entityType}) '
             'refused by the server (${rejection.name}); removed from queue');
         await removeOperation(operation.id);
+        // A lock / field-permission refusal gets its own one-line notice
+        // (same reason: denied) when the handler did not give one.
+        String? noticeKey = refused?.messageKey;
+        String? noticeFallback = refused?.fallback;
+        if (refused == null && noticeKey == null) {
+          switch (AccessErrors.refusalOf(e)) {
+            case AccessRefusal.recordLocked:
+              noticeKey = RejectedOperation.recordLockedKey;
+              noticeFallback = RejectedOperation.recordLockedFallback;
+            case AccessRefusal.fieldForbidden:
+              noticeKey = RejectedOperation.fieldForbiddenKey;
+              noticeFallback = RejectedOperation.fieldForbiddenFallback;
+            case AccessRefusal.denied:
+            case AccessRefusal.none:
+              break;
+          }
+        }
         final r = RejectedOperation(
           operation,
           rejection,
-          messageKey: refused?.messageKey,
-          fallback: refused?.fallback,
+          messageKey: noticeKey,
+          fallback: noticeFallback,
           params: refused?.params ?? const {},
         );
         _unseenRejections.add(r);
@@ -1053,8 +1100,11 @@ class OfflineSyncService {
 
   /// A write that was being sent when the app was closed (or crashed) is
   /// still marked "processing" and would never be looked at again: put it
-  /// back in the queue. Sending it a second time is safe — every queued write
-  /// is either recognised by the server or by its handler (idempotency).
+  /// back in the queue. Sending it a second time is safe for the writes that
+  /// carry their [PendingOperation.clientRequestId] to the server (inserts that
+  /// name their row — [ClientRowId] — work logs, status changes) or are
+  /// recognised by their handler; CRM activity and form submissions can still
+  /// be stored twice when an answer is lost.
   Future<void> _recoverInterrupted() async {
     try {
       for (final key in _box!.keys.toList()) {

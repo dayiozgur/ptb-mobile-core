@@ -82,6 +82,26 @@ class FieldValidation {
     );
   }
 
+  /// The same rules with another regex message (translated text, see
+  /// `form_i18n.dart`). Every other rule is kept.
+  FieldValidation withRegexMessage(String message) {
+    return FieldValidation(
+      min: min,
+      max: max,
+      minLength: minLength,
+      maxLength: maxLength,
+      regex: regex,
+      regexMessage: message,
+      minItems: minItems,
+      maxItems: maxItems,
+      minDate: minDate,
+      maxDate: maxDate,
+      allowedMimeTypes: allowedMimeTypes,
+      maxFileSize: maxFileSize,
+      custom: custom,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'min': min,
@@ -128,6 +148,16 @@ class FieldOption {
       label: json['label'] as String? ?? json['value']?.toString() ?? '',
       icon: json['icon'] as String?,
       disabled: json['disabled'] as bool? ?? false,
+    );
+  }
+
+  /// The same option shown with another label; the stored [value] is kept.
+  FieldOption withLabel(String label) {
+    return FieldOption(
+      value: value,
+      label: label,
+      icon: icon,
+      disabled: disabled,
     );
   }
 
@@ -207,6 +237,13 @@ class FieldOptions {
   /// Liste kategorisi
   final String? listCategory;
 
+  /// Rows of a "one choice per row" matrix (`matrix_input` with `options.rows`
+  /// + `options.cols`): `value` is the stored row key, `label` the shown text.
+  final List<FieldOption> rows;
+
+  /// Choices of that matrix (`options.cols`).
+  final List<FieldOption> cols;
+
   const FieldOptions({
     this.type = 'static',
     this.items = const [],
@@ -219,7 +256,32 @@ class FieldOptions {
     this.dependsOn,
     this.characteristicId,
     this.listCategory,
+    this.rows = const [],
+    this.cols = const [],
   });
+
+  /// `options.rows` / `options.cols` entries: `{label,value}` objects or plain
+  /// strings; the value is always a non-empty string (the label when the
+  /// object has no value). Entries without any text are left out.
+  static List<FieldOption> _matrixItems(dynamic raw) {
+    if (raw is! List) return const [];
+    final out = <FieldOption>[];
+    for (final e in raw) {
+      if (e is String && e.isNotEmpty) {
+        out.add(FieldOption(value: e, label: e));
+      } else if (e is Map) {
+        final v = e['value'];
+        final l = e['label'];
+        final value = v is String && v.isNotEmpty
+            ? v
+            : (l is String && l.isNotEmpty ? l : '');
+        if (value.isEmpty) continue;
+        out.add(FieldOption(
+            value: value, label: l is String && l.isNotEmpty ? l : value));
+      }
+    }
+    return out;
+  }
 
   /// Bir `items` elemanını [FieldOption]'a çevir. Eleman obje `{value,label}`
   /// VEYA düz string/sayı olabilir (web bazı select alanlarını `["Junior",...]`
@@ -254,6 +316,8 @@ class FieldOptions {
           : null,
       characteristicId: json['characteristicId'] as String?,
       listCategory: json['listCategory'] as String?,
+      rows: _matrixItems(json['rows']),
+      cols: _matrixItems(json['cols']),
     );
   }
 
@@ -270,7 +334,47 @@ class FieldOptions {
       'dependsOn': dependsOn?.toJson(),
       'characteristicId': characteristicId,
       'listCategory': listCategory,
+      if (rows.isNotEmpty) 'rows': rows.map((e) => e.toJson()).toList(),
+      if (cols.isNotEmpty) 'cols': cols.map((e) => e.toJson()).toList(),
     };
+  }
+
+  /// The same configuration with translated matrix rows / choices.
+  FieldOptions withMatrix(List<FieldOption> rows, List<FieldOption> cols) {
+    return FieldOptions(
+      type: type,
+      items: items,
+      table: table,
+      valueField: valueField,
+      labelField: labelField,
+      filters: filters,
+      searchFields: searchFields,
+      orderBy: orderBy,
+      dependsOn: dependsOn,
+      characteristicId: characteristicId,
+      listCategory: listCategory,
+      rows: rows,
+      cols: cols,
+    );
+  }
+
+  /// The same configuration with another item list (translated labels).
+  FieldOptions withItems(List<FieldOption> items) {
+    return FieldOptions(
+      type: type,
+      items: items,
+      table: table,
+      valueField: valueField,
+      labelField: labelField,
+      filters: filters,
+      searchFields: searchFields,
+      orderBy: orderBy,
+      dependsOn: dependsOn,
+      characteristicId: characteristicId,
+      listCategory: listCategory,
+      rows: rows,
+      cols: cols,
+    );
   }
 
   /// Statik seçenek mi?
@@ -407,6 +511,36 @@ class FormField {
       metadata: json['metadata'] is Map
           ? Map<String, dynamic>.from(json['metadata'] as Map)
           : null,
+    );
+  }
+
+  /// The same field with other shown texts. Used by `form_i18n.dart`; the
+  /// identity, type and rules of the field never change.
+  FormField copyWith({
+    String? label,
+    String? placeholder,
+    String? helpText,
+    FieldValidation? validation,
+    FieldOptions? options,
+    Map<String, dynamic>? metadata,
+  }) {
+    return FormField(
+      id: id,
+      formSectionId: formSectionId,
+      code: code,
+      label: label ?? this.label,
+      placeholder: placeholder ?? this.placeholder,
+      fieldType: fieldType,
+      isRequired: isRequired,
+      isReadonly: isReadonly,
+      defaultValue: defaultValue,
+      validation: validation ?? this.validation,
+      options: options ?? this.options,
+      gridSpan: gridSpan,
+      sortOrder: sortOrder,
+      allowedRoles: allowedRoles,
+      helpText: helpText ?? this.helpText,
+      metadata: metadata ?? this.metadata,
     );
   }
 

@@ -94,6 +94,7 @@ class DashboardWidgetDescriptor {
       case 'timeline':
       case 'kanban':
       case 'record_tree':
+      case 'sparkline':
         return true;
       case 'step_indicator':
         return _hasText(config['currentField']);

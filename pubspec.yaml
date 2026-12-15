@@ -106,6 +106,8 @@ dev_dependencies:
 
   # Testing
   mocktail: ^1.0.3
+  # sha256 of the shared date-operator case table (drift check, test only)
+  crypto: ^3.0.0
 
 flutter:
   uses-material-design: true

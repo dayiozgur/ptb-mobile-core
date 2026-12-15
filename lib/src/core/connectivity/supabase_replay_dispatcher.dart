@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/logger.dart';
+import 'client_row_id.dart';
 import 'offline_sync_service.dart';
 
 /// Çevrimdışıyken kuyruğa alınmış generic write işlemlerini ([PendingOperation])
@@ -35,9 +36,13 @@ class SupabaseReplayDispatcher {
     this._client, {
     Set<String>? allowedRpcFunctions,
     Set<String>? allowedTables,
+    Map<String, String>? requestIdParams,
+    Set<String>? clientIdTables,
   })  : _allowedRpcFunctions =
             allowedRpcFunctions ?? defaultAllowedRpcFunctions,
-        _allowedTables = allowedTables ?? defaultAllowedTables;
+        _allowedTables = allowedTables ?? defaultAllowedTables,
+        _requestIdParams = requestIdParams ?? defaultRequestIdParams,
+        _clientIdTables = clientIdTables ?? defaultClientIdTables;
 
   final SupabaseClient _client;
 
@@ -46,6 +51,29 @@ class SupabaseReplayDispatcher {
 
   /// Replay edilmesine izin verilen insert tablo adları.
   final Set<String> _allowedTables;
+
+  /// RPC → name of its request-id parameter.
+  final Map<String, String> _requestIdParams;
+
+  /// Tables whose inserts are sent with the request id as the row `id`.
+  final Set<String> _clientIdTables;
+
+  /// RPCs that take the client's request id and write once per id (a second
+  /// send returns the first result). The queue's key
+  /// ([PendingOperation.clientRequestId]) is sent under this parameter on
+  /// every attempt. Server side: `fn_ppm_log_work(…, p_client_request_id)`
+  /// (platform migration `*_ppm_log_work_client_request_id.sql`) and
+  /// `fn_crm_log_activity(…, p_client_request_id)` (a repeat returns the first
+  /// activity; until the migration is applied PostgREST answers `PGRST202` and
+  /// the call is sent once more without the id). Add a function here only
+  /// when the server declares the parameter.
+  static const Map<String, String> defaultRequestIdParams = {
+    'fn_ppm_log_work': 'p_client_request_id',
+    'fn_crm_log_activity': 'p_client_request_id',
+  };
+
+  /// PostgREST: no function with this name and these argument names.
+  static const String _noSuchFunction = 'PGRST202';
 
   /// Bilinen offline-write RPC'leri (mobil akışların çağırdığı yazımlar).
   static const Set<String> defaultAllowedRpcFunctions = {
@@ -79,6 +107,46 @@ class SupabaseReplayDispatcher {
     'work_requests',
   };
 
+  /// Insert tables where the client names the row ([ClientRowId]): the
+  /// request id is sent as `id`, a second send hitting the primary key counts
+  /// as done. Verified in the database per table (2026-12-03): `id` uuid
+  /// primary key with a default, `authenticated` may insert it, no BEFORE
+  /// INSERT trigger rewrites it. Every table of [defaultAllowedTables] passes;
+  /// a table that fails any of these stays out of this set.
+  static const Set<String> defaultClientIdTables = {
+    'comments',
+    'attendance_records',
+    'leave_requests',
+    'calendar_events',
+    'todo_items',
+    'work_requests',
+  };
+
+  /// Calls [fn] with the queued parameters, plus the write's request id for
+  /// the functions that take one.
+  ///
+  /// A server that does not know the parameter yet (the migration is applied
+  /// independently of the app release) answers `PGRST202`; the same call is
+  /// then sent once more without it — the write goes through as before the
+  /// parameter existed, only without duplicate protection.
+  Future<dynamic> _callRpc(String fn, PendingOperation op) async {
+    final params = op.rpcParams;
+    final idParam = _requestIdParams[fn];
+    final requestId = op.clientRequestId;
+    if (idParam == null || requestId == null || params.containsKey(idParam)) {
+      return _client.rpc<dynamic>(fn, params: params);
+    }
+    try {
+      return await _client
+          .rpc<dynamic>(fn, params: {...params, idParam: requestId});
+    } on PostgrestException catch (e) {
+      if (e.code != _noSuchFunction) rethrow;
+      Logger.warning(
+          'RPC "$fn" does not take $idParam yet; sent without it (${op.id})');
+      return _client.rpc<dynamic>(fn, params: params);
+    }
+  }
+
   /// Bu dispatcher'ın verilen işlemi işleyip işleyemeyeceği (tip bazlı).
   bool canDispatch(PendingOperation op) =>
       op.type == PendingOperationType.genericRpc ||
@@ -99,7 +167,16 @@ class SupabaseReplayDispatcher {
               'genericRpc replay REDDEDİLDİ: "$fn" allow-list dışı (${op.id})');
           return false;
         }
-        final res = await _client.rpc<dynamic>(fn, params: op.rpcParams);
+        final dynamic res;
+        try {
+          res = await _callRpc(fn, op);
+        } on PostgrestException catch (e) {
+          // `client_request_id_conflict` (23505) and any other unique
+          // violation: the server holds a conflicting row; retrying cannot help.
+          final refused = ClientRowId.rejectionFor(e);
+          if (refused != null) throw refused;
+          rethrow;
+        }
         // fn_pdks_geo_punch answers a locked month in its body, not with an
         // error: turn it into the same 55000 the lock trigger raises so the
         // queue drops it and tells the user instead of reporting success.
@@ -123,7 +200,19 @@ class SupabaseReplayDispatcher {
               'tableInsert replay REDDEDİLDİ: "$table" allow-list dışı (${op.id})');
           return false;
         }
-        await _client.from(table).insert(op.insertRow);
+        if (_clientIdTables.contains(table)) {
+          final row = ClientRowId.withId(op.insertRow, op);
+          await ClientRowId.insertOnce(
+            () async {
+              await _client.from(table).insert(row);
+            },
+            what: '$table (${op.id})',
+            sameRowConstraints:
+                table == 'attendance_records' ? ClientRowId.punchSameRow : const {},
+          );
+        } else {
+          await _client.from(table).insert(op.insertRow);
+        }
         Logger.debug('Replayed INSERT: $table (${op.id})');
         return true;
 

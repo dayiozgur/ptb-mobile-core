@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../connectivity/client_row_id.dart';
 import '../connectivity/connectivity_service.dart';
 import '../connectivity/offline_sync_service.dart';
 import '../di/service_locator.dart';
@@ -284,12 +285,16 @@ class HrEssService {
   /// yeniden oynatır. Başarıda `true` döner; hata fırlatırsa retry/dead-letter
   /// mantığı devreye girer.
   ///
-  /// Idempotency notu: `leave_requests` için backend'de kalıcı bir dedupe
-  /// anahtarı YOK (şema değişikliği kapsam dışı); ağ yazımı başarılı olup
-  /// yanıt kaybolursa (kuyruktan silinmeden önce) gecikmiş bir replay KOPYA
-  /// talep yaratabilir. Birincil koruma kuyruğun başarı→sil davranışıdır.
+  /// Written once: the row is sent under the write's request id as its `id`
+  /// ([ClientRowId]); a second send hits the primary key and counts as done.
+  /// A record queued by an older build (no uuid key) is inserted as before.
   Future<bool> replayCreateLeave(PendingOperation op) async {
-    await _insertLeaveRequest(Map<String, dynamic>.from(op.data));
+    // The client names the row (leave_requests.id = the queue's request id):
+    // an attempt whose answer was lost is not stored a second time.
+    final row = ClientRowId.withId(Map<String, dynamic>.from(op.data), op);
+    await ClientRowId.insertOnce(() async {
+      await _insertLeaveRequest(row);
+    }, what: 'leave request (${op.id})');
     return true;
   }
 
@@ -583,11 +588,17 @@ class HrEssService {
   /// Offline kuyruk replay handler'ı: çevrimdışı yapılmış giriş-punch'ını
   /// (client-timestamp korunarak) yeniden oynatır. Başarıda `true`.
   ///
-  /// Idempotency notu: `attendance_records` için kalıcı dedupe anahtarı YOK;
-  /// yanıt kaybolursa gecikmiş replay kopya satır yaratabilir — fn_pdks_range
-  /// çoklu-döngü topladığından zararsız, birincil koruma kuyruğun başarı→sil'i.
+  /// Written once: sent under the request id as the row's `id` ([ClientRowId]);
+  /// a second send hits the primary key (or the same staff / day / entry time)
+  /// and counts as done.
   Future<bool> replayPunch(PendingOperation op) async {
-    await _insertPunchToNetwork(Map<String, dynamic>.from(op.data));
+    final row = ClientRowId.withId(Map<String, dynamic>.from(op.data), op);
+    await ClientRowId.insertOnce(
+      () => _insertPunchToNetwork(row),
+      what: 'punch (${op.id})',
+      // staff + day + entry time are fixed by the client: a hit = same punch.
+      sameRowConstraints: ClientRowId.punchSameRow,
+    );
     return true;
   }
 

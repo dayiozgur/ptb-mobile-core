@@ -15,6 +15,26 @@ at marketing version `1.0.0`; their build number is raised per store upload
 released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
+### Added
+- **Lock / field-permission refusals are calm states (2026-12-04, MB-02).** The
+  server now refuses writes to a record in a locked status and writes of a
+  field that is hidden / read-only for the person: Postgres `42501` with
+  message prefix `record_locked:` / `field_write_forbidden:` (direct
+  `form_submissions` writes) and `form-submit` `409 ERR_RECORD_LOCKED` /
+  `403 ERR_FIELD_FORBIDDEN`. New `AccessRefusal` and
+  `AccessErrors.refusalOf` / `forbiddenFields` / `lockedActionText` /
+  `fieldForbiddenActionText`; `isDenied` and `WriteOutcome.denied` cover them,
+  `actionMessage` gives a distinct translated one-liner per kind (`error.record_locked`,
+  `error.field_forbidden`). The offline replay drops such a write (no retry)
+  with a one-time notice (`offline.rejected.record_locked` / `.field_forbidden`).
+- **Eight date operators in form rules (2026-12-04, MB-04):** `date_before`,
+  `date_after`, `date_on`, `date_between`, `date_within_last_days`,
+  `date_within_next_days`, `date_older_than_days`, `date_is_today`
+  (`evaluateDateCondition`, `condition_dates.dart`). Compared by calendar day in
+  the tenant time zone (`AppClock.zoneName`, fallback `Europe/Istanbul`); same
+  case table as the web (`test/fixtures/condition_dates.cases.json`). Unknown
+  operators behave as before.
+
 ### Security
 - **Publishable Supabase key only (2026-11-18).** The legacy `anon` JWT key
   was disabled on the project on 2026-11-17; every build that ships it gets
@@ -70,6 +90,64 @@ release.
   grant was revoked. A scan test guards every `staffs` select.
 
 ### Added
+- **"One choice per row" matrix in the dynamic form (2026-12-03).** A
+  `matrix_input` field with `options.rows` + `options.cols` (strings or
+  `{label,value}`) and no `metadata.columns` shows one radio group per row
+  (web parity, platform commit 850e03751). Value `{ "<row>": "<choice>" }`,
+  unanswered rows omitted; the stored value is read back as an object or as
+  JSON text. Required means every row has a valid choice (same message);
+  read-only shows the chosen label per row or "—". Labels follow
+  `metadata.i18n.rows` / `metadata.i18n.columns` (literal fallback). New public
+  API `matrixChoiceShape`, `parseMatrixChoiceValue`, `isMatrixChoiceComplete`,
+  `FieldOptions.rows` / `cols` / `withMatrix`. The grid matrix is unchanged.
+- **A queued write is applied once (2026-12-03).** Every write in the
+  offline queue is sent under one request id on every attempt
+  (`PendingOperation.clientRequestId` — the queue's key when it is a uuid),
+  so an attempt whose answer was lost is not stored a second time:
+  a **comment** is inserted with that id as the row's `id` (a second send
+  hits the primary key and counts as done — no server change); a **work log**
+  gets it as `p_client_request_id` of `fn_ppm_log_work`
+  (`SupabaseReplayDispatcher.defaultRequestIdParams`; while the server does
+  not know the parameter, `PGRST202`, the call is sent once more without it);
+  a **FixFlow status change** sends it as `clientRequestId` to
+  `status-transition` (new optional `FixflowStatusService.executeTransition(
+  clientRequestId:)`), next to the `expectedStatus` it already sent. Server
+  side: platform proposal `20261113190985` (work log; the status-transition
+  side, proposal `190986`, is deferred to after launch — the deployed function
+  ignores `clientRequestId`). This build works with or without it. Direct
+  online writes are unchanged.
+- **The client names the row for the other queued inserts (2026-12-03).** New
+  `ClientRowId` (`client_row_id.dart`): the queue's request id is the row's
+  primary key; a second send hitting it (`23505`) counts as done. Applies to
+  `leave_requests`, `attendance_records` (punch; the unique staff / day /
+  entry time counts as the same punch), `calendar_events`, `todo_items`,
+  `work_requests` (`SupabaseReplayDispatcher.defaultClientIdTables`) and the
+  CRM example's `contacts`. Verified per table in the database: uuid primary
+  key with a default, `authenticated` may insert `id`, no BEFORE INSERT trigger
+  rewrites it. Cannot apply: CRM activity (`fn_crm_log_activity` makes the id
+  itself, no parameter) and form submission (`form-submit` takes no new id).
+- **A conflict is refused once, not retried (2026-12-03).** A `23505` on any
+  constraint other than the row's own id, or `client_request_id_conflict`
+  from a function, removes the write from the queue and shows the one-time
+  "rejected" notice (key `offline.rejected.duplicate`, platform keyword
+  proposal `20261113190987`; English built-in text until it is applied)
+  instead of three attempts and "could not be sent after several attempts".
+- **System forms follow the app language, as on the web (2026-12-03).** A
+  form definition can name a `keywords` key per text in `metadata.i18n`
+  (template `name` / `description`, section `title` / `description`, field
+  `label` / `placeholder` / `help_text` / `regex_message`, `options`
+  value → key, grid `columns` / `column_options`) — the contract the web reads
+  and platform migrations 190971 / 190975 wrote on the FixFlow system forms.
+  New `form_i18n.dart` (`applyTemplateI18n`, `applyFieldI18n`,
+  `templateI18nKeys`, `rowI18nKey`, `rowI18nMap`, `formLabelLookupFrom`);
+  `DynamicFormWidget` shows the translated definition and re-translates when
+  the language changes or the keywords arrive. A row without a key, or a key
+  without a translation, shows its literal (tenant-authored forms are
+  untouched); stored values, field codes and rules never change.
+  `FormSection.metadata` is now parsed (it was dropped). New copy helpers:
+  `FormTemplate.copyWith`, `FormSection.copyWith`, `FormField.copyWith`,
+  `FieldOptions.withItems`, `FieldOption.withLabel`,
+  `FieldValidation.withRegexMessage`.
 - Settings → **Delete my account** (all six apps): two-sentence explanation,
   then the app's public page `https://app.<code>.protoolbag.com/legal/account-deletion`
   in the browser. Independent of the server endpoint (2026-11-14).
@@ -191,6 +269,13 @@ release.
   covers the Test action wiring of PMS, PHR, PPM and PEM. Simulator
   build-for-testing + test-without-building passed for PHR and PPM; PEM was not
   built (local disk limit) — `docs/release/XCODE-CLOUD.md`, "PHR, PPM ve PEM".
+- **PMS: CocoaPods pinned, full `Podfile.lock` (2026-12-03).** `example_pms`
+  got the same `pubspec.yaml` pin as the other five apps and its
+  `Podfile.lock` was regenerated with a plain `pod install` (CocoaPods 1.17.0,
+  37 pods): byte for byte the file of FixFlow, CRM, PHR, PPM and PEM. No pod
+  version, `Podfile`, project or scheme change. The store contract test now
+  holds the pin for PMS too and compares the six lock files. Not built or
+  tested on the simulator here.
 - **Launch readiness of FixFlow and CRM (2026-12-03).** iOS privacy manifests
   declare the required-reason APIs that are in the app binary through the
   statically linked ML Kit and `package_info_plus` (file timestamp, system

@@ -252,12 +252,19 @@ class FixflowStatusService {
   /// then refuses with `ERR_STATUS_CHANGED` (409) instead of applying the
   /// change on top of someone else's (its own optimistic check; the web sends
   /// it too). Null = no such check (the direct online path, as before).
+  ///
+  /// [clientRequestId] = a uuid sent with every attempt of ONE request (the
+  /// offline queue's key). The function remembers the request it applied and
+  /// answers a repeated send with success instead of judging it against a
+  /// status that has moved on since. A function that does not know the field
+  /// yet ignores it.
   Future<void> executeTransition({
     required String entityType,
     required String entityId,
     required String toStatus,
     String? comment,
     String? expectedStatus,
+    String? clientRequestId,
     bool rethrowLicenceRefusal = false,
   }) async {
     final body = <String, dynamic>{
@@ -268,6 +275,8 @@ class FixflowStatusService {
         'comment': comment.trim(),
       if (expectedStatus != null && expectedStatus.isNotEmpty)
         'expectedStatus': expectedStatus,
+      if (clientRequestId != null && clientRequestId.isNotEmpty)
+        'clientRequestId': clientRequestId,
     };
     dynamic data;
     try {
@@ -387,10 +396,13 @@ class FixflowStatusService {
   /// the server refused for good (the person is told, no retry); any other
   /// error = try again later (back-off).
   ///
-  /// Safe to send twice: the request carries the status it was decided on.
-  /// When an earlier attempt was applied but its answer was lost, the server
-  /// answers `ERR_STATUS_CHANGED`; the record is then read once and, if it IS
-  /// in the requested status, the request counts as done.
+  /// Safe to send twice: the request carries its id
+  /// ([PendingOperation.clientRequestId]) and the status it was decided on.
+  /// When an earlier attempt was applied but its answer was lost, a server
+  /// that remembers request ids answers success again. One that does not yet
+  /// (or could not remember this one) answers `ERR_STATUS_CHANGED`; the
+  /// record is then read once and, if it IS in the requested status, the
+  /// request counts as done.
   Future<bool> replayTransition(PendingOperation op) async {
     final d = op.data;
     final entityType = d['entityType']?.toString() ?? '';
@@ -411,6 +423,7 @@ class FixflowStatusService {
         toStatus: toStatus,
         comment: d['comment']?.toString(),
         expectedStatus: d['fromStatus']?.toString(),
+        clientRequestId: op.clientRequestId,
         rethrowLicenceRefusal: true,
       );
       return true;

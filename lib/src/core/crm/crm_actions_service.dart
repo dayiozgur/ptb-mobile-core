@@ -66,6 +66,12 @@ class CrmActionsService {
   /// Boş metin-opsiyoneller (notes/outcome/name'ler) gönderilmez. En az bir
   /// ilişki (`relatedDealId` / `relatedContactId`) verilmesi beklenir ama RPC
   /// ilişkisiz "serbest" aktiviteyi de kabul edebilir → burada zorlanmaz.
+  ///
+  /// Written once: a queued (offline) activity is replayed by
+  /// [SupabaseReplayDispatcher] with the queue key as `p_client_request_id` on
+  /// every attempt ([SupabaseReplayDispatcher.defaultRequestIdParams]); a
+  /// repeat returns the first activity, a conflicting id
+  /// (`client_request_id_conflict`) is refused for good.
   Future<bool> logActivity({
     required String subject,
     String activityType = 'note',
