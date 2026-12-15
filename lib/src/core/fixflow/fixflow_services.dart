@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../di/service_locator.dart';
 import 'fixflow_status_service.dart';
 import 'fixflow_ticket_service.dart';
+import 'fixflow_work_order_service.dart';
 import 'fixflow_work_request_service.dart';
 
 /// FixFlow servis erişimi — `service_locator.dart`'a dokunmadan, ilk
@@ -14,6 +15,7 @@ class FixflowServices {
   static FixflowStatusService? _status;
   static FixflowTicketService? _tickets;
   static FixflowWorkRequestService? _workRequests;
+  static FixflowWorkOrderService? _workOrders;
 
   static SupabaseClient get _client => sl<SupabaseClient>();
 
@@ -26,15 +28,20 @@ class FixflowServices {
   static FixflowWorkRequestService get workRequests =>
       _workRequests ??= FixflowWorkRequestService(supabase: _client);
 
+  static FixflowWorkOrderService get workOrders =>
+      _workOrders ??= FixflowWorkOrderService(supabase: _client);
+
   /// Test/özel kurulum için servisleri değiştir (verilmeyenler korunur).
   static void override({
     FixflowStatusService? status,
     FixflowTicketService? tickets,
     FixflowWorkRequestService? workRequests,
+    FixflowWorkOrderService? workOrders,
   }) {
     if (status != null) _status = status;
     if (tickets != null) _tickets = tickets;
     if (workRequests != null) _workRequests = workRequests;
+    if (workOrders != null) _workOrders = workOrders;
   }
 
   /// Tüm örnekleri bırak (oturum/tenant değişimi, testler).
@@ -42,5 +49,6 @@ class FixflowServices {
     _status = null;
     _tickets = null;
     _workRequests = null;
+    _workOrders = null;
   }
 }
