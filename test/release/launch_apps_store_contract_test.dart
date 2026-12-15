@@ -4,7 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Store / launch contract of the two launch apps (FixFlow, CRM), and the iOS
-/// privacy manifest of every store app (those two plus PMS, PHR, PPM, PEM).
+/// privacy manifest and Xcode Cloud Test action wiring of every store app
+/// (those two plus PMS, PHR, PPM, PEM).
 ///
 /// Reads the native project files as text; nothing is built. Each expectation is
 /// something App Store Connect, Xcode Cloud or Google Play rejects, warns about
@@ -48,9 +49,9 @@ const _apps = [
 ];
 
 /// The other store apps. They link the same shared core, so the same ML Kit
-/// code is in their app binary; only the privacy manifest is under contract
-/// here (§15.5, §15.6). `example` is the scaffold app: no store listing, no
-/// manifest.
+/// code is in their app binary; the privacy manifest (§15.5, §15.6) and what
+/// the Xcode Cloud Test action needs are under contract here. `example` is the
+/// scaffold app: no store listing, no manifest.
 const _otherStoreApps = [
   'example_pms',
   'example_phr',
@@ -417,6 +418,54 @@ void main() {
           );
         }
       });
+    });
+  }
+
+  for (final dir in _otherStoreApps) {
+    test('$dir Xcode Cloud Test action: launch smoke test in the Runner scheme',
+        () {
+      final ios = '$dir/ios';
+      expect(_read('$ios/ci_scripts/ci_post_clone.sh'),
+          contains('tool/ci/xcode-cloud-post-clone.sh $dir'));
+      expect(_read('$ios/RunnerTests/RunnerTests.swift'),
+          contains('func testAppLaunchesWithFlutterView()'));
+      // The shared scheme's Test action runs the test target, not skipped.
+      final scheme =
+          _read('$ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme');
+      expect(
+        scheme,
+        matches(RegExp(r'<TestableReference\s+skipped = "NO"[\s\S]*?'
+            r'BlueprintName = "RunnerTests"')),
+      );
+      // Hosted in the app: the app is launched before the test runs, so a
+      // crash at launch fails the action.
+      final project = _read('$ios/Runner.xcodeproj/project.pbxproj');
+      expect(project, contains('RunnerTests.swift in Sources'));
+      expect(
+        project,
+        contains(r'TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/'
+            r'$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";'),
+      );
+      // The simulator build links ML Kit only through the shared helper.
+      expect(_read('$ios/Podfile'), contains('ptb_mlkit_simulator_patch'));
+    });
+  }
+
+  // PMS is not in this list: its pubspec has no pin and its Podfile.lock is
+  // still the short one (§15.5); Xcode Cloud turns the package manager off
+  // itself, so its workflow is not affected.
+  for (final dir in ['example_phr', 'example_ppm', 'example_pem']) {
+    test('$dir: CocoaPods pinned, Podfile.lock is the full resolution', () {
+      expect(
+        _read('$dir/pubspec.yaml'),
+        matches(RegExp(r'^  config:\n    enable-swift-package-manager: false$',
+            multiLine: true)),
+      );
+      // The short file listed only the pods that have no Swift package; a
+      // plugin with one (shared_preferences) is in the full resolution only.
+      final lock = _read('$dir/ios/Podfile.lock');
+      expect(lock, contains('shared_preferences_foundation'));
+      expect(lock, contains('GoogleMLKit/MLKitCore (9.0.0)'));
     });
   }
 
