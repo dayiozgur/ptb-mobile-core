@@ -1,5 +1,8 @@
 import 'package:get_it/get_it.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../account/device_registry_service.dart';
+import 'core_initializer.dart';
 import '../config/supabase_client_key.dart';
 import '../security/pinning/certificate_pin_guard.dart';
 import '../security/pinning/pin_policy.dart';
@@ -13,6 +16,7 @@ import '../integration/entity_file_link_service.dart';
 import '../ppm/planner_link_service.dart';
 import '../connectivity/connectivity_service.dart';
 import '../connectivity/offline_sync_service.dart';
+import '../connectivity/queue_owner.dart';
 import '../consent/consent_service.dart';
 import '../entitlement/entitlement_service.dart';
 import '../invitation/invitation_service.dart';
@@ -362,6 +366,23 @@ Future<void> setupServiceLocator({
     ),
   );
 
+  // Trusted device registry (account-devices EF, contract v1). Silent until
+  // the server side is deployed; a remote sign-out signs out locally.
+  sl.registerLazySingleton<DeviceRegistryService>(
+    () => DeviceRegistryService(
+      api: SupabaseDeviceRegistryApi(sl<SupabaseClient>()),
+      keyStore: SecureDeviceKeyStore(),
+      info: NativeDeviceInfoSource(),
+      userId: () => sl<SupabaseClient>().auth.currentUser?.id,
+      accessToken: () => sl<SupabaseClient>().auth.currentSession?.accessToken,
+      appCode: () => sl<PlatformContext>().activePlatformCode,
+      appVersion: () async => (await PackageInfo.fromPlatform()).version,
+      pushToken: () =>
+          sl.isRegistered<PushRegistrar>() ? sl<PushRegistrar>().token : null,
+      signOut: CoreInitializer.signOut,
+    ),
+  );
+
   sl.registerLazySingleton<OrgChartService>(
     () => OrgChartService(supabase: sl<SupabaseClient>()),
   );
@@ -378,9 +399,17 @@ Future<void> setupServiceLocator({
   // OFFLINE SYNC SERVICE
   // ============================================
 
+  // Owned queue: each write carries its creator (user + tenant); another
+  // user's writes are held until that user signs in again.
   sl.registerLazySingleton<OfflineSyncService>(
     () => OfflineSyncService(
       connectivityService: sl<ConnectivityService>(),
+      currentOwner: () {
+        final uid = sl<SupabaseClient>().auth.currentUser?.id;
+        if (uid == null || uid.isEmpty) return null;
+        return QueueOwner(uid, sl<TenantService>().currentTenantId);
+      },
+      ownerMemory: SecureQueueOwnerMemory(),
     ),
   );
 

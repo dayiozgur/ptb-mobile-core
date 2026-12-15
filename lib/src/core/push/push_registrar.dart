@@ -30,6 +30,17 @@ class PushRegistrar {
     }
   }
 
+  /// Push token saved for this device in this run (null until the platform
+  /// handed one out). The device registry sends it so the server can link
+  /// the registry row to the push row; it is not stored there.
+  String? get token {
+    try {
+      return _isAndroid ? _fcm().token : _apns.token;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Çıkıştan ÖNCE (oturum açıkken): cihaz satırı `active=false`.
   Future<void> unregister() async {
     if (_isAndroid) {

@@ -133,6 +133,7 @@ export 'src/core/notification/notification_preferences_service.dart';
 // Core - Connectivity (Offline Support)
 export 'src/core/connectivity/connectivity_service.dart';
 export 'src/core/connectivity/offline_sync_service.dart';
+export 'src/core/connectivity/queue_owner.dart';
 export 'src/core/connectivity/client_row_id.dart';
 export 'src/core/connectivity/supabase_replay_dispatcher.dart';
 export 'src/presentation/shell/offline_pending_indicator.dart';
@@ -373,6 +374,7 @@ export 'src/presentation/shell/geofence/geofence_map_card.dart';
 export 'src/presentation/shell/geofence/work_geo_session_card.dart';
 // Hesabım (Account) hub
 export 'src/core/account/account_service.dart';
+export 'src/core/account/device_registry_service.dart';
 export 'src/core/account/models/credit_balance.dart';
 export 'src/core/account/models/credit_transaction.dart';
 export 'src/core/account/models/invoice.dart';
@@ -411,6 +413,7 @@ export 'src/presentation/shell/organization/organization_selector_screen.dart';
 export 'src/presentation/shell/settings/settings_screen.dart';
 export 'src/presentation/shell/settings/security_screen.dart';
 export 'src/presentation/shell/settings/notification_preferences_screen.dart';
+export 'src/presentation/shell/settings/my_devices_screen.dart';
 export 'src/presentation/shell/profile/profile_hub_screen.dart';
 export 'src/presentation/shell/profile/profile_edit_screen.dart';
 export 'src/presentation/shell/home/home_screen.dart';

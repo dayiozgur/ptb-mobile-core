@@ -396,6 +396,13 @@ class CoreInitializer {
         }
       }
 
+      // Step 11c: the offline queue learns who is signed in (restored session
+      // = the last user who signed in on this device). Writes of another user
+      // stay held; writes from an older build are adopted only by that user.
+      if (sessionRestored) {
+        await _bindOfflineQueueOwner(restoredSession: true);
+      }
+
       // Step 12: second factor for a restored session (same rule as sign-in).
       // Without this, an administrator who closed the app on the second-factor
       // screen would reopen it straight into the shell with an aal1 session.
@@ -457,6 +464,8 @@ class CoreInitializer {
         if (orgOk) propagateOrganizationToServices(profile.organizationId!);
       }
 
+      await _bindOfflineQueueOwner();
+
       // Second factor (web step-up guard parity, `fn_my_mfa_requirement`).
       // MfaGate.evaluate never throws; administrators whose requirement cannot
       // be read land on the retry state, everyone else fails open. Guarded
@@ -474,6 +483,18 @@ class CoreInitializer {
     } catch (e) {
       Logger.warning('resolveSessionContext failed: $e');
       return false;
+    }
+  }
+
+  /// Tell the offline queue who is signed in ([OfflineSyncService.bindCurrentOwner]).
+  /// Never throws.
+  static Future<void> _bindOfflineQueueOwner({bool restoredSession = false}) async {
+    try {
+      if (!sl.isRegistered<OfflineSyncService>()) return;
+      await sl<OfflineSyncService>()
+          .bindCurrentOwner(restoredSession: restoredSession);
+    } catch (e) {
+      Logger.warning('Offline queue owner binding failed: $e');
     }
   }
 
@@ -563,6 +584,8 @@ class CoreInitializer {
     _propagateTenantToServices(tenantId);
     clearSubTenantContexts();
     await sl<OrganizationService>().clearOrganization();
+    // Writes queued in this tenant may be sent now; the other tenant's wait.
+    await _bindOfflineQueueOwner();
     Logger.info('Tenant switched (in-app): $tenantId');
     return true;
   }
