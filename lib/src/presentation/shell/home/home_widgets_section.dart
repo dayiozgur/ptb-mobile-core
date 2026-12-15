@@ -119,13 +119,13 @@ class _HomeWidgetsSectionState extends State<HomeWidgetsSection> {
             ),
             IconButton(
               icon: const Icon(Icons.add),
-              tooltip: 'Widget Ekle',
+              tooltip: tOr('mobile.common.add_widget', 'Add widget'),
               onPressed: _openCatalog,
             ),
             if (_widgets.isNotEmpty)
               IconButton(
                 icon: const Icon(Icons.tune),
-                tooltip: 'Düzenle',
+                tooltip: tOr('mobile.ui.edit', 'Edit'),
                 onPressed: _openFull,
               ),
           ],

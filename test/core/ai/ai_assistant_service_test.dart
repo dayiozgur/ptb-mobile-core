@@ -53,7 +53,7 @@ void main() {
       final answer = await service.send('Hi', platformCode: 'PHR');
 
       expect(answer.isError, isTrue);
-      expect(answer.answer, contains('AI şu an kullanılamıyor'));
+      expect(answer.answer, contains('AI is currently unavailable'));
     });
 
     test('unexpected (non-map) body → generic error answer', () async {
@@ -62,7 +62,7 @@ void main() {
       final answer = await service.send('Hi', platformCode: 'PHR');
 
       expect(answer.isError, isTrue);
-      expect(answer.answer, contains('AI asistanına ulaşılamadı'));
+      expect(answer.answer, contains('The AI assistant could not be reached'));
     });
 
     test('FunctionException 503 → friendly no-LLM-key error (not a throw)',
@@ -73,7 +73,7 @@ void main() {
       final answer = await service.send('Hi', platformCode: 'PHR');
 
       expect(answer.isError, isTrue);
-      expect(answer.answer, contains('AI şu an kullanılamıyor'));
+      expect(answer.answer, contains('AI is currently unavailable'));
     });
 
     test('FunctionException other status → diagnostic error carrying the code',

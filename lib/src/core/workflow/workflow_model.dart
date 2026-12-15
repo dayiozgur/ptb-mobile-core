@@ -1,23 +1,28 @@
+import '../localization/translate_or.dart';
+
 /// Workflow durumu
 enum WorkflowStatus {
   /// Taslak
-  draft('DRAFT', 'Taslak'),
+  draft('DRAFT', 'Draft'),
 
   /// Aktif
-  active('ACTIVE', 'Aktif'),
+  active('ACTIVE', 'Active'),
 
   /// Pasif
-  inactive('INACTIVE', 'Pasif'),
+  inactive('INACTIVE', 'Inactive'),
 
   /// Askıda
-  suspended('SUSPENDED', 'Askıda'),
+  suspended('SUSPENDED', 'Suspended'),
 
   /// Arşivlenmiş
-  archived('ARCHIVED', 'Arşivlenmiş');
+  archived('ARCHIVED', 'Archived');
 
   final String value;
-  final String label;
-  const WorkflowStatus(this.value, this.label);
+  final String _label;
+  const WorkflowStatus(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.workflow_status.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.workflow_status.$name', _label);
 
   static WorkflowStatus fromString(String? value) {
     return WorkflowStatus.values.firstWhere(
@@ -30,23 +35,26 @@ enum WorkflowStatus {
 /// Workflow tipi
 enum WorkflowType {
   /// Otomasyon (trigger-action)
-  automation('AUTOMATION', 'Otomasyon'),
+  automation('AUTOMATION', 'Automation'),
 
   /// Zamanlayıcı (scheduled)
-  scheduled('SCHEDULED', 'Zamanlayıcı'),
+  scheduled('SCHEDULED', 'Scheduler'),
 
   /// Manuel (user-triggered)
-  manual('MANUAL', 'Manuel'),
+  manual('MANUAL', 'Manual'),
 
   /// Olay tabanlı (event-driven)
-  eventDriven('EVENT_DRIVEN', 'Olay Tabanlı'),
+  eventDriven('EVENT_DRIVEN', 'Event-driven'),
 
   /// Onay akışı (approval)
-  approval('APPROVAL', 'Onay Akışı');
+  approval('APPROVAL', 'Approval flow');
 
   final String value;
-  final String label;
-  const WorkflowType(this.value, this.label);
+  final String _label;
+  const WorkflowType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.workflow_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.workflow_type.$name', _label);
 
   static WorkflowType fromString(String? value) {
     return WorkflowType.values.firstWhere(
@@ -59,21 +67,24 @@ enum WorkflowType {
 /// Workflow önceliği
 enum WorkflowPriority {
   /// Düşük
-  low('LOW', 'Düşük', 1),
+  low('LOW', 'Low', 1),
 
   /// Normal
   normal('NORMAL', 'Normal', 2),
 
   /// Yüksek
-  high('HIGH', 'Yüksek', 3),
+  high('HIGH', 'High', 3),
 
   /// Kritik
-  critical('CRITICAL', 'Kritik', 4);
+  critical('CRITICAL', 'Critical', 4);
 
   final String value;
-  final String label;
+  final String _label;
   final int level;
-  const WorkflowPriority(this.value, this.label, this.level);
+  const WorkflowPriority(this.value, this._label, this.level);
+
+  /// Localized through the DB keyword `mobile.enum.workflow_priority.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.workflow_priority.$name', _label);
 
   static WorkflowPriority fromString(String? value) {
     return WorkflowPriority.values.firstWhere(
@@ -462,23 +473,26 @@ class Workflow {
 /// Workflow çalıştırma sonucu
 enum WorkflowRunResult {
   /// Başarılı
-  success('SUCCESS', 'Başarılı'),
+  success('SUCCESS', 'Successful'),
 
   /// Başarısız
-  failure('FAILURE', 'Başarısız'),
+  failure('FAILURE', 'Failed'),
 
   /// Kısmi başarılı
-  partial('PARTIAL', 'Kısmi Başarılı'),
+  partial('PARTIAL', 'Partially successful'),
 
   /// İptal edildi
-  cancelled('CANCELLED', 'İptal Edildi'),
+  cancelled('CANCELLED', 'Cancelled'),
 
   /// Timeout
-  timeout('TIMEOUT', 'Zaman Aşımı');
+  timeout('TIMEOUT', 'Timeout');
 
   final String value;
-  final String label;
-  const WorkflowRunResult(this.value, this.label);
+  final String _label;
+  const WorkflowRunResult(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.workflow_run_result.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.workflow_run_result.$name', _label);
 
   static WorkflowRunResult? fromString(String? value) {
     if (value == null) return null;
@@ -492,16 +506,16 @@ enum WorkflowRunResult {
 /// Workflow tetikleyici tipi
 enum TriggerType {
   /// Variable değer değişikliği
-  variableChange('VARIABLE_CHANGE', 'Değişken Değişikliği'),
+  variableChange('VARIABLE_CHANGE', 'Variable change'),
 
   /// Variable eşik geçişi
-  variableThreshold('VARIABLE_THRESHOLD', 'Eşik Geçişi'),
+  variableThreshold('VARIABLE_THRESHOLD', 'Threshold crossing'),
 
   /// Zamanlayıcı
-  schedule('SCHEDULE', 'Zamanlayıcı'),
+  schedule('SCHEDULE', 'Scheduler'),
 
   /// Manuel
-  manual('MANUAL', 'Manuel'),
+  manual('MANUAL', 'Manual'),
 
   /// Webhook
   webhook('WEBHOOK', 'Webhook'),
@@ -513,8 +527,11 @@ enum TriggerType {
   alarm('ALARM', 'Alarm');
 
   final String value;
-  final String label;
-  const TriggerType(this.value, this.label);
+  final String _label;
+  const TriggerType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.trigger_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.trigger_type.$name', _label);
 
   static TriggerType fromString(String? value) {
     return TriggerType.values.firstWhere(
@@ -585,35 +602,38 @@ class WorkflowTrigger {
 /// Workflow eylem tipi
 enum ActionType {
   /// Variable değer yaz
-  writeVariable('WRITE_VARIABLE', 'Değişkene Yaz'),
+  writeVariable('WRITE_VARIABLE', 'Write to variable'),
 
   /// Bildirim gönder
-  sendNotification('SEND_NOTIFICATION', 'Bildirim Gönder'),
+  sendNotification('SEND_NOTIFICATION', 'Send notification'),
 
   /// Email gönder
-  sendEmail('SEND_EMAIL', 'Email Gönder'),
+  sendEmail('SEND_EMAIL', 'Send email'),
 
   /// SMS gönder
-  sendSms('SEND_SMS', 'SMS Gönder'),
+  sendSms('SEND_SMS', 'Send SMS'),
 
   /// Webhook çağır
-  callWebhook('CALL_WEBHOOK', 'Webhook Çağır'),
+  callWebhook('CALL_WEBHOOK', 'Call webhook'),
 
   /// Başka workflow başlat
-  triggerWorkflow('TRIGGER_WORKFLOW', 'Workflow Başlat'),
+  triggerWorkflow('TRIGGER_WORKFLOW', 'Start workflow'),
 
   /// Log yaz
-  writeLog('WRITE_LOG', 'Log Yaz'),
+  writeLog('WRITE_LOG', 'Write log'),
 
   /// Alarm oluştur
-  createAlarm('CREATE_ALARM', 'Alarm Oluştur'),
+  createAlarm('CREATE_ALARM', 'Create alarm'),
 
   /// Gecikme
-  delay('DELAY', 'Gecikme');
+  delay('DELAY', 'Delay');
 
   final String value;
-  final String label;
-  const ActionType(this.value, this.label);
+  final String _label;
+  const ActionType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.action_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.action_type.$name', _label);
 
   static ActionType fromString(String? value) {
     return ActionType.values.firstWhere(
@@ -702,17 +722,20 @@ enum ConditionOperator {
   lte('LTE', '≤'),
 
   /// İçerir
-  contains('CONTAINS', 'içerir'),
+  contains('CONTAINS', 'contains'),
 
   /// Boş
-  isEmpty('IS_EMPTY', 'boş'),
+  isEmpty('IS_EMPTY', 'is empty'),
 
   /// Boş değil
-  isNotEmpty('IS_NOT_EMPTY', 'boş değil');
+  isNotEmpty('IS_NOT_EMPTY', 'is not empty');
 
   final String value;
-  final String symbol;
-  const ConditionOperator(this.value, this.symbol);
+  final String _symbol;
+  const ConditionOperator(this.value, this._symbol);
+
+  /// Localized through the DB keyword `mobile.enum.condition_operator.<entry>`; English fallback.
+  String get symbol => tOr('mobile.enum.condition_operator.$name', _symbol);
 
   static ConditionOperator fromString(String? value) {
     return ConditionOperator.values.firstWhere(

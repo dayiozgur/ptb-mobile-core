@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import 'dyn_widget_helpers.dart';
+import '../../core/localization/translate_or.dart';
 
 /// fl_chart tabanlı dinamik grafik widget'ı.
 ///
@@ -53,7 +54,10 @@ class DynChartWidget extends StatelessWidget {
       case 'donut_chart':
         return _buildPieChart(context);
       default:
-        return _placeholder('Desteklenmeyen grafik: $chartKind', textSecondary);
+        return _placeholder(
+            tOr('mobile.ui.unsupported_chart', 'Unsupported chart: {{kind}}',
+                params: {'kind': chartKind}),
+            textSecondary);
     }
   }
 
@@ -116,7 +120,7 @@ class DynChartWidget extends StatelessWidget {
     final labelField = _resolveLabelField();
     final valueFields = _resolveValueFields(labelField);
     if (valueFields.isEmpty) {
-      return _placeholder('Sayısal seri bulunamadı', textSecondary);
+      return _placeholder(tOr('mobile.ui.no_numeric_series_found', 'No numeric series found'), textSecondary);
     }
 
     final stacked = chartKind == 'stacked_bar';
@@ -227,7 +231,7 @@ class DynChartWidget extends StatelessWidget {
     final labelField = _resolveLabelField();
     final valueFields = _resolveValueFields(labelField);
     if (valueFields.isEmpty) {
-      return _placeholder('Sayısal seri bulunamadı', textSecondary);
+      return _placeholder(tOr('mobile.ui.no_numeric_series_found', 'No numeric series found'), textSecondary);
     }
 
     final area = chartKind == 'area_chart';
@@ -295,7 +299,7 @@ class DynChartWidget extends StatelessWidget {
         ? valueFields.first
         : DynWidgetHelpers.firstNumericKey(rows.first);
     if (valueField == null) {
-      return _placeholder('Sayısal alan bulunamadı', textSecondary);
+      return _placeholder(tOr('mobile.ui.no_numeric_field_found', 'No numeric field found'), textSecondary);
     }
 
     final donut = chartKind == 'donut_chart';

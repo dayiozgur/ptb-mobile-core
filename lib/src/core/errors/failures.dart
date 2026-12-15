@@ -40,7 +40,7 @@ class ServerFailure extends Failure {
 /// Ağ bağlantı hatası
 class NetworkFailure extends Failure {
   const NetworkFailure({
-    super.message = 'İnternet bağlantısı yok',
+    super.message = 'No internet connection',
     super.code = 'NETWORK_ERROR',
     super.originalError,
   });
@@ -49,7 +49,7 @@ class NetworkFailure extends Failure {
 /// Cache hatası
 class CacheFailure extends Failure {
   const CacheFailure({
-    super.message = 'Önbellek hatası',
+    super.message = 'Cache error',
     super.code = 'CACHE_ERROR',
     super.originalError,
   });
@@ -58,7 +58,7 @@ class CacheFailure extends Failure {
 /// Kimlik doğrulama hatası
 class AuthenticationFailure extends Failure {
   const AuthenticationFailure({
-    super.message = 'Kimlik doğrulama hatası',
+    super.message = 'Authentication error',
     super.code = 'AUTH_ERROR',
     super.originalError,
   });
@@ -67,7 +67,7 @@ class AuthenticationFailure extends Failure {
 /// Yetkilendirme hatası
 class AuthorizationFailure extends Failure {
   const AuthorizationFailure({
-    super.message = 'Bu işlem için yetkiniz yok',
+    super.message = 'You do not have permission for this action',
     super.code = 'AUTHORIZATION_ERROR',
     super.originalError,
   });
@@ -91,7 +91,7 @@ class ValidationFailure extends Failure {
 /// Kaynak bulunamadı hatası
 class NotFoundFailure extends Failure {
   const NotFoundFailure({
-    super.message = 'Kaynak bulunamadı',
+    super.message = 'Resource not found',
     super.code = 'NOT_FOUND',
     super.originalError,
   });
@@ -100,7 +100,7 @@ class NotFoundFailure extends Failure {
 /// Timeout hatası
 class TimeoutFailure extends Failure {
   const TimeoutFailure({
-    super.message = 'İstek zaman aşımına uğradı',
+    super.message = 'The request timed out',
     super.code = 'TIMEOUT',
     super.originalError,
   });
@@ -109,7 +109,7 @@ class TimeoutFailure extends Failure {
 /// Bilinmeyen hata
 class UnknownFailure extends Failure {
   const UnknownFailure({
-    super.message = 'Beklenmeyen bir hata oluştu',
+    super.message = 'An unexpected error occurred',
     super.code = 'UNKNOWN_ERROR',
     super.originalError,
   });
@@ -118,7 +118,7 @@ class UnknownFailure extends Failure {
 /// Tenant hatası
 class TenantFailure extends Failure {
   const TenantFailure({
-    super.message = 'Tenant hatası',
+    super.message = 'Tenant error',
     super.code = 'TENANT_ERROR',
     super.originalError,
   });
@@ -127,7 +127,7 @@ class TenantFailure extends Failure {
 /// Biyometrik kimlik doğrulama hatası
 class BiometricFailure extends Failure {
   const BiometricFailure({
-    super.message = 'Biyometrik kimlik doğrulama hatası',
+    super.message = 'Biometric authentication error',
     super.code = 'BIOMETRIC_ERROR',
     super.originalError,
   });
@@ -138,7 +138,7 @@ class RateLimitFailure extends Failure {
   final Duration? retryAfter;
 
   const RateLimitFailure({
-    super.message = 'Çok fazla istek gönderildi',
+    super.message = 'Too many requests',
     super.code = 'RATE_LIMIT',
     super.originalError,
     this.retryAfter,
@@ -151,7 +151,7 @@ class RateLimitFailure extends Failure {
 /// Depolama hatası
 class StorageFailure extends Failure {
   const StorageFailure({
-    super.message = 'Depolama hatası',
+    super.message = 'Storage error',
     super.code = 'STORAGE_ERROR',
     super.originalError,
   });
@@ -160,7 +160,7 @@ class StorageFailure extends Failure {
 /// Platform hatası (iOS/Android spesifik)
 class PlatformFailure extends Failure {
   const PlatformFailure({
-    super.message = 'Platform hatası',
+    super.message = 'Platform error',
     super.code = 'PLATFORM_ERROR',
     super.originalError,
   });

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../tenant/tenant_model.dart';
 import '../utils/logger.dart';
 import 'invitation_model.dart';
+import '../localization/translate_or.dart';
 
 /// Davet Servisi
 ///
@@ -104,7 +105,7 @@ class InvitationService {
       rethrow;
     } on FunctionException catch (e) {
       // EF'in döndürdüğü hata gövdesinden anlamlı mesaj çıkar.
-      final msg = _messageFromFunctionError(e) ?? 'Davet gönderilemedi';
+      final msg = _messageFromFunctionError(e) ?? tOr('mobile.invitation.the_invitation_could_not_be_sent', 'The invitation could not be sent');
       Logger.error('invite-user failed for: $normalizedEmail ($msg)');
       throw InvitationException(msg);
     } catch (e) {

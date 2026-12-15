@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/connectivity/connectivity_service.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/localization_service.dart';
+import '../../../core/localization/translate_or.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 
@@ -207,7 +208,7 @@ class _OfflineBanner extends StatelessWidget {
                       vertical: 4,
                     ),
                     child: Text(
-                      'Tekrar Dene',
+                      tOr('mobile.common.try_again', 'Try again'),
                       style: AppTypography.footnote.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,

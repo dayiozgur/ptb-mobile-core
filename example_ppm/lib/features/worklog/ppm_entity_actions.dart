@@ -51,7 +51,7 @@ Future<void> _editStoryPoints(BuildContext ctx, String entityId, num? current,
         autofocus: true,
         keyboardType: TextInputType.number,
         decoration: InputDecoration(
-          hintText: ppmT('ppm.story_points.hint', 'Puan (boş = temizle)'),
+          hintText: ppmT('ppm.story_points.hint', 'Points (empty = clear)'),
           isDense: true,
           border: const OutlineInputBorder(),
         ),
@@ -59,10 +59,10 @@ Future<void> _editStoryPoints(BuildContext ctx, String entityId, num? current,
       actions: [
         TextButton(
             onPressed: () => Navigator.of(dctx).pop(null),
-            child: Text(ppmT('ppm.common.cancel', 'Vazgeç'))),
+            child: Text(ppmT('ppm.common.cancel', 'Cancel'))),
         TextButton(
             onPressed: () => Navigator.of(dctx).pop(controller.text.trim()),
-            child: Text(ppmT('ppm.common.save', 'Kaydet'))),
+            child: Text(ppmT('ppm.common.save', 'Save'))),
       ],
     ),
   );
@@ -71,7 +71,7 @@ Future<void> _editStoryPoints(BuildContext ctx, String entityId, num? current,
   if (result.isNotEmpty && (points == null || points < 0)) {
     if (!ctx.mounted) return;
     ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-        content: Text(ppmT('ppm.story_points.invalid', 'Geçersiz puan'))));
+        content: Text(ppmT('ppm.story_points.invalid', 'Invalid points'))));
     return;
   }
   final outcome = await sl<EntityDataService>()
@@ -79,11 +79,10 @@ Future<void> _editStoryPoints(BuildContext ctx, String entityId, num? current,
   if (!ctx.mounted) return;
   ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
       content: Text(switch (outcome) {
-    WriteOutcome.ok =>
-      ppmT('ppm.story_points.saved', 'Story point güncellendi ✓'),
+    WriteOutcome.ok => ppmT('ppm.story_points.saved', 'Story points updated ✓'),
     WriteOutcome.denied => ppmT('ppm.permission.issue_edit_denied',
-        'Bu projede iş kaydını düzenleme yetkiniz yok.'),
-    WriteOutcome.failed => ppmT('ppm.common.action_failed', 'İşlem başarısız'),
+        'You are not allowed to edit work items in this project.'),
+    WriteOutcome.failed => ppmT('ppm.common.action_failed', 'Action failed'),
   })));
   if (outcome.isOk) await reload();
 }
@@ -162,14 +161,14 @@ class _LogWorkSheetState extends State<_LogWorkSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(ppmT('ppm.worklog.title', 'Efor Kaydet'),
+          Text(ppmT('ppm.worklog.title', 'Log effort'),
               style: AppTypography.headline),
           const SizedBox(height: AppSpacing.md),
           TextField(
             controller: _hours,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-                labelText: ppmT('ppm.worklog.hours', 'Harcanan saat *'),
+                labelText: ppmT('ppm.worklog.hours', 'Hours spent *'),
                 isDense: true,
                 border: const OutlineInputBorder()),
           ),
@@ -178,7 +177,7 @@ class _LogWorkSheetState extends State<_LogWorkSheet> {
             controller: _remaining,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-                labelText: ppmT('ppm.worklog.remaining', 'Kalan tahmin (saat)'),
+                labelText: ppmT('ppm.worklog.remaining', 'Remaining estimate (hours)'),
                 isDense: true,
                 border: const OutlineInputBorder()),
           ),
@@ -187,7 +186,7 @@ class _LogWorkSheetState extends State<_LogWorkSheet> {
             controller: _note,
             maxLines: 2,
             decoration: InputDecoration(
-                labelText: ppmT('ppm.common.note', 'Not'),
+                labelText: ppmT('ppm.common.note', 'Note'),
                 isDense: true,
                 border: const OutlineInputBorder()),
           ),
@@ -199,7 +198,7 @@ class _LogWorkSheetState extends State<_LogWorkSheet> {
                     height: 18,
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(ppmT('ppm.common.save', 'Kaydet')),
+                : Text(ppmT('ppm.common.save', 'Save')),
           ),
           const SizedBox(height: AppSpacing.md),
           _WorklogHistory(future: _history),
@@ -227,8 +226,8 @@ class _WorklogHistory extends StatelessWidget {
           return AppLoadFailedView(
             error: snap.error,
             compact: true,
-            message: ppmT(
-                'ppm.worklog.history_load_failed', 'Efor geçmişi yüklenemedi.'),
+            message: ppmT('ppm.worklog.history_load_failed',
+                'The work log history could not be loaded.'),
           );
         }
         final logs = snap.data ?? const <WorklogEntry>[];
@@ -237,7 +236,7 @@ class _WorklogHistory extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(ppmT('ppm.worklog.history', 'Efor geçmişi'),
+            Text(ppmT('ppm.worklog.history', 'Work log history'),
                 style: AppTypography.caption1),
             const SizedBox(height: AppSpacing.xs),
             for (final w in shown)

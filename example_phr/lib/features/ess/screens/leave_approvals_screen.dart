@@ -28,7 +28,8 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
     return null;
   }
 
-  Future<void> _decide(int index, Map<String, dynamic> row, bool approve) async {
+  Future<void> _decide(
+      int index, Map<String, dynamic> row, bool approve) async {
     final leaveRequestId = _leaveRequestId(row);
     if (leaveRequestId == null) return;
 
@@ -49,8 +50,8 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(approve
-                ? essT('hr.leave.approved_ok', 'Talep onaylandı')
-                : essT('hr.leave.rejected_ok', 'Talep reddedildi')),
+                ? essT('hr.leave.approved_ok', 'Request approved')
+                : essT('hr.leave.rejected_ok', 'Request rejected')),
             backgroundColor: AppColors.success,
           ),
         );
@@ -65,7 +66,7 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
             // Refused for this role → translated "no permission"; never the raw
             // exception text.
             content: Text(AccessErrors.actionMessage(e,
-                fallback: essT('hr.leave.decide_failed', 'İşlem başarısız'))),
+                fallback: essT('hr.leave.decide_failed', 'Action failed'))),
             backgroundColor: AppColors.error,
           ),
         );
@@ -90,7 +91,7 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(essT('common.cancel', 'İptal')),
+            child: Text(essT('common.cancel', 'Cancel')),
           ),
           TextButton(
             onPressed: () {
@@ -98,7 +99,7 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
               if (t.length < 3) return; // web ile aynı: min 3 karakter
               Navigator.of(ctx).pop(t);
             },
-            child: Text(essT('common.reject', 'Reddet')),
+            child: Text(essT('common.reject', 'Reject')),
           ),
         ],
       ),
@@ -110,7 +111,7 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.leave.approvals_title', 'İzin Onayları'),
+      title: essT('hr.leave.approvals_title', 'Leave approvals'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -118,10 +119,11 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
       child: AsyncView<List<Map<String, dynamic>>>(
         controller: _ctrl,
         load: () => hrEssService.pendingLeaveApprovals(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.task_alt,
-        emptyTitle: essT('hr.leave.no_pending', 'Bekleyen onay yok'),
+        emptyTitle: essT('hr.leave.no_pending', 'No pending approvals'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -231,7 +233,7 @@ class _ApprovalCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: AppButton(
-                            label: essT('common.approve', 'Onayla'),
+                            label: essT('common.approve', 'Approve'),
                             variant: AppButtonVariant.primary,
                             size: AppButtonSize.small,
                             icon: Icons.check,
@@ -241,7 +243,7 @@ class _ApprovalCard extends StatelessWidget {
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: AppButton(
-                            label: essT('common.reject', 'Reddet'),
+                            label: essT('common.reject', 'Reject'),
                             variant: AppButtonVariant.secondary,
                             size: AppButtonSize.small,
                             icon: Icons.close,
@@ -258,7 +260,8 @@ class _ApprovalCard extends StatelessWidget {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      essT('hr.leave.action_soon', 'Onay işlemi yakında'),
+                      essT('hr.leave.action_soon',
+                          'Approval action coming soon'),
                       style: AppTypography.caption1
                           .copyWith(color: AppColors.tertiaryLabel(context)),
                     ),

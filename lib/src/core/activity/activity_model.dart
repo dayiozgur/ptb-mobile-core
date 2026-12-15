@@ -1,19 +1,24 @@
+import '../localization/translate_or.dart';
+
 /// Aktivite aksiyonları
 enum ActivityAction {
-  create('create', 'Oluşturma'),
-  read('read', 'Görüntüleme'),
-  update('update', 'Güncelleme'),
-  delete('delete', 'Silme'),
-  login('login', 'Giriş'),
-  logout('logout', 'Çıkış'),
-  export_('export', 'Dışa Aktarma'),
-  import_('import', 'İçe Aktarma'),
-  enable('enable', 'Etkinleştirme'),
-  disable('disable', 'Devre Dışı Bırakma');
+  create('create', 'Create'),
+  read('read', 'View'),
+  update('update', 'Update'),
+  delete('delete', 'Delete'),
+  login('login', 'Sign in'),
+  logout('logout', 'Sign out'),
+  export_('export', 'Export'),
+  import_('import', 'Import'),
+  enable('enable', 'Enable'),
+  disable('disable', 'Disable');
 
   final String value;
-  final String displayName;
-  const ActivityAction(this.value, this.displayName);
+  final String _displayName;
+  const ActivityAction(this.value, this._displayName);
+
+  /// Localized through the DB keyword `mobile.enum.activity_action.<entry>`; English fallback.
+  String get displayName => tOr('mobile.enum.activity_action.$name', _displayName);
 
   static ActivityAction fromString(String value) {
     return ActivityAction.values.firstWhere(
@@ -26,18 +31,21 @@ enum ActivityAction {
 /// Entity türleri
 enum EntityType {
   tenant('tenant', 'Tenant'),
-  organization('organization', 'Organizasyon'),
+  organization('organization', 'Organization'),
   site('site', 'Site'),
-  unit('unit', 'Alan'),
-  user('user', 'Kullanıcı'),
-  invitation('invitation', 'Davet'),
-  profile('profile', 'Profil'),
-  settings('settings', 'Ayarlar'),
-  other('other', 'Diğer');
+  unit('unit', 'Area'),
+  user('user', 'User'),
+  invitation('invitation', 'Invitation'),
+  profile('profile', 'Profile'),
+  settings('settings', 'Settings'),
+  other('other', 'Other');
 
   final String value;
-  final String displayName;
-  const EntityType(this.value, this.displayName);
+  final String _displayName;
+  const EntityType(this.value, this._displayName);
+
+  /// Localized through the DB keyword `mobile.enum.entity_type.<entry>`; English fallback.
+  String get displayName => tOr('mobile.enum.entity_type.$name', _displayName);
 
   static EntityType fromString(String value) {
     return EntityType.values.firstWhere(
@@ -146,15 +154,18 @@ class ActivityLog {
 
     switch (action) {
       case ActivityAction.login:
-        return 'Sisteme giriş yapıldı';
+        return tOr('mobile.activity.signed_in_to_the_system', 'Signed in to the system');
       case ActivityAction.logout:
-        return 'Sistemden çıkış yapıldı';
+        return tOr('mobile.activity.signed_out_of_the_system', 'Signed out of the system');
       case ActivityAction.create:
-        return '${entityType.displayName} oluşturuldu${entityName != null ? ': $entityName' : ''}';
+        return tOr('mobile.activity.entity_created', '{{entity}} created', params: {'entity': entityType.displayName}) +
+            (entityName != null ? ': $entityName' : '');
       case ActivityAction.update:
-        return '${entityType.displayName} güncellendi${entityName != null ? ': $entityName' : ''}';
+        return tOr('mobile.activity.entity_updated', '{{entity}} updated', params: {'entity': entityType.displayName}) +
+            (entityName != null ? ': $entityName' : '');
       case ActivityAction.delete:
-        return '${entityType.displayName} silindi${entityName != null ? ': $entityName' : ''}';
+        return tOr('mobile.activity.entity_deleted', '{{entity}} deleted', params: {'entity': entityType.displayName}) +
+            (entityName != null ? ': $entityName' : '');
       default:
         return '$entityText $actionText';
     }
@@ -166,13 +177,16 @@ class ActivityLog {
     final difference = now.difference(createdAt);
 
     if (difference.inSeconds < 60) {
-      return 'Az önce';
+      return tOr('mobile.activity.just_now', 'Just now');
     } else if (difference.inMinutes < 60) {
-      return '${difference.inMinutes} dakika önce';
+      return tOr('mobile.activity.relative_minutes_ago', '{{n}} min ago',
+          params: {'n': difference.inMinutes});
     } else if (difference.inHours < 24) {
-      return '${difference.inHours} saat önce';
+      return tOr('mobile.activity.relative_hours_ago', '{{n}} h ago',
+          params: {'n': difference.inHours});
     } else if (difference.inDays < 7) {
-      return '${difference.inDays} gün önce';
+      return tOr('mobile.activity.relative_days_ago', '{{n}} d ago',
+          params: {'n': difference.inDays});
     } else {
       return '${createdAt.day}.${createdAt.month}.${createdAt.year}';
     }

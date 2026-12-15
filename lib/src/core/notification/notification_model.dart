@@ -1,21 +1,25 @@
 import '../navigation/in_app_route.dart';
 import '../utils/relative_time.dart';
+import '../localization/translate_or.dart';
 
 /// Bildirim türleri (mevcut DB şemasına uygun)
 enum NotificationType {
   /// Uyarı bildirimi
-  alert('ALERT', 'Uyarı'),
+  alert('ALERT', 'Alert'),
 
   /// Hatırlatma bildirimi
-  reminder('REMINDER', 'Hatırlatma'),
+  reminder('REMINDER', 'Reminder'),
 
   /// Bilgi bildirimi
-  info('INFO', 'Bilgi');
+  info('INFO', 'Info');
 
   final String value;
-  final String label;
+  final String _label;
 
-  const NotificationType(this.value, this.label);
+  const NotificationType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.notification_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.notification_type.$name', _label);
 
   static NotificationType? fromString(String? value) {
     if (value == null) return null;
@@ -28,20 +32,23 @@ enum NotificationType {
 
 /// Entity türleri (mevcut DB şemasına uygun)
 enum NotificationEntityType {
-  invoice('INVOICE', 'Fatura'),
-  production('PRODUCTION', 'Üretim'),
-  product('PRODUCT', 'Ürün'),
-  blueprint('BLUEPRINT', 'Şablon'),
-  productionOrder('PRODUCTION_ORDER', 'Üretim Siparişi'),
-  controller('CONTROLLER', 'Kontrol Cihazı'),
-  provider('PROVIDER', 'Tedarikçi'),
-  item('ITEM', 'Öğe'),
-  unit('UNIT', 'Alan');
+  invoice('INVOICE', 'Invoice'),
+  production('PRODUCTION', 'Production'),
+  product('PRODUCT', 'Product'),
+  blueprint('BLUEPRINT', 'Template'),
+  productionOrder('PRODUCTION_ORDER', 'Production order'),
+  controller('CONTROLLER', 'Controller'),
+  provider('PROVIDER', 'Supplier'),
+  item('ITEM', 'Item'),
+  unit('UNIT', 'Area');
 
   final String value;
-  final String label;
+  final String _label;
 
-  const NotificationEntityType(this.value, this.label);
+  const NotificationEntityType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.notification_entity_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.notification_entity_type.$name', _label);
 
   static NotificationEntityType? fromString(String? value) {
     if (value == null) return null;
@@ -64,10 +71,10 @@ class NotificationPriority {
   static const NotificationPriority urgent = NotificationPriority(11);
 
   String get label {
-    if (value <= 2) return 'Düşük';
-    if (value <= 5) return 'Normal';
-    if (value <= 8) return 'Yüksek';
-    return 'Acil';
+    if (value <= 2) return tOr('mobile.notification.low', 'Low');
+    if (value <= 5) return tOr('mobile.notification.normal', 'Normal');
+    if (value <= 8) return tOr('mobile.notification.high', 'High');
+    return tOr('mobile.notification.urgent', 'Urgent');
   }
 
   bool get isLow => value <= 2;

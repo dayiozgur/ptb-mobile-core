@@ -52,7 +52,7 @@ void main() {
 
   testWidgets('Kalın toolbar butonu markdown ** ekler', (tester) async {
     final emitted = await pump(tester);
-    await tester.tap(find.byTooltip('Kalın'));
+    await tester.tap(find.byTooltip('Bold'));
     await tester.pump();
     expect(emitted.isNotEmpty, isTrue);
     expect(emitted.last.toString(), contains('**'));
@@ -84,6 +84,6 @@ void main() {
         ),
       ),
     );
-    expect(find.byTooltip('Kalın'), findsNothing);
+    expect(find.byTooltip('Bold'), findsNothing);
   });
 }

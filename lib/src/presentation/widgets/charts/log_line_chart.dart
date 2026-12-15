@@ -7,6 +7,7 @@ import '../../../core/localization/localization_service.dart';
 import '../../../core/iot_log/iot_log_stats_model.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/localization/translate_or.dart';
 
 /// Log line chart konfigürasyonu
 class LogChartConfig {
@@ -105,7 +106,7 @@ class _LogLineChartState extends State<LogLineChart> {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Yeterli veri yok',
+                tOr('mobile.common.not_enough_data', 'Not enough data'),
                 style: TextStyle(
                   fontSize: 14,
                   color: AppColors.textSecondary(brightness),

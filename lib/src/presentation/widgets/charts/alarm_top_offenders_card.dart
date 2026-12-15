@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/localization_service.dart';
 import '../../../core/time/app_clock.dart';
+import '../../../core/localization/translate_or.dart';
 
 /// En sik tekrarlayan alarmlar listesi (Top N)
 ///
@@ -30,7 +31,7 @@ class AlarmTopOffendersCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Text(
-            'Alarm verisi bulunamadi',
+            tOr('mobile.common.no_alarm_data_found', 'No alarm data found'),
             style: TextStyle(
               fontSize: 14,
               color: AppColors.textSecondary(brightness),

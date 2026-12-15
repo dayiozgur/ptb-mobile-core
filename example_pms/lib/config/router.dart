@@ -394,8 +394,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     // Error page
     errorBuilder: (context, state) => Scaffold(
       body: AppErrorView(
-        title: 'Sayfa Bulunamadı',
-        message: 'Aradığınız sayfa mevcut değil: ${state.matchedLocation}',
+        title: tOr('mobile.pms.page_not_found', 'Page not found'),
+        message: tOr('mobile.pms.the_page_you_are_looking_for_does_not_e', 'The page you are looking for does not exist: {{location}}',
+            params: {'location': state.matchedLocation}),
         actionLabel: 'Dashboard\'a Git',
         onAction: () => context.go('/main'),
       ),

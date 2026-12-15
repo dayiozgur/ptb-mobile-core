@@ -1,3 +1,4 @@
+import '../localization/translate_or.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Authentication sonuç durumları
@@ -215,10 +216,10 @@ class AuthError {
 
   /// Network hatası
   factory AuthError.network() {
-    return const AuthError(
+    return AuthError(
       type: AuthErrorType.networkError,
       status: AuthStatus.error,
-      message: 'İnternet bağlantısı yok',
+      message: tOr('mobile.auth.error.network', 'No internet connection'),
     );
   }
 
@@ -281,25 +282,30 @@ class AuthError {
   static String _getLocalizedMessage(AuthErrorType type, String original) {
     switch (type) {
       case AuthErrorType.invalidCredentials:
-        return 'Email veya şifre hatalı';
+        return tOr('mobile.auth.error.invalid_credentials',
+            'Incorrect email or password');
       case AuthErrorType.userNotFound:
-        return 'Kullanıcı bulunamadı';
+        return tOr('mobile.auth.error.user_not_found', 'User not found');
       case AuthErrorType.emailAlreadyInUse:
-        return 'Bu email adresi zaten kayıtlı';
+        return tOr('mobile.auth.error.email_in_use',
+            'This email address is already registered');
       case AuthErrorType.weakPassword:
-        return 'Şifre çok zayıf. En az 8 karakter, büyük-küçük harf ve rakam içermelidir';
+        return tOr('mobile.auth.error.weak_password',
+            'Password is too weak. Use at least 8 characters with upper- and lowercase letters and a digit');
       case AuthErrorType.invalidEmail:
-        return 'Geçersiz email adresi';
+        return tOr('mobile.auth.error.invalid_email', 'Invalid email address');
       case AuthErrorType.invalidToken:
-        return 'Geçersiz token';
+        return tOr('mobile.auth.error.invalid_token', 'Invalid token');
       case AuthErrorType.tokenExpired:
-        return 'Oturum süresi doldu, lütfen tekrar giriş yapın';
+        return tOr('mobile.auth.error.token_expired',
+            'Your session has expired. Please sign in again');
       case AuthErrorType.tooManyRequests:
-        return 'Çok fazla deneme yaptınız. Lütfen biraz bekleyin';
+        return tOr('mobile.auth.error.too_many_requests',
+            'Too many attempts. Please wait a moment');
       case AuthErrorType.networkError:
-        return 'İnternet bağlantısı yok';
+        return tOr('mobile.auth.error.network', 'No internet connection');
       case AuthErrorType.serverError:
-        return 'Sunucu hatası oluştu';
+        return tOr('mobile.auth.error.server', 'A server error occurred');
       case AuthErrorType.unknown:
         return original;
     }
@@ -324,7 +330,9 @@ class PasswordResetResult {
   factory PasswordResetResult.success({String? message}) {
     return PasswordResetResult._(
       isSuccess: true,
-      message: message ?? 'Şifre sıfırlama linki email adresinize gönderildi',
+      message: message ??
+          tOr('mobile.auth.reset_link_sent',
+              'A password reset link has been sent to your email address'),
     );
   }
 

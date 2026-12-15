@@ -1,13 +1,18 @@
+import '../localization/translate_or.dart';
+
 /// Todo durumu
 enum TodoStatus {
-  pending('pending', 'Beklemede'),
-  inProgress('in_progress', 'Devam Ediyor'),
-  completed('completed', 'Tamamlandi'),
-  cancelled('cancelled', 'Iptal Edildi');
+  pending('pending', 'On hold'),
+  inProgress('in_progress', 'In progress'),
+  completed('completed', 'Completed'),
+  cancelled('cancelled', 'Cancelled');
 
   final String value;
-  final String label;
-  const TodoStatus(this.value, this.label);
+  final String _label;
+  const TodoStatus(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.todo_status.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.todo_status.$name', _label);
 
   static TodoStatus fromString(String? value) {
     return TodoStatus.values.firstWhere(
@@ -22,14 +27,17 @@ enum TodoStatus {
 
 /// Todo onceligi
 enum TodoPriority {
-  low('low', 'Dusuk'),
-  medium('medium', 'Orta'),
-  high('high', 'Yuksek'),
-  urgent('urgent', 'Acil');
+  low('low', 'Low'),
+  medium('medium', 'Medium'),
+  high('high', 'High'),
+  urgent('urgent', 'Urgent');
 
   final String value;
-  final String label;
-  const TodoPriority(this.value, this.label);
+  final String _label;
+  const TodoPriority(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.todo_priority.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.todo_priority.$name', _label);
 
   static TodoPriority fromString(String? value) {
     return TodoPriority.values.firstWhere(

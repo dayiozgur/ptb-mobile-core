@@ -25,8 +25,8 @@ void main() {
     });
 
     test('label property returns Turkish label', () {
-      expect(CalendarEventType.maintenance.label, 'Bakım');
-      expect(CalendarEventType.meeting.label, 'Toplantı');
+      expect(CalendarEventType.maintenance.label, 'Maintenance');
+      expect(CalendarEventType.meeting.label, 'Meeting');
     });
   });
 
@@ -126,13 +126,13 @@ void main() {
     });
 
     test('durationFormatted returns correct string', () {
-      expect(event.durationFormatted, '2 saat 0 dk');
+      expect(event.durationFormatted, '2 h 0 min');
 
       // Test with shorter duration
       final shortEvent = event.copyWith(
         endTime: startTime.add(const Duration(minutes: 30)),
       );
-      expect(shortEvent.durationFormatted, '30 dk');
+      expect(shortEvent.durationFormatted, '30 min');
     });
 
     test('isPast returns correct value', () {
@@ -296,15 +296,15 @@ void main() {
     test('formattedTime returns correct string', () {
       expect(
         const EventReminder(id: '1', minutesBefore: 15).formattedTime,
-        '15 dakika önce',
+        '15 min before',
       );
       expect(
         const EventReminder(id: '2', minutesBefore: 60).formattedTime,
-        '1 saat önce',
+        '1 h before',
       );
       expect(
         const EventReminder(id: '3', minutesBefore: 1440).formattedTime,
-        '1 gün önce',
+        '1 d before',
       );
     });
 

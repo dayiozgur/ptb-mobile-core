@@ -148,8 +148,8 @@ void main() {
       await tester.enterText(find.byKey(const Key('lead-convert-amount')), '');
       await _tapKey(tester, const Key('lead-convert-next'));
       expect(find.byKey(const Key('lead-convert-submit')), findsNothing);
-      expect(find.text('Required'), findsNothing); // fallback text shown instead
-      expect(find.text('Zorunlu'), findsOneWidget);
+      expect(find.text('Zorunlu'), findsNothing); // old Turkish fallback is gone
+      expect(find.text('Required'), findsOneWidget);
     });
   });
 
@@ -218,7 +218,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('deal-reason-confirm')));
       await tester.pumpAndSettle();
-      expect(find.text('Lütfen bir neden seçin.'), findsOneWidget);
+      expect(find.text('Please choose a reason.'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('deal-reason-budget')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('deal-reason-confirm')));

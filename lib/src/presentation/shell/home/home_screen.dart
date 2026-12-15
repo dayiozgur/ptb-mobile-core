@@ -89,7 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final code = sl<PlatformContext>().activePlatformCode;
       if (code != null && code.trim().isNotEmpty) return code.trim();
     } catch (_) {}
-    return 'Ana Sayfa';
+    return tOr('mobile.common.home', 'Home');
   }
 
   @override
@@ -126,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return MetricCard(
       title: 'Alarm',
       value: '${_alarmCount ?? 0}',
-      subtitle: 'Aktif',
+      subtitle: tOr('mobile.ui.active', 'Active'),
       icon: Icons.warning_amber_outlined,
       color: AppColors.error,
     );

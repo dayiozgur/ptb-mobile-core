@@ -11,6 +11,7 @@ import '../tenant/tenant_service.dart';
 import '../user/profile_service.dart';
 import '../user/user_profile.dart';
 import '../utils/logger.dart';
+import '../localization/translate_or.dart';
 
 /// Storage yükleme bağlamı — çözülmüş `platformCode`/`tenant`/`org`.
 class _StorageContext {
@@ -686,7 +687,9 @@ class FileStorageService {
       final fileSize = await file.length();
       if (fileSize > maxFileSizeMB * 1024 * 1024) {
         return UploadResult.failure(
-          'Dosya boyutu ${maxFileSizeMB}MB\'dan büyük olamaz',
+          tOr('mobile.storage.file_too_large',
+            'The file size cannot exceed {{mb}} MB',
+            params: {'mb': maxFileSizeMB}),
         );
       }
 
@@ -806,7 +809,9 @@ class FileStorageService {
     try {
       if (bytes.length > maxFileSizeMB * 1024 * 1024) {
         return UploadResult.failure(
-          'Dosya boyutu ${maxFileSizeMB}MB\'dan büyük olamaz',
+          tOr('mobile.storage.file_too_large',
+            'The file size cannot exceed {{mb}} MB',
+            params: {'mb': maxFileSizeMB}),
         );
       }
 

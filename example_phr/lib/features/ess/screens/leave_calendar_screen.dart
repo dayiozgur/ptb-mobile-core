@@ -34,19 +34,13 @@ const List<Color> _typePalette = [
 
 Color _colorForType(String? typeId) {
   if (typeId == null || typeId.isEmpty) return _typePalette.first;
-  final h = typeId.codeUnits.fold<int>(0, (a, c) => (a + c) % _typePalette.length);
+  final h =
+      typeId.codeUnits.fold<int>(0, (a, c) => (a + c) % _typePalette.length);
   return _typePalette[h];
 }
 
-const List<String> _weekdayLabels = [
-  'Pzt',
-  'Sal',
-  'Çar',
-  'Per',
-  'Cum',
-  'Cmt',
-  'Paz',
-];
+List<String> get _weekdayLabels =>
+    List.generate(7, (i) => DateNames.weekdayShort(i + 1));
 
 class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
   bool _isLoading = true;
@@ -108,7 +102,8 @@ class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
       Logger.error('Failed to load leave calendar', e);
       if (mounted) {
         setState(() {
-          _errorMessage = essT('common.data_load_error', 'Veriler yüklenemedi');
+          _errorMessage = essT(
+              'common.data_load_error', 'An error occurred while loading data');
           _isLoading = false;
         });
       }
@@ -132,14 +127,15 @@ class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
       if (s == null || en == null) return false;
       return !s.isAfter(_monthEnd) && !en.isBefore(_month);
     }).toList()
-      ..sort((a, b) => (a.startDate ?? _month).compareTo(b.startDate ?? _month));
+      ..sort(
+          (a, b) => (a.startDate ?? _month).compareTo(b.startDate ?? _month));
     return list;
   }
 
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.leave.calendar_title', 'İzin Takvimi'),
+      title: essT('hr.leave.calendar_title', 'Leave calendar'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _loadData),
@@ -227,8 +223,7 @@ class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
       children: days.map((day) {
         final inMonth = day.month == _month.month;
         final isToday = _sameDay(day, today);
-        final dayEntries =
-            _entries.where((e) => e.coversDay(day)).toList();
+        final dayEntries = _entries.where((e) => e.coversDay(day)).toList();
         final dotColors = <Color>[];
         for (final e in dayEntries) {
           final c = _colorForType(e.leaveTypeId);
@@ -253,7 +248,7 @@ class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
         child: Center(
           child: AppEmptyState(
             icon: Icons.event_available_outlined,
-            title: essT('hr.leave.calendar_empty', 'Bu ay izin bulunmuyor'),
+            title: essT('hr.leave.calendar_empty', 'No leave this month'),
           ),
         ),
       );
@@ -262,7 +257,7 @@ class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          essT('hr.leave.calendar_month_list', 'Bu ayki izinler'),
+          essT('hr.leave.calendar_month_list', 'Leave this month'),
           style: AppTypography.footnote
               .copyWith(color: AppColors.secondaryLabel(context)),
         ),
@@ -365,7 +360,7 @@ class _LeaveEntryCard extends StatelessWidget {
                 children: [
                   Text(
                     entry.staffName ??
-                        essT('hr.leave.calendar_someone', 'Personel'),
+                        essT('hr.leave.calendar_someone', 'Someone'),
                     style: AppTypography.subheadline,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

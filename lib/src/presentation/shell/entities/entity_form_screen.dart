@@ -209,7 +209,7 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
       setState(() => _dirty = false); // kaydedildi → çıkış uyarısı yok
       AppSnackbar.success(
         context,
-        message: _t('entity.saved', 'Kayıt başarıyla kaydedildi'),
+        message: _t('entity.saved', 'Record saved'),
       );
       if (context.canPop()) {
         context.pop();
@@ -236,7 +236,8 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
         message: quota
             ? sl<LocalizationService>().translate('quota.exceeded')
             : AccessErrors.actionMessage(e,
-                fallback: _t('entity.save_failed', 'Kayıt kaydedilemedi')),
+                fallback:
+                    _t('entity.save_failed', 'Could not save the record')),
       );
       setState(() => _submitting = false);
     }
@@ -247,10 +248,10 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
     final lang = sl<LocalizationService>().currentLocale.languageCode;
     final name = config != null ? config.localizedName(lang) : widget.typeCode;
     if (_isCreate) {
-      final tpl = _t('entity.create_title', 'Yeni {name}');
+      final tpl = _t('entity.create_title', 'New {name}');
       return tpl.replaceAll('{name}', name);
     }
-    final tpl = _t('entity.edit_title', '{name} Düzenle');
+    final tpl = _t('entity.edit_title', 'Edit {name}');
     return tpl.replaceAll('{name}', name);
   }
 
@@ -285,7 +286,7 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
       return Center(
         child: AppEmptyState(
           icon: Icons.inbox_outlined,
-          title: _t('common.no_records', 'Kayıt bulunamadı'),
+          title: _t('common.no_records', 'No records'),
         ),
       );
     }
@@ -295,7 +296,7 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
       return Center(
         child: AppEmptyState(
           icon: Icons.description_outlined,
-          title: _t('entity.no_form', 'Bu tip için form tanımlı değil'),
+          title: _t('entity.no_form', 'No form defined for this type'),
         ),
       );
     }

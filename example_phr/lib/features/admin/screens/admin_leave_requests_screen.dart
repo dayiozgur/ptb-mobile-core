@@ -56,8 +56,8 @@ class _AdminLeaveRequestsScreenState extends State<AdminLeaveRequestsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(approve
-                ? essT('hr.leave.approved_ok', 'Talep onaylandı')
-                : essT('hr.leave.rejected_ok', 'Talep reddedildi')),
+                ? essT('hr.leave.approved_ok', 'Request approved')
+                : essT('hr.leave.rejected_ok', 'Request rejected')),
             backgroundColor: AppColors.success,
           ),
         );
@@ -72,7 +72,7 @@ class _AdminLeaveRequestsScreenState extends State<AdminLeaveRequestsScreen> {
             // Refused for this role → translated "no permission"; never the raw
             // exception text.
             content: Text(AccessErrors.actionMessage(e,
-                fallback: essT('hr.leave.decide_failed', 'İşlem başarısız'))),
+                fallback: essT('hr.leave.decide_failed', 'Action failed'))),
             backgroundColor: AppColors.error,
           ),
         );
@@ -97,7 +97,7 @@ class _AdminLeaveRequestsScreenState extends State<AdminLeaveRequestsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(essT('common.cancel', 'İptal')),
+            child: Text(essT('common.cancel', 'Cancel')),
           ),
           TextButton(
             onPressed: () {
@@ -105,7 +105,7 @@ class _AdminLeaveRequestsScreenState extends State<AdminLeaveRequestsScreen> {
               if (t.length < 3) return; // web ile aynı: min 3 karakter
               Navigator.of(ctx).pop(t);
             },
-            child: Text(essT('common.reject', 'Reddet')),
+            child: Text(essT('common.reject', 'Reject')),
           ),
         ],
       ),
@@ -117,7 +117,7 @@ class _AdminLeaveRequestsScreenState extends State<AdminLeaveRequestsScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.leave.all_requests_title', 'Tüm İzin Talepleri'),
+      title: essT('hr.leave.all_requests_title', 'All leave requests'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -125,10 +125,11 @@ class _AdminLeaveRequestsScreenState extends State<AdminLeaveRequestsScreen> {
       child: AsyncView<List<AdminLeaveRequestRow>>(
         controller: _ctrl,
         load: () => adminLeaveService.allLeaveRequests(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.event_busy_outlined,
-        emptyTitle: essT('hr.leave.no_requests', 'İzin talebi yok'),
+        emptyTitle: essT('hr.leave.no_requests', 'No leave requests'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -168,7 +169,7 @@ class _RequestCard extends StatelessWidget {
         (row.staffName?.trim().isNotEmpty ?? false) ? row.staffName! : '-';
     final leaveType = (row.leaveTypeName?.trim().isNotEmpty ?? false)
         ? row.leaveTypeName!
-        : essT('hr.leave.type', 'İzin');
+        : essT('hr.leave.type', 'Leave');
 
     return AppCard(
       child: Padding(
@@ -263,7 +264,7 @@ class _RequestCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: AppButton(
-                            label: essT('common.approve', 'Onayla'),
+                            label: essT('common.approve', 'Approve'),
                             variant: AppButtonVariant.primary,
                             size: AppButtonSize.small,
                             icon: Icons.check,
@@ -273,7 +274,7 @@ class _RequestCard extends StatelessWidget {
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: AppButton(
-                            label: essT('common.reject', 'Reddet'),
+                            label: essT('common.reject', 'Reject'),
                             variant: AppButtonVariant.secondary,
                             size: AppButtonSize.small,
                             icon: Icons.close,

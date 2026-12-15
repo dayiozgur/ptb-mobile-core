@@ -6,6 +6,7 @@ import '../storage/cache_manager.dart';
 import '../utils/logger.dart';
 import '../tenant/tenant_scope.dart';
 import 'provider_model.dart';
+import '../localization/translate_or.dart';
 
 /// DataProvider Service
 ///
@@ -320,19 +321,20 @@ class DataProviderService {
       // Bağlantı bilgisi kontrolü
       if (!provider.hasConnectionInfo) {
         return DataProviderConnectionTestResult.failure(
-          message: 'Bağlantı bilgisi eksik',
-          errorDetail: 'Host veya connection string belirtilmemiş',
+          message: tOr('mobile.provider.connection_details_are_missing', 'Connection details are missing'),
+          errorDetail: tOr('mobile.provider.host_or_connection_string_missing',
+              'Host or connection string not specified'),
         );
       }
 
       return DataProviderConnectionTestResult.success(
-        message: 'Bağlantı başarılı',
+        message: tOr('mobile.provider.connection_successful', 'Connection successful'),
         responseTimeMs: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
       stopwatch.stop();
       return DataProviderConnectionTestResult.failure(
-        message: 'Bağlantı başarısız',
+        message: tOr('mobile.provider.connection_failed', 'Connection failed'),
         errorDetail: e.toString(),
       );
     }

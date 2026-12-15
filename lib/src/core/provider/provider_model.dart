@@ -1,3 +1,5 @@
+import '../localization/translate_or.dart';
+
 /// DataProvider durumu
 enum DataProviderStatus {
   /// Aktif
@@ -27,15 +29,15 @@ enum DataProviderStatus {
   String get label {
     switch (this) {
       case DataProviderStatus.active:
-        return 'Aktif';
+        return tOr('mobile.provider.active', 'Active');
       case DataProviderStatus.inactive:
-        return 'Pasif';
+        return tOr('mobile.provider.inactive', 'Inactive');
       case DataProviderStatus.connecting:
-        return 'Bağlanıyor';
+        return tOr('mobile.provider.connecting', 'Connecting');
       case DataProviderStatus.error:
-        return 'Hata';
+        return tOr('mobile.provider.error', 'Error');
       case DataProviderStatus.disabled:
-        return 'Devre Dışı';
+        return tOr('mobile.provider.disabled', 'Disabled');
     }
   }
 }
@@ -67,14 +69,17 @@ enum DataProviderType {
   database('DATABASE', 'Database'),
 
   /// File
-  file('FILE', 'Dosya'),
+  file('FILE', 'File'),
 
   /// Custom
-  custom('CUSTOM', 'Özel');
+  custom('CUSTOM', 'Custom');
 
   final String value;
-  final String label;
-  const DataProviderType(this.value, this.label);
+  final String _label;
+  const DataProviderType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.data_provider_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.data_provider_type.$name', _label);
 
   static DataProviderType fromString(String? value) {
     return DataProviderType.values.firstWhere(
@@ -93,14 +98,17 @@ enum DataCollectionMode {
   subscription('SUBSCRIPTION', 'Subscription'),
 
   /// On-demand (talep üzerine)
-  onDemand('ON_DEMAND', 'Talep Üzerine'),
+  onDemand('ON_DEMAND', 'On demand'),
 
   /// Event-driven (olay tabanlı)
-  eventDriven('EVENT_DRIVEN', 'Olay Tabanlı');
+  eventDriven('EVENT_DRIVEN', 'Event-driven');
 
   final String value;
-  final String label;
-  const DataCollectionMode(this.value, this.label);
+  final String _label;
+  const DataCollectionMode(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.data_collection_mode.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.data_collection_mode.$name', _label);
 
   static DataCollectionMode fromString(String? value) {
     return DataCollectionMode.values.firstWhere(

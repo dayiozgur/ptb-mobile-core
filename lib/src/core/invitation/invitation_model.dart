@@ -1,4 +1,5 @@
 import '../tenant/tenant_model.dart';
+import '../localization/translate_or.dart';
 
 /// Davet durumu
 enum InvitationStatus {
@@ -31,15 +32,15 @@ enum InvitationStatus {
   String get displayName {
     switch (this) {
       case InvitationStatus.pending:
-        return 'Beklemede';
+        return tOr('mobile.invitation.pending', 'Pending');
       case InvitationStatus.accepted:
-        return 'Kabul Edildi';
+        return tOr('mobile.invitation.accepted', 'Accepted');
       case InvitationStatus.rejected:
-        return 'Reddedildi';
+        return tOr('mobile.invitation.rejected', 'Rejected');
       case InvitationStatus.expired:
-        return 'Süresi Doldu';
+        return tOr('mobile.invitation.expired', 'Expired');
       case InvitationStatus.cancelled:
-        return 'İptal Edildi';
+        return tOr('mobile.invitation.cancelled', 'Cancelled');
     }
   }
 

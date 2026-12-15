@@ -1,3 +1,5 @@
+import '../localization/translate_or.dart';
+
 /// Variable veri tipi
 enum VariableDataType {
   /// Boolean
@@ -85,25 +87,25 @@ enum VariableAccessMode {
 /// Variable kategorisi
 enum VariableCategory {
   /// Analog giriş
-  analogInput('AI', 'Analog Giriş'),
+  analogInput('AI', 'Analog input'),
 
   /// Analog çıkış
-  analogOutput('AO', 'Analog Çıkış'),
+  analogOutput('AO', 'Analog output'),
 
   /// Dijital giriş
-  digitalInput('DI', 'Dijital Giriş'),
+  digitalInput('DI', 'Digital input'),
 
   /// Dijital çıkış
-  digitalOutput('DO', 'Dijital Çıkış'),
+  digitalOutput('DO', 'Digital output'),
 
   /// Sayaç
-  counter('COUNTER', 'Sayaç'),
+  counter('COUNTER', 'Counter'),
 
   /// Hesaplanan
-  calculated('CALCULATED', 'Hesaplanan'),
+  calculated('CALCULATED', 'Calculated'),
 
   /// Durum
-  status('STATUS', 'Durum'),
+  status('STATUS', 'Status'),
 
   /// Alarm
   alarm('ALARM', 'Alarm'),
@@ -112,11 +114,14 @@ enum VariableCategory {
   setpoint('SETPOINT', 'Setpoint'),
 
   /// Diğer
-  other('OTHER', 'Diğer');
+  other('OTHER', 'Other');
 
   final String value;
-  final String label;
-  const VariableCategory(this.value, this.label);
+  final String _label;
+  const VariableCategory(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.variable_category.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.variable_category.$name', _label);
 
   static VariableCategory fromString(String? value) {
     return VariableCategory.values.firstWhere(

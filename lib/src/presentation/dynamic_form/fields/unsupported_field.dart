@@ -21,7 +21,7 @@ class UnsupportedFieldWidget extends FieldWidget {
     // Türkçe varsayılana düş.
     const key = 'field.unsupported_mobile';
     final translated = sl<LocalizationService>().translate(key);
-    final note = translated == key ? 'Bu alan mobilde yakında' : translated;
+    final note = translated == key ? tOr('mobile.ui.this_field_is_coming_soon_on_mobile', 'This field is coming soon on mobile') : translated;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),

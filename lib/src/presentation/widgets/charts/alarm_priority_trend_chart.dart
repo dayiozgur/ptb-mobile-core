@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/localization_service.dart';
+import '../../../core/localization/translate_or.dart';
 
 /// Alarm priority trend chart (stacked area)
 ///
@@ -34,7 +35,7 @@ class AlarmPriorityTrendChart extends StatelessWidget {
         height: height,
         child: Center(
           child: Text(
-            'Yeterli veri yok',
+            tOr('mobile.common.not_enough_data', 'Not enough data'),
             style: TextStyle(
               fontSize: 14,
               color: AppColors.textSecondary(brightness),
@@ -55,7 +56,7 @@ class AlarmPriorityTrendChart extends StatelessWidget {
         height: height,
         child: Center(
           child: Text(
-            'Priority verisi yok',
+            tOr('mobile.common.no_priority_data', 'No priority data'),
             style: TextStyle(
               fontSize: 14,
               color: AppColors.textSecondary(brightness),

@@ -24,7 +24,7 @@ class _AdminPayrollSalariesScreenState
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('payroll.salaries.title', 'Maaş Tanımları'),
+      title: essT('payroll.salaries.title', 'Salaries'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -32,10 +32,11 @@ class _AdminPayrollSalariesScreenState
       child: AsyncView<List<PayrollSalary>>(
         controller: _ctrl,
         load: () => adminPayrollService.salaries(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (salaries) => salaries.isEmpty,
         emptyIcon: Icons.payments_outlined,
-        emptyTitle: essT('payroll.salaries.empty', 'Maaş tanımı yok'),
+        emptyTitle: essT('payroll.salaries.empty', 'No salary definitions'),
         builder: (context, salaries) => _content(context, salaries),
       ),
     );
@@ -80,9 +81,9 @@ class _SalaryCard extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        essT('payroll.salaries.gross_monthly', 'Aylık brüt'),
-                        style: AppTypography.caption1.copyWith(
-                            color: AppColors.tertiaryLabel(context)),
+                        essT('payroll.salaries.gross_monthly', 'Monthly gross'),
+                        style: AppTypography.caption1
+                            .copyWith(color: AppColors.tertiaryLabel(context)),
                       ),
                       if (!salary.active) ...[
                         const SizedBox(width: AppSpacing.xs),

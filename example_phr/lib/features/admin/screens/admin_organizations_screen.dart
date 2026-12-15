@@ -32,10 +32,11 @@ class _AdminOrganizationsScreenState extends State<AdminOrganizationsScreen> {
       child: AsyncView<List<AdminOrganization>>(
         controller: _ctrl,
         load: () => adminOrgService.organizations(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.corporate_fare_outlined,
-        emptyTitle: essT('hr.organizations.empty', 'Organizasyon bulunamadı'),
+        emptyTitle: essT('hr.organizations.empty', 'No organizations found'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -78,8 +79,8 @@ class _OrganizationCard extends StatelessWidget {
                 color: AppColors.primary.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(Icons.corporate_fare_outlined,
-                  color: AppColors.primary),
+              child:
+                  Icon(Icons.corporate_fare_outlined, color: AppColors.primary),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -110,10 +111,11 @@ class _OrganizationCard extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             AppBadge(
               label: org.isRoot
-                  ? essT('hr.organizations.root', 'Kök')
+                  ? essT('hr.organizations.root', 'Root')
                   : '${essT('hr.organizations.level', 'Seviye')} ${org.hierarchyLevel ?? '-'}',
-              variant:
-                  org.isRoot ? AppBadgeVariant.primary : AppBadgeVariant.neutral,
+              variant: org.isRoot
+                  ? AppBadgeVariant.primary
+                  : AppBadgeVariant.neutral,
               size: AppBadgeSize.small,
             ),
           ],

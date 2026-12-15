@@ -26,7 +26,7 @@ class _AdminOffboardingScreenState extends State<AdminOffboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.offboarding.admin_title', 'İşten Çıkış (Yönetim)'),
+      title: essT('hr.offboarding.admin_title', 'Offboarding (admin)'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -34,11 +34,12 @@ class _AdminOffboardingScreenState extends State<AdminOffboardingScreen> {
       child: AsyncView<List<OnboardingInstanceRow>>(
         controller: _ctrl,
         load: () => adminOrgService.offboardingInstances(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.logout_outlined,
-        emptyTitle: essT('hr.offboarding.admin_empty',
-            'İşten çıkış süreci bulunamadı'),
+        emptyTitle: essT(
+            'hr.offboarding.admin_empty', 'No offboarding processes found'),
         builder: (context, d) => _content(context, d),
       ),
     );

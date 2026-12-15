@@ -121,7 +121,7 @@ class _GeofenceMapCardState extends State<GeofenceMapCard> {
                 Icon(Icons.map_outlined, size: 20, color: AppColors.primary),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: Text('Konum & Kapsam',
+                  child: Text(tOr('mobile.common.location_coverage', 'Location & coverage'),
                       style: AppTypography.withColor(
                           AppTypography.subhead, AppColors.textPrimary(b))),
                 ),

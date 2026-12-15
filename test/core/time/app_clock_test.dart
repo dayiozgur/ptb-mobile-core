@@ -30,7 +30,7 @@ void main() {
 
     test('dayLabel: kısa tr gün + ay', () {
       // 2026-01-05 = Pazartesi
-      expect(AppClock.dayLabel(DateTime.utc(2026, 1, 5, 9, 0)), 'Pzt, 5 Oca');
+      expect(AppClock.dayLabel(DateTime.utc(2026, 1, 5, 9, 0)), 'Mon, 5 Jan');
     });
 
     test('toTenant: +3 saat', () {
@@ -89,18 +89,18 @@ void main() {
       // 21:10 UTC = 06.01 00:10 İstanbul → "bugün"
       expect(
         AppClock.relativeDayTime(DateTime.utc(2026, 1, 5, 21, 10),
-            today: 'Bugün', yesterday: 'Dün', now: now),
-        'Bugün 00:10',
+            today: 'Today', yesterday: 'Yesterday', now: now),
+        'Today 00:10',
       );
       // 20:50 UTC = 05.01 23:50 İstanbul → "dün"
       expect(
         AppClock.relativeDayTime(DateTime.utc(2026, 1, 5, 20, 50),
-            today: 'Bugün', yesterday: 'Dün', now: now),
-        'Dün 23:50',
+            today: 'Today', yesterday: 'Yesterday', now: now),
+        'Yesterday 23:50',
       );
       expect(
         AppClock.relativeDayTime(DateTime.utc(2026, 1, 2, 9, 0),
-            today: 'Bugün', yesterday: 'Dün', now: now),
+            today: 'Today', yesterday: 'Yesterday', now: now),
         '02.01 12:00',
       );
     });

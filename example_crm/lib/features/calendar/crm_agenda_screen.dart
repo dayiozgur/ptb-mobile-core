@@ -86,7 +86,8 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
       outlookProblem = res.problem;
     }
 
-    final merged = [...?crm, ...outlook]..sort((a, b) => a.when.compareTo(b.when));
+    final merged = [...?crm, ...outlook]
+      ..sort((a, b) => a.when.compareTo(b.when));
     if (!mounted) return;
     setState(() {
       _msConnected = conn != null;
@@ -111,7 +112,10 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
             if (d == null) return null;
             final related = r['related_name']?.toString();
             final owner = r['owner_name']?.toString();
-            final sub = [related, owner].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+            final sub = [related, owner]
+                .whereType<String>()
+                .where((s) => s.isNotEmpty)
+                .join(' · ');
             return _AgendaItem(
               when: d,
               title: r['subject']?.toString() ?? '—',
@@ -131,7 +135,8 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
     }
   }
 
-  Future<({List<_AgendaItem> items, GraphProblem? problem})> _loadOutlook(DateTime from, DateTime to) async {
+  Future<({List<_AgendaItem> items, GraphProblem? problem})> _loadOutlook(
+      DateTime from, DateTime to) async {
     final res = await _ms.graphCall('GET', '/me/calendarView', query: {
       'startDateTime': from.toUtc().toIso8601String(),
       'endDateTime': to.toUtc().toIso8601String(),
@@ -142,7 +147,8 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
     if (!res.ok || res.data is! Map) {
       return (
         items: <_AgendaItem>[],
-        problem: res.problem ?? const GraphProblem(kind: GraphProblemKind.failed),
+        problem:
+            res.problem ?? const GraphProblem(kind: GraphProblemKind.failed),
       );
     }
     final value = (res.data['value'] as List?) ?? const [];
@@ -156,12 +162,16 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
     final items = value.whereType<Map>().map((e) {
       final allDay = (e['isAllDay'] ?? false) == true;
       final loc = (e['location'] as Map?)?['displayName'] as String?;
-      final org = ((e['organizer'] as Map?)?['emailAddress'] as Map?)?['name'] as String?;
-      final sub = [loc, org].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+      final org = ((e['organizer'] as Map?)?['emailAddress'] as Map?)?['name']
+          as String?;
+      final sub =
+          [loc, org].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
       return _AgendaItem(
         when: parse((e['start'] as Map?)?['dateTime'] as String?, allDay),
         endsAt: parse((e['end'] as Map?)?['dateTime'] as String?, allDay),
-        title: (e['subject'] as String?)?.trim().isNotEmpty == true ? e['subject'] as String : crmT('crm.mscal.no_subject', '(konusuz)'),
+        title: (e['subject'] as String?)?.trim().isNotEmpty == true
+            ? e['subject'] as String
+            : crmT('crm.mscal.no_subject', '(konusuz)'),
         source: 'outlook',
         subtitle: sub.isEmpty ? null : sub,
         joinUrl: (e['onlineMeeting'] as Map?)?['joinUrl'] as String?,
@@ -180,14 +190,19 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 0),
+            padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md, AppSpacing.sm, AppSpacing.md, 0),
             child: Row(
               children: [
                 Expanded(
                   child: SegmentedButton<bool>(
                     segments: [
-                      ButtonSegment(value: true, label: Text(crmT('crm.common.mine', 'Benimkiler'))),
-                      ButtonSegment(value: false, label: Text(crmT('crm.common.all', 'Tümü'))),
+                      ButtonSegment(
+                          value: true,
+                          label: Text(crmT('crm.common.mine', 'Benimkiler'))),
+                      ButtonSegment(
+                          value: false,
+                          label: Text(crmT('crm.common.all', 'All'))),
                     ],
                     selected: {_mineOnly},
                     onSelectionChanged: (s) {
@@ -199,7 +214,9 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
                 if (_msConnected) ...[
                   const SizedBox(width: AppSpacing.sm),
                   FilterChip(
-                    avatar: Icon(Icons.event, size: 16, color: _showOutlook ? AppColors.primary : null),
+                    avatar: Icon(Icons.event,
+                        size: 16,
+                        color: _showOutlook ? AppColors.primary : null),
                     label: Text(crmT('crm.agenda.outlook', 'Outlook')),
                     selected: _showOutlook,
                     onSelected: (v) {
@@ -211,7 +228,8 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
               ],
             ),
           ),
-          Expanded(child: RefreshIndicator(onRefresh: _load, child: _buildBody())),
+          Expanded(
+              child: RefreshIndicator(onRefresh: _load, child: _buildBody())),
         ],
       ),
     );
@@ -224,20 +242,24 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
     final notices = <Widget>[
       if (_crmFailed)
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+          padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
           child: AppGenericErrorView(
             compact: true,
-            message: crmT('crm.agenda.load_failed', 'CRM etkinlikleri yüklenemedi.'),
+            message: crmT('crm.agenda.load_failed',
+                'The CRM events could not be loaded.'),
             onRetry: _load,
           ),
         ),
       if (_outlookProblem != null)
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+          padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
           child: AppCard(
             child: Padding(
               padding: AppSpacing.cardInsets,
-              child: MsProblemView(problem: _outlookProblem!, onRetry: _load, compact: true),
+              child: MsProblemView(
+                  problem: _outlookProblem!, onRetry: _load, compact: true),
             ),
           ),
         ),
@@ -250,7 +272,10 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
           ...notices,
           if (notices.isEmpty) ...[
             const SizedBox(height: 160),
-            Center(child: AppEmptyState(icon: Icons.event_available_outlined, title: crmT('crm.agenda.empty', 'Yaklaşan etkinlik yok'))),
+            Center(
+                child: AppEmptyState(
+                    icon: Icons.event_available_outlined,
+                    title: crmT('crm.agenda.empty', 'No upcoming events'))),
           ],
         ],
       );
@@ -264,18 +289,25 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
     final children = <Widget>[...notices];
     groups.forEach((day, items) {
       children.add(Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xs),
-        child: Text(day, style: AppTypography.footnote.copyWith(fontWeight: FontWeight.w700, color: AppColors.secondaryLabel(context))),
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xs),
+        child: Text(day,
+            style: AppTypography.footnote.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.secondaryLabel(context))),
       ));
       children.addAll(items.map(_eventCard));
     });
 
-    return ListView(padding: const EdgeInsets.only(bottom: AppSpacing.lg), children: children);
+    return ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+        children: children);
   }
 
   Widget _eventCard(_AgendaItem it) {
     final isOutlook = it.source == 'outlook';
-    final time = it.allDay ? crmT('crm.mscal.all_day', 'Tüm gün') : AppClock.hm(it.when);
+    final time =
+        it.allDay ? crmT('crm.mscal.all_day', 'All day') : AppClock.hm(it.when);
 
     void onTap() {
       if (isOutlook) {
@@ -286,7 +318,8 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
       child: AppCard(
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -299,7 +332,8 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
                   width: 3,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: isOutlook ? const Color(0xFF0F6CBD) : AppColors.primary,
+                    color:
+                        isOutlook ? const Color(0xFF0F6CBD) : AppColors.primary,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -307,11 +341,18 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(time, style: AppTypography.caption1.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary)),
+                    Text(time,
+                        style: AppTypography.caption1.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary)),
                     if (!it.allDay && it.endsAt != null)
-                      Text(AppClock.hm(it.endsAt!), style: AppTypography.caption2.copyWith(color: AppColors.tertiaryLabel(context)))
+                      Text(AppClock.hm(it.endsAt!),
+                          style: AppTypography.caption2.copyWith(
+                              color: AppColors.tertiaryLabel(context)))
                     else if ((it.kind ?? '').isNotEmpty)
-                      Text(it.kind!, style: AppTypography.caption2.copyWith(color: AppColors.tertiaryLabel(context))),
+                      Text(it.kind!,
+                          style: AppTypography.caption2.copyWith(
+                              color: AppColors.tertiaryLabel(context))),
                   ],
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -322,23 +363,36 @@ class _CrmAgendaScreenState extends State<CrmAgendaScreen> {
                       Row(
                         children: [
                           if (isOutlook) ...[
-                            const Icon(Icons.event, size: 13, color: Color(0xFF0F6CBD)),
+                            const Icon(Icons.event,
+                                size: 13, color: Color(0xFF0F6CBD)),
                             const SizedBox(width: 4),
                           ],
-                          Expanded(child: Text(it.title, style: AppTypography.subhead, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          Expanded(
+                              child: Text(it.title,
+                                  style: AppTypography.subhead,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis)),
                         ],
                       ),
                       if ((it.subtitle ?? '').isNotEmpty) ...[
                         const SizedBox(height: 2),
-                        Text(it.subtitle!, style: AppTypography.caption1.copyWith(color: AppColors.secondaryLabel(context)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(it.subtitle!,
+                            style: AppTypography.caption1.copyWith(
+                                color: AppColors.secondaryLabel(context)),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
                       ],
                     ],
                   ),
                 ),
                 if (isOutlook && (it.joinUrl ?? '').isNotEmpty)
-                  const Icon(Icons.videocam_outlined, size: 18, color: Color(0xFF0F6CBD))
+                  const Icon(Icons.videocam_outlined,
+                      size: 18, color: Color(0xFF0F6CBD))
                 else if (it.status != null && it.status!.isNotEmpty)
-                  EntityStatusBadge(entityType: it.tapType, status: it.status!, variant: AppBadgeVariant.info),
+                  EntityStatusBadge(
+                      entityType: it.tapType,
+                      status: it.status!,
+                      variant: AppBadgeVariant.info),
               ],
             ),
           ),

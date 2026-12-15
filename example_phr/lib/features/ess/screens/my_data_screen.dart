@@ -34,10 +34,11 @@ class _MyDataScreenState extends State<MyDataScreen> {
       child: AsyncView<MyDataOverview>(
         controller: _ctrl,
         load: () => hrDocumentsService.myDataOverview(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.categories.isEmpty,
         emptyIcon: Icons.shield_outlined,
-        emptyTitle: essT('my_data.empty', 'Kişisel-veri kaydı bulunamadı'),
+        emptyTitle: essT('my_data.empty', 'No personal data records found'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -50,7 +51,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
         _SummaryCard(overview: overview),
         const SizedBox(height: AppSpacing.md),
         Text(
-          essT('my_data.categories', 'Veri kategorileri'),
+          essT('my_data.categories', 'Data categories'),
           style: AppTypography.footnote.copyWith(
             color: AppColors.secondaryLabel(context),
             fontWeight: FontWeight.w700,
@@ -70,9 +71,9 @@ class _MyDataScreenState extends State<MyDataScreen> {
 String _stateLabel(ConsentState state) {
   switch (state) {
     case ConsentState.granted:
-      return essT('kvkk.state.granted', 'Onaylandı');
+      return essT('kvkk.state.granted', 'Granted');
     case ConsentState.revoked:
-      return essT('kvkk.state.revoked', 'Geri alındı');
+      return essT('kvkk.state.revoked', 'Revoked');
     case ConsentState.none:
       return essT('kvkk.state.none', 'Karar verilmedi');
   }
@@ -111,7 +112,7 @@ class _SummaryCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     essT('my_data.overview_title',
-                        'İşlenen kişisel verileriniz'),
+                        'Personal data we process about you'),
                     style: AppTypography.headline,
                   ),
                 ),
@@ -120,7 +121,7 @@ class _SummaryCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Text(
               essT('my_data.overview_desc',
-                  'Aşağıda hesabınıza tanımlı KVKK veri kategorileri ve rıza durumunuz salt-okuma olarak listelenir.'),
+                  'The data categories defined for your account and your consent status are listed below (read-only).'),
               style: AppTypography.footnote
                   .copyWith(color: AppColors.secondaryLabel(context)),
             ),
@@ -129,15 +130,15 @@ class _SummaryCard extends StatelessWidget {
               children: [
                 _StatTile(
                   value: overview.totalCategories.toString(),
-                  label: essT('my_data.stat_total', 'Kategori'),
+                  label: essT('my_data.stat_total', 'Category'),
                 ),
                 _StatTile(
                   value: overview.grantedCount.toString(),
-                  label: essT('my_data.stat_granted', 'Onaylı'),
+                  label: essT('my_data.stat_granted', 'Granted'),
                 ),
                 _StatTile(
                   value: overview.requiredCount.toString(),
-                  label: essT('my_data.stat_required', 'Zorunlu'),
+                  label: essT('my_data.stat_required', 'Required'),
                 ),
               ],
             ),
@@ -217,7 +218,7 @@ class _CategoryCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.xxs),
                     child: AppBadge(
-                      label: essT('kvkk.required', 'Zorunlu'),
+                      label: essT('kvkk.required', 'Required'),
                       variant: AppBadgeVariant.warning,
                       size: AppBadgeSize.small,
                     ),

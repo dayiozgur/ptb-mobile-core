@@ -3,7 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
 import '../../ess/ess_common.dart';
-import 'admin_recruitment_candidates_screen.dart' show atsStageLabel, atsStageVariant;
+import 'admin_recruitment_candidates_screen.dart'
+    show atsStageLabel, atsStageVariant;
 
 /// İK yönetim "İşe Alım Hattı" görüntüleyici (salt-okuma, v1).
 ///
@@ -26,7 +27,7 @@ class _AdminRecruitmentPipelineScreenState
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('ats.pipeline.title', 'İşe Alım Hattı'),
+      title: essT('ats.pipeline.title', 'Recruitment Pipeline'),
       showBackButton: true,
       onBack: () => context.pop(),
       actions: [
@@ -35,10 +36,11 @@ class _AdminRecruitmentPipelineScreenState
       child: AsyncView<List<PipelineStageGroup>>(
         controller: _ctrl,
         load: () => adminRecruitmentService.pipelineByStage(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (groups) => groups.fold<int>(0, (a, g) => a + g.count) == 0,
         emptyIcon: Icons.account_tree_outlined,
-        emptyTitle: essT('ats.pipeline.empty', 'Başvuru bulunamadı'),
+        emptyTitle: essT('ats.pipeline.empty', 'No applications yet.'),
         builder: (context, groups) => _content(context, groups),
       ),
     );
@@ -87,7 +89,7 @@ class _StageSection extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: Text(
-              essT('ats.pipeline.stage_empty', 'Bu aşamada aday yok'),
+              essT('ats.pipeline.stage_empty', 'No candidates in this stage'),
               style: AppTypography.caption1
                   .copyWith(color: AppColors.tertiaryLabel(context)),
             ),
@@ -131,7 +133,7 @@ class _PipelineCard extends StatelessWidget {
                   Text(
                     application.postingTitle?.isNotEmpty == true
                         ? application.postingTitle!
-                        : essT('ats.application.no_posting', 'İlan yok'),
+                        : essT('ats.application.no_posting', 'No job posting'),
                     style: AppTypography.footnote
                         .copyWith(color: AppColors.secondaryLabel(context)),
                     maxLines: 1,

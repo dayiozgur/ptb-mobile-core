@@ -185,7 +185,7 @@ void main() {
             matching: find.byType(EditableText)),
         'Leak in hall');
     await tester.pump();
-    await tester.tap(find.text('Kaydet'));
+    await tester.tap(find.text('Save'));
     await tester.pump();
     expect(submitted, {'title': 'Leak in hall'});
   });
@@ -195,10 +195,10 @@ void main() {
     Map<String, dynamic>? submitted;
     await pump(tester,
         access: rules, initial: const {'title': 'x'}, onSubmit: (v) => submitted = v);
-    await tester.tap(find.text('Kaydet'));
+    await tester.tap(find.text('Save'));
     await tester.pump();
     expect(submitted, isNotNull);
-    expect(text('Bu alan zorunludur'), findsNothing);
+    expect(text('This field is required'), findsNothing);
   });
 
   testWidgets('without rules the same form sends every value', (tester) async {
@@ -206,7 +206,7 @@ void main() {
     await pump(tester,
         initial: const {'title': 'a', 'cost': '1', 'customer': 'c'},
         onSubmit: (v) => submitted = v);
-    await tester.tap(find.text('Kaydet'));
+    await tester.tap(find.text('Save'));
     await tester.pump();
     expect(submitted, {'title': 'a', 'cost': '1', 'customer': 'c'});
   });
@@ -253,7 +253,7 @@ void main() {
     await tester.pumpWidget(form(rules));
     await tester.pump();
     expect(text('Internal cost'), findsNothing);
-    await tester.tap(find.text('Kaydet'));
+    await tester.tap(find.text('Save'));
     await tester.pump();
     expect(submitted, {'title': 'edited'});
   });

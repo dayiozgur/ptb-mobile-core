@@ -54,7 +54,8 @@ class _AdminPuantajScreenState extends State<AdminPuantajScreen> {
       if (mounted) {
         setState(() {
           _denied = AccessErrors.isDenied(e);
-          _errorMessage = essT('common.data_load_error', 'Veriler yüklenemedi');
+          _errorMessage = essT(
+              'common.data_load_error', 'An error occurred while loading data');
           _isLoading = false;
         });
       }
@@ -136,7 +137,8 @@ class _AdminPuantajScreenState extends State<AdminPuantajScreen> {
     if (_rows.isEmpty) {
       return pdksEmptyScroll(
         icon: Icons.grid_on_outlined,
-        title: essT('hr.puantaj.no_records', 'Bu ay için puantaj kaydı yok'),
+        title: essT(
+            'hr.puantaj.no_records', 'No timesheet records for this month'),
       );
     }
     return ListView.separated(
@@ -187,19 +189,27 @@ class _PuantajCard extends StatelessWidget {
               spacing: AppSpacing.xs,
               runSpacing: AppSpacing.xxs,
               children: [
-                pdksChip(context, Icons.check_circle_outline,
+                pdksChip(
+                    context,
+                    Icons.check_circle_outline,
                     '${essT('hr.puantaj.present', 'Geldi')}: ${row.presentDays}',
                     AppColors.success),
                 if (row.absentDays > 0)
-                  pdksChip(context, Icons.cancel_outlined,
+                  pdksChip(
+                      context,
+                      Icons.cancel_outlined,
                       '${essT('hr.puantaj.absent', 'Gelmedi')}: ${row.absentDays}',
                       AppColors.error),
                 if (row.leaveDays > 0)
-                  pdksChip(context, Icons.beach_access_outlined,
+                  pdksChip(
+                      context,
+                      Icons.beach_access_outlined,
                       '${essT('hr.puantaj.leave', 'İzin')}: ${row.leaveDays}',
                       AppColors.primary),
                 if (row.holidayOffDays > 0)
-                  pdksChip(context, Icons.event_busy_outlined,
+                  pdksChip(
+                      context,
+                      Icons.event_busy_outlined,
                       '${essT('hr.puantaj.off', 'Tatil')}: ${row.holidayOffDays}',
                       AppColors.warning),
               ],
@@ -213,15 +223,21 @@ class _PuantajCard extends StatelessWidget {
                 runSpacing: AppSpacing.xxs,
                 children: [
                   if (row.overtimeMinutes > 0)
-                    pdksChip(context, Icons.more_time,
+                    pdksChip(
+                        context,
+                        Icons.more_time,
                         '${essT('hr.puantaj.overtime', 'Fazla')}: ${essDuration(row.overtimeMinutes)}',
                         AppColors.success),
                   if (row.missingMinutes > 0)
-                    pdksChip(context, Icons.remove_circle_outline,
+                    pdksChip(
+                        context,
+                        Icons.remove_circle_outline,
                         '${essT('hr.puantaj.missing', 'Eksik')}: ${essDuration(row.missingMinutes)}',
                         AppColors.error),
                   if (row.lateMinutes > 0)
-                    pdksChip(context, Icons.timer_outlined,
+                    pdksChip(
+                        context,
+                        Icons.timer_outlined,
                         '${essT('hr.puantaj.late', 'Geç')}: ${essDuration(row.lateMinutes)}',
                         AppColors.warning),
                 ],

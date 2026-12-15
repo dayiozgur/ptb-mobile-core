@@ -25,7 +25,7 @@ class _AdminRecruitmentPostingsScreenState
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('ats.postings.title', 'İş İlanları'),
+      title: essT('ats.postings.title', 'Job Postings'),
       showBackButton: true,
       onBack: () => context.pop(),
       actions: [
@@ -34,10 +34,11 @@ class _AdminRecruitmentPostingsScreenState
       child: AsyncView<List<JobPostingRow>>(
         controller: _ctrl,
         load: () => adminRecruitmentService.postings(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (postings) => postings.isEmpty,
         emptyIcon: Icons.work_outline,
-        emptyTitle: essT('ats.postings.empty', 'İlan bulunamadı'),
+        emptyTitle: essT('ats.postings.empty', 'No job postings found'),
         builder: (context, postings) => _content(context, postings),
       ),
     );
@@ -57,13 +58,13 @@ class _AdminRecruitmentPostingsScreenState
 String _postingStatusLabel(String? status) {
   switch (status?.toLowerCase()) {
     case 'draft':
-      return essT('ats.posting_status.draft', 'Taslak');
+      return essT('ats.posting_status.draft', 'Draft');
     case 'open':
-      return essT('ats.posting_status.open', 'Açık');
+      return essT('ats.posting_status.open', 'Open');
     case 'on_hold':
       return essT('ats.posting_status.on_hold', 'Beklemede');
     case 'closed':
-      return essT('ats.posting_status.closed', 'Kapalı');
+      return essT('ats.posting_status.closed', 'Closed');
     default:
       return essStatusLabel(status);
   }
@@ -120,7 +121,7 @@ class _PostingCard extends StatelessWidget {
             Text(
               posting.departmentName?.isNotEmpty == true
                   ? posting.departmentName!
-                  : essT('ats.posting.no_department', 'Departman yok'),
+                  : essT('ats.posting.no_department', 'No departments'),
               style: AppTypography.footnote
                   .copyWith(color: AppColors.secondaryLabel(context)),
               maxLines: 1,

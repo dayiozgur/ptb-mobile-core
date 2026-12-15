@@ -10,7 +10,7 @@ import '../ppm_common.dart';
 /// PPM "İşlerim" kaynağı — `fn_ppm_my_work` satırlarını generic [WorkInboxItem]'a
 /// eşler (bana atanan epic/story/task/sub_task, tüm projeler).
 final WorkInboxSource ppmMyWorkSource = WorkInboxSource(
-  title: ppmT('ppm.work.title', 'İşlerim'),
+  title: ppmT('ppm.work.title', 'My Work'),
   rpcName: 'fn_ppm_my_work',
   mapper: (r) => WorkInboxItem(
     id: r['id']?.toString() ?? '',

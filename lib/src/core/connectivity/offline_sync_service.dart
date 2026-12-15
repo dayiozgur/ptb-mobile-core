@@ -13,6 +13,7 @@ import '../localization/localization_service.dart';
 import '../storage/hive_encryption.dart';
 import '../utils/logger.dart';
 import 'connectivity_service.dart';
+import '../localization/translate_or.dart';
 
 /// Bekleyen işlem türü
 ///
@@ -876,7 +877,7 @@ class OfflineSyncService {
     if (isPausedForEntitlement) {
       return SyncResult(
         success: false,
-        message: 'Lisans nedeniyle duraklatıldı',
+        message: tOr('mobile.connectivity.paused_because_of_the_license', 'Paused because of the license'),
         processed: 0,
         failed: 0,
         pausedForEntitlement: true,
@@ -904,7 +905,7 @@ class OfflineSyncService {
       if (operations.isEmpty) {
         return SyncResult(
           success: true,
-          message: 'Bekleyen işlem yok',
+          message: tOr('mobile.connectivity.no_pending_operations', 'No pending operations'),
           processed: 0,
           failed: 0,
         );
@@ -938,7 +939,7 @@ class OfflineSyncService {
               '${operations.length - i} operation(s) kept in queue');
           return SyncResult(
             success: false,
-            message: 'Lisans nedeniyle duraklatıldı',
+            message: tOr('mobile.connectivity.paused_because_of_the_license', 'Paused because of the license'),
             processed: processed,
             failed: failed,
             rejected: rejected,
@@ -955,8 +956,10 @@ class OfflineSyncService {
       return SyncResult(
         success: failed == 0 && rejected == 0,
         message: failed == 0
-            ? 'Senkronizasyon tamamlandı'
-            : '$failed işlem başarısız oldu',
+            ? tOr('mobile.connectivity.sync_completed', 'Sync completed')
+            : tOr('mobile.connectivity.n_operations_failed',
+                '{{n}} operations failed',
+                params: {'n': failed}),
         processed: processed,
         failed: failed,
         rejected: rejected,
@@ -965,7 +968,8 @@ class OfflineSyncService {
       Logger.error('Sync failed', e);
       return SyncResult(
         success: false,
-        message: 'Senkronizasyon hatası: $e',
+        message: tOr('mobile.connectivity.sync_error', 'Sync error: {{error}}',
+            params: {'error': '$e'}),
         processed: processed,
         failed: failed,
       );

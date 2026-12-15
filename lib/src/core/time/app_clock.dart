@@ -3,6 +3,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../utils/logger.dart';
+import '../localization/date_names.dart';
 
 /// **Tenant-timezone farkındalıklı saat** — sunucu UTC saklar; iş zaman damgaları
 /// (PDKS giriş/çıkış vb.) **tenant'ın saat dilimine** ([tenants.time_zone])
@@ -85,14 +86,6 @@ class AppClock {
   // padLeft ile tekrarlanıyordu; tek kaynak (tenant-tz garantili).
   // ---------------------------------------------------------------------------
 
-  static const List<String> _trMonths = [
-    'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
-    'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
-  ];
-  static const List<String> _trDays = [
-    'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz',
-  ];
-
   static String _p2(int n) => n.toString().padLeft(2, '0');
 
   /// `yyyy-MM-dd` gibi saatsiz bir takvim günü mü? (`DateTime.parse('2026-10-25')`
@@ -126,7 +119,7 @@ class AppClock {
   /// Kısa gün etiketi (tr): `Pzt, 5 Oca`.
   static String dayLabel(DateTime dt) {
     final t = isCalendarDate(dt) ? dt : toTenant(dt);
-    return '${_trDays[t.weekday - 1]}, ${t.day} ${_trMonths[t.month - 1]}';
+    return '${DateNames.weekdayShort(t.weekday)}, ${t.day} ${DateNames.monthShort(t.month)}';
   }
 
   /// Tenant-yerel saniyeli saat: `14:30:05`.

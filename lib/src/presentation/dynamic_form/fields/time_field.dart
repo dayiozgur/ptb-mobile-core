@@ -5,6 +5,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../field_render_context.dart';
 import 'field_scaffold.dart';
+import '../../../core/localization/translate_or.dart';
 
 /// `time_picker` → saat seçici. Değer: 'HH:mm' String.
 class TimeFieldWidget extends FieldWidget {
@@ -80,7 +81,7 @@ class TimeFieldWidget extends FieldWidget {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  display ?? field.placeholder ?? 'Saat seçin',
+                  display ?? field.placeholder ?? tOr('mobile.ui.select_time', 'Select time'),
                   style: AppTypography.body.copyWith(
                     color: display != null
                         ? AppColors.textPrimary(brightness)

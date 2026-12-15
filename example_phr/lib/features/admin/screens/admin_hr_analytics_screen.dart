@@ -24,7 +24,7 @@ class _AdminHrAnalyticsScreenState extends State<AdminHrAnalyticsScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.analytics.title', 'İK Analitik'),
+      title: essT('hr.analytics.title', 'Workforce Analytics'),
       showBackButton: true,
       onBack: () => context.pop(),
       actions: [
@@ -33,7 +33,8 @@ class _AdminHrAnalyticsScreenState extends State<AdminHrAnalyticsScreen> {
       child: AsyncView<HrAnalyticsSnapshot>(
         controller: _ctrl,
         load: () => adminRecruitmentService.analytics(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -47,7 +48,7 @@ class _AdminHrAnalyticsScreenState extends State<AdminHrAnalyticsScreen> {
       padding: AppSpacing.screenPadding,
       children: [
         Text(
-          essT('hr.analytics.workforce', 'İş Gücü'),
+          essT('hr.analytics.workforce', 'Workforce'),
           style: AppTypography.footnote
               .copyWith(color: AppColors.secondaryLabel(context)),
         ),
@@ -62,44 +63,44 @@ class _AdminHrAnalyticsScreenState extends State<AdminHrAnalyticsScreen> {
           childAspectRatio: 1.5,
           children: [
             MetricCard(
-              title: essT('hr.analytics.total_headcount', 'Toplam Personel'),
+              title: essT('hr.analytics.total_headcount', 'Total staff'),
               value: '${s.totalHeadcount}',
-              subtitle: essT('hr.analytics.total', 'Toplam'),
+              subtitle: essT('hr.analytics.total', 'Total'),
               icon: Icons.groups_outlined,
               color: AppColors.primary,
             ),
             MetricCard(
-              title: essT('hr.analytics.active_headcount', 'Aktif Personel'),
+              title: essT('hr.analytics.active_headcount', 'Active staff'),
               value: '${s.activeHeadcount}',
               subtitle: essT('common.active', 'Aktif'),
               icon: Icons.badge_outlined,
               color: AppColors.success,
             ),
             MetricCard(
-              title: essT('hr.analytics.open_positions', 'Açık Pozisyon'),
+              title: essT('hr.analytics.open_positions', 'Open positions'),
               value: '${s.openPositions}',
-              subtitle: essT('ats.postings.title', 'İş İlanları'),
+              subtitle: essT('ats.postings.title', 'Job Postings'),
               icon: Icons.work_outline,
               color: AppColors.warning,
             ),
             MetricCard(
-              title: essT('hr.analytics.applications', 'Başvuru'),
+              title: essT('hr.analytics.applications', 'Applications'),
               value: '${s.totalApplications}',
               subtitle: essT('ats.candidates.title', 'Adaylar'),
               icon: Icons.how_to_reg_outlined,
               color: AppColors.primary,
             ),
             MetricCard(
-              title: essT('hr.analytics.pending_leave', 'Bekleyen İzin'),
+              title: essT('hr.analytics.pending_leave', 'Pending leave'),
               value: '${s.pendingLeave}',
               subtitle: essT('common.pending', 'Beklemede'),
               icon: Icons.event_busy_outlined,
               color: AppColors.warning,
             ),
             MetricCard(
-              title: essT('hr.analytics.turnover', 'Devir Oranı'),
+              title: essT('hr.analytics.turnover', 'Turnover rate'),
               value: turnover,
-              subtitle: essT('hr.analytics.trailing_12mo', 'Son 12 ay'),
+              subtitle: essT('hr.analytics.trailing_12mo', 'Last 12 months'),
               icon: Icons.trending_down_outlined,
               color: AppColors.error,
             ),

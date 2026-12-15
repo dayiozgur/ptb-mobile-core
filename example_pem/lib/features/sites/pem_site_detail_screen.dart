@@ -65,7 +65,7 @@ class _PemSiteDetailScreenState extends State<PemSiteDetailScreen> {
       actions: [
         AppIconButton(
           icon: Icons.refresh,
-          tooltip: pemT('common.refresh', 'Yenile'),
+          tooltip: pemT('common.refresh', 'Refresh'),
           onPressed: () => _load(),
         ),
       ],
@@ -77,8 +77,8 @@ class _PemSiteDetailScreenState extends State<PemSiteDetailScreen> {
     if (_loading) return const Center(child: AppLoadingIndicator());
     if (_error != null) {
       return PemErrorState(
-        title: pemT('pem.mobile.site_load_error',
-            'Saha enerji verisi yüklenemedi'),
+        title: pemT(
+            'pem.mobile.site_load_error', 'Could not load site energy data'),
         onRetry: () => _load(),
       );
     }
@@ -94,22 +94,23 @@ class _PemSiteDetailScreenState extends State<PemSiteDetailScreen> {
             final w = (c.maxWidth - AppSpacing.sm) / 2;
             final tiles = [
               PemKpiTile(
-                label: pemT('energy.cockpit.kpi_total_kwh', 'Toplam Tüketim'),
+                label:
+                    pemT('energy.cockpit.kpi_total_kwh', 'Total Consumption'),
                 value: pemKwh(d.totalKwh),
                 icon: Icons.bolt,
               ),
               PemKpiTile(
-                label: pemT('energy.cockpit.kpi_total_cost', 'Toplam Maliyet'),
+                label: pemT('energy.cockpit.kpi_total_cost', 'Total cost'),
                 value: pemNum(d.totalCost, decimals: 2),
                 icon: Icons.payments_outlined,
               ),
               PemKpiTile(
-                label: pemT('energy.cockpit.kpi_peak', 'Tepe Talep'),
+                label: pemT('energy.cockpit.kpi_peak', 'Peak demand'),
                 value: '${pemNum(d.peakKw, decimals: 1)} kW',
                 icon: Icons.show_chart,
               ),
               PemKpiTile(
-                label: pemT('energy.benchmark.col.rank', 'Sıra'),
+                label: pemT('energy.benchmark.col.rank', 'Rank'),
                 value: s.rank != null ? '#${s.rank}' : '—',
                 icon: Icons.leaderboard_outlined,
               ),
@@ -126,13 +127,13 @@ class _PemSiteDetailScreenState extends State<PemSiteDetailScreen> {
               child: Text(
                 '${pemT('energy.benchmark.col.validity', 'Model kalitesi')}: '
                 '${_validity(s.validity)}'
-                '${s.intensityKwhPerDd != null ? ' · ${pemT('energy.benchmark.col.intensity', 'Yoğunluk (kWh/°gün)')}: ${pemNum(s.intensityKwhPerDd, decimals: 2)}' : ''}',
+                '${s.intensityKwhPerDd != null ? ' · ${pemT('energy.benchmark.col.intensity', 'Intensity (kWh/degree-day)')}: ${pemNum(s.intensityKwhPerDd, decimals: 2)}' : ''}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
           PemSection(
             title: pemT('pem.mobile.site_daily_title',
-                'Günlük tüketim (son 30 gün)'),
+                'Daily consumption (last 30 days)'),
             child: d.hasConsumption
                 ? PemBarChart(
                     values: [
@@ -143,25 +144,25 @@ class _PemSiteDetailScreenState extends State<PemSiteDetailScreen> {
                 : PemInlineEmpty(
                     icon: Icons.sensors_off_outlined,
                     message: pemT('energy.loadprofile.no_data',
-                        'Bu dönem için tüketim verisi yok.'),
+                        'No daily consumption data for this period. This screen needs daily data (import or a connected meter); manually entered monthly readings do not appear here.'),
                   ),
           ),
           PemSection(
             title: pemT('energy.loadprofile.chart_title',
-                'Haftanın gününe göre ortalama tüketim'),
+                'Average consumption by day of week'),
             child: d.loadProfile.isEmpty
                 ? PemInlineEmpty(
                     message: pemT('energy.loadprofile.no_data',
-                        'Bu dönem için tüketim verisi yok.'))
+                        'No daily consumption data for this period. This screen needs daily data (import or a connected meter); manually entered monthly readings do not appear here.'))
                 : PemLoadProfileTable(points: d.loadProfile),
           ),
           PemSection(
-            title: pemT('energy.meter.list_title', 'Sayaçlar'),
+            title: pemT('energy.meter.list_title', 'Meters'),
             child: d.meters.isEmpty
                 ? PemInlineEmpty(
                     icon: Icons.speed_outlined,
                     message: pemT('energy.meter.no_meters_hint',
-                        'Bu tesiste sayaç yok. Okuma girebilmek için bir sayaç oluşturun.'))
+                        'This site has no meters. Create one to enter readings.'))
                 : Column(children: [
                     for (final m in d.meters) PemMeterTile(meter: m),
                   ]),

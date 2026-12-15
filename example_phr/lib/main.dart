@@ -23,8 +23,8 @@ void main() async {
     Environment.validate();
   } catch (e) {
     Logger.warning('Environment not configured');
-    runApp(const ProviderScope(
-      child: _PhrErrorApp(message: 'Yapılandırma eksik (.env)'),
+    runApp(ProviderScope(
+      child: _PhrErrorApp(message: tOr('mobile.phr.configuration_is_missing_env', 'Configuration is missing (.env)')),
     ));
     return;
   }
@@ -43,7 +43,7 @@ void main() async {
 
   if (!result.isSuccess) {
     runApp(ProviderScope(
-      child: _PhrErrorApp(message: result.errorMessage ?? 'Başlatılamadı'),
+      child: _PhrErrorApp(message: result.errorMessage ?? tOr('mobile.phr.could_not_start', 'Could not start')),
     ));
     return;
   }
@@ -147,9 +147,9 @@ class _PhrErrorApp extends StatelessWidget {
               children: [
                 const Icon(Icons.error_outline, size: 64, color: Colors.red),
                 const SizedBox(height: 16),
-                const Text('Başlatma Hatası',
+                Text(tOr('mobile.phr.startup_error', 'Startup error'),
                     style:
-                        TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                        const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 Text(message,
                     textAlign: TextAlign.center,

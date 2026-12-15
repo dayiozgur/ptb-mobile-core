@@ -9,6 +9,7 @@ import 'auth_result.dart';
 import 'biometric_auth.dart';
 import 'mfa_requirement.dart';
 import 'password_change.dart';
+import '../localization/translate_or.dart';
 
 export 'mfa_requirement.dart';
 
@@ -251,9 +252,9 @@ class AuthService {
       );
 
       if (response.user == null || response.session == null) {
-        return AuthResult.failure(const AuthError(
+        return AuthResult.failure(AuthError(
           type: AuthErrorType.invalidCredentials,
-          message: 'Giriş başarısız',
+          message: tOr('mobile.auth.sign_in_failed', 'Sign-in failed'),
         ));
       }
 
@@ -308,9 +309,9 @@ class AuthService {
       );
 
       if (response.user == null) {
-        return AuthResult.failure(const AuthError(
+        return AuthResult.failure(AuthError(
           type: AuthErrorType.unknown,
-          message: 'Şifre güncelleme başarısız',
+          message: tOr('mobile.auth.password_update_failed', 'Password update failed'),
         ));
       }
 
@@ -899,9 +900,9 @@ class AuthService {
       );
 
       if (response.user == null || response.session == null) {
-        return AuthResult.failure(const AuthError(
+        return AuthResult.failure(AuthError(
           type: AuthErrorType.invalidToken,
-          message: 'Geçersiz veya süresi dolmuş doğrulama bağlantısı',
+          message: tOr('mobile.auth.invalid_or_expired_verification_link', 'Invalid or expired verification link'),
         ));
       }
 
@@ -941,9 +942,9 @@ class AuthService {
 
       final response = await _supabase.auth.setSession(refreshToken);
       if (response.user == null || response.session == null) {
-        return AuthResult.failure(const AuthError(
+        return AuthResult.failure(AuthError(
           type: AuthErrorType.invalidToken,
-          message: 'Oturum kurulamadı — geçersiz bağlantı',
+          message: tOr('mobile.auth.could_not_establish_a_session_invalid_li', 'Could not establish a session: invalid link'),
         ));
       }
 
@@ -974,9 +975,13 @@ class AuthService {
 
   /// Biyometrik ile doğrula
   Future<BiometricResult> authenticateWithBiometric({
-    String reason = 'Uygulamaya erişmek için doğrulama yapın',
+    String? reason,
   }) async {
-    return _biometricAuth.authenticate(reason: reason);
+    return _biometricAuth.authenticate(
+      reason: reason ??
+          tOr('mobile.auth.authenticate_to_access_the_app',
+              'Authenticate to access the app'),
+    );
   }
 
   /// Biyometrik girişi etkinleştir
@@ -1073,10 +1078,10 @@ class AuthService {
       }
 
       _updateState(const AuthState(status: AuthStatus.unauthenticated));
-      return AuthResult.failure(const AuthError(
+      return AuthResult.failure(AuthError(
         type: AuthErrorType.tokenExpired,
         status: AuthStatus.sessionExpired,
-        message: 'Session bulunamadı',
+        message: tOr('mobile.auth.no_session_found', 'No session found'),
       ));
     } catch (e) {
       Logger.error('Session restore error', e);
@@ -1105,9 +1110,9 @@ class AuthService {
       );
 
       if (response.user == null) {
-        return AuthResult.failure(const AuthError(
+        return AuthResult.failure(AuthError(
           type: AuthErrorType.unknown,
-          message: 'Kullanıcı güncelleme başarısız',
+          message: tOr('mobile.auth.user_update_failed', 'User update failed'),
         ));
       }
 

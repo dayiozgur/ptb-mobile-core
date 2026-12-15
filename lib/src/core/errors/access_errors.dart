@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../di/service_locator.dart';
 import '../localization/localization_service.dart';
+import 'entitlement_errors.dart';
 import 'exceptions.dart';
 
 /// Which kind of refusal the server gave (see [AccessErrors.refusalOf]).
@@ -185,6 +186,9 @@ class AccessErrors {
   /// text when the server refused it, else the caller's own [fallback] text.
   /// Never the raw exception (it carries SQL / policy names).
   static String actionMessage(Object? error, {required String fallback}) {
+    // A write refused because the subscription lapsed (read-only / locked) is not a generic failure.
+    final lapse = isEntitlementError(error);
+    if (lapse != null) return lapseActionText(lapse);
     switch (refusalOf(error)) {
       case AccessRefusal.none:
         return fallback;
@@ -196,6 +200,14 @@ class AccessErrors {
         return deniedActionText();
     }
   }
+
+  /// "The subscription ended, so the change was not saved" one-liner for the read-only / locked states.
+  static String lapseActionText(LicenseAccessState state) =>
+      state == LicenseAccessState.locked
+          ? _t('mobile.license.write_refused_locked',
+              'This workspace is locked because its subscription has ended, so the change was not saved.')
+          : _t('mobile.license.write_refused_read_only',
+              'This workspace is read-only because its subscription has ended, so the change was not saved.');
 
   /// "This record is locked" one-liner.
   static String lockedActionText() => _t(lockedKey, lockedFallback);

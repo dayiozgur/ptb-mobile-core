@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'ocr_models.dart';
 import 'receipt_parser.dart';
 import 'scan_cropper.dart';
+import '../localization/translate_or.dart';
 
 /// Fatura/fiş görsel kaynağı (image_picker'ı çekirdekte kapsüller).
 enum DocumentScanSource { camera, gallery }
@@ -33,7 +34,7 @@ class DocumentScanner {
 
     // OCR öncesi: kullanıcı fişi/faturayı çerçevelesin (serbest oran — belge
     // uzunluğu değişken). İptal → ham görselle devam.
-    final path = await ScanCropper.crop(shot.path, title: 'Belgeyi çerçevele');
+    final path = await ScanCropper.crop(shot.path, title: tOr('mobile.scan.crop_the_document', 'Crop the document'));
 
     final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     try {

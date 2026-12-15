@@ -8,6 +8,7 @@ import 'ai_chat_stream_client.dart';
 import 'ai_consent_service.dart';
 import 'ai_models.dart';
 import 'ai_stream_protocol.dart';
+import '../localization/translate_or.dart';
 
 /// Web portalındaki AI asistanının mobil istemcisi.
 ///
@@ -220,7 +221,7 @@ class AiAssistantService {
             conversationId: conversationId, errorCode: _noLlmKeyCode);
       }
       Logger.error(
-        'ai-assistant çağrısı başarısız — status ${e.status}'
+        'ai-assistant call failed — status ${e.status}'
         '${detail.code != null ? ', code ${detail.code}' : ''}'
         '${detail.message != null ? ', ${detail.message}' : ''}',
       );
@@ -337,12 +338,14 @@ class AiAssistantService {
       if (serverMessage != null && serverMessage.isNotEmpty) serverMessage,
       'HTTP $status',
     ];
-    return 'AI asistanına ulaşılamadı (${parts.join(' · ')}). Lütfen tekrar deneyin.';
+    return tOr('mobile.ai.unreachable_with_detail',
+        'The AI assistant could not be reached ({{detail}}). Please try again.',
+        params: {'detail': parts.join(' · ')});
   }
 
-  static const String _noLlmKeyMessage =
-      'AI şu an kullanılamıyor. Lütfen daha sonra tekrar deneyin.';
+  static String get _noLlmKeyMessage =>
+      tOr('mobile.ai.ai_is_currently_unavailable_please_try_a', 'AI is currently unavailable. Please try again later.');
 
-  static const String _genericErrorMessage =
-      'AI asistanına ulaşılamadı. Lütfen tekrar deneyin.';
+  static String get _genericErrorMessage =>
+      tOr('mobile.ai.the_ai_assistant_could_not_be_reached_pl', 'The AI assistant could not be reached. Please try again.');
 }

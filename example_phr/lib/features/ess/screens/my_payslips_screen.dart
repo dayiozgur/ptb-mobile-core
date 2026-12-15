@@ -28,7 +28,7 @@ class _MyPayslipsScreenState extends State<MyPayslipsScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('hr.payroll.my_payslips', 'Maaş Pusulalarım'),
+      title: essT('hr.payroll.my_payslips', 'My payslips'),
       onBack: () => context.pop(),
       actions: [
         AppIconButton(icon: Icons.refresh, onPressed: _ctrl.reload),
@@ -36,10 +36,11 @@ class _MyPayslipsScreenState extends State<MyPayslipsScreen> {
       child: AsyncView<List<Payslip>>(
         controller: _ctrl,
         load: () => hrEssService.myPayslips(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.receipt_long_outlined,
-        emptyTitle: essT('hr.payroll.no_payslips', 'Bordro bulunamadı'),
+        emptyTitle: essT('hr.payroll.no_payslips', 'No payslips found'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -92,7 +93,7 @@ class _PayslipCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    essT('hr.payroll.net_payable', 'Net ödenecek'),
+                    essT('hr.payroll.net_payable', 'Net payable'),
                     style: AppTypography.caption1
                         .copyWith(color: AppColors.tertiaryLabel(context)),
                   ),
@@ -104,8 +105,8 @@ class _PayslipCard extends StatelessWidget {
               children: [
                 Text(
                   essMoney(payslip.netPayable),
-                  style: AppTypography.headline
-                      .copyWith(color: AppColors.success),
+                  style:
+                      AppTypography.headline.copyWith(color: AppColors.success),
                 ),
                 const SizedBox(height: 2),
                 Icon(Icons.chevron_right,

@@ -8,6 +8,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/weather/weather_service.dart';
 import 'dashboard_hr_widgets.dart';
 import 'dyn_widgets.dart';
+import '../../core/localization/translate_or.dart';
 
 /// Kişisel-pano widget'ının **paylaşılan** görünüm-modu renderer'ı.
 ///
@@ -188,7 +189,8 @@ class DashboardWidgetView extends StatelessWidget {
           return DynWidgetCard(
             title: w.title,
             subtitle: w.subtitle,
-            error: 'Hata: ${snap.error}',
+            error: tOr('mobile.common.error_with_detail', 'Error: {{error}}',
+                params: {'error': snap.error}),
             onRetry: onRetry,
           );
         }
@@ -228,7 +230,7 @@ class DashboardWidgetView extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            text.isEmpty ? 'Notunuzu buraya yazın…' : text,
+            text.isEmpty ? tOr('mobile.ui.write_your_note_here', 'Write your note here…') : text,
             style: AppTypography.withColor(AppTypography.body, secondary),
           ),
         ),
@@ -292,7 +294,7 @@ class DashboardWidgetView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Not',
+            Text(tOr('mobile.common.note', 'Note'),
                 style: AppTypography.withColor(AppTypography.headline,
                     AppColors.textPrimary(brightness))),
             const SizedBox(height: AppSpacing.md),
@@ -301,9 +303,9 @@ class DashboardWidgetView extends StatelessWidget {
               autofocus: true,
               maxLines: 5,
               minLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'Notunuzu yazın…',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                hintText: tOr('mobile.ui.write_your_note', 'Write your note…'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -312,7 +314,7 @@ class DashboardWidgetView extends StatelessWidget {
               children: [
                 TextButton(
                   onPressed: () => Navigator.of(sheetCtx).maybePop(),
-                  child: const Text('İptal'),
+                  child: Text(tOr('mobile.ui.cancel', 'Cancel')),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 FilledButton(
@@ -320,7 +322,7 @@ class DashboardWidgetView extends StatelessWidget {
                     Navigator.of(sheetCtx).maybePop();
                     onSave(controller.text.trim());
                   },
-                  child: const Text('Kaydet'),
+                  child: Text(tOr('mobile.common.save', 'Save')),
                 ),
               ],
             ),
@@ -376,7 +378,7 @@ class _WeatherTileState extends State<WeatherTile> {
         if (snap.hasError || !snap.hasData) {
           return DynWidgetCard(
             title: title,
-            error: 'Hava durumu alınamadı',
+            error: tOr('mobile.ui.weather_could_not_be_loaded', 'Weather could not be loaded'),
             onRetry: () => setState(() => _future = _fetch()),
           );
         }

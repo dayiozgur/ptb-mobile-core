@@ -4,18 +4,23 @@
 /// veri modelleri.
 library;
 
+import '../localization/translate_or.dart';
+
 /// Arama varlık türü
 enum SearchEntityType {
-  all('ALL', 'Tümü'),
-  organization('ORGANIZATION', 'Organizasyon'),
-  site('SITE', 'Tesis'),
-  unit('UNIT', 'Ünite'),
-  user('USER', 'Kullanıcı'),
-  activity('ACTIVITY', 'Aktivite');
+  all('ALL', 'All'),
+  organization('ORGANIZATION', 'Organization'),
+  site('SITE', 'Facility'),
+  unit('UNIT', 'Unit'),
+  user('USER', 'User'),
+  activity('ACTIVITY', 'Activity');
 
   final String value;
-  final String label;
-  const SearchEntityType(this.value, this.label);
+  final String _label;
+  const SearchEntityType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.search_entity_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.search_entity_type.$name', _label);
 
   static SearchEntityType? fromString(String? value) {
     if (value == null) return null;
@@ -354,14 +359,17 @@ class SearchSuggestion {
 
 /// Öneri türü
 enum SuggestionType {
-  query('QUERY', 'Sorgu'),
-  recent('RECENT', 'Son Aramalar'),
-  popular('POPULAR', 'Popüler'),
-  autocomplete('AUTOCOMPLETE', 'Otomatik Tamamla');
+  query('QUERY', 'Query'),
+  recent('RECENT', 'Recent searches'),
+  popular('POPULAR', 'Popular'),
+  autocomplete('AUTOCOMPLETE', 'Autocomplete');
 
   final String value;
-  final String label;
-  const SuggestionType(this.value, this.label);
+  final String _label;
+  const SuggestionType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.suggestion_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.suggestion_type.$name', _label);
 
   static SuggestionType? fromString(String? value) {
     if (value == null) return null;
@@ -443,21 +451,24 @@ class SearchFilter {
 enum SearchFilterOperator {
   equals('EQ', '='),
   notEquals('NEQ', '!='),
-  contains('CONTAINS', 'içerir'),
-  startsWith('STARTS_WITH', 'ile başlar'),
-  endsWith('ENDS_WITH', 'ile biter'),
+  contains('CONTAINS', 'contains'),
+  startsWith('STARTS_WITH', 'starts with'),
+  endsWith('ENDS_WITH', 'ends with'),
   greaterThan('GT', '>'),
   greaterThanOrEqual('GTE', '>='),
   lessThan('LT', '<'),
   lessThanOrEqual('LTE', '<='),
-  inList('IN', 'içinde'),
-  notInList('NOT_IN', 'dışında'),
-  isNull('IS_NULL', 'boş'),
-  isNotNull('IS_NOT_NULL', 'dolu');
+  inList('IN', 'in'),
+  notInList('NOT_IN', 'not in'),
+  isNull('IS_NULL', 'is empty'),
+  isNotNull('IS_NOT_NULL', 'is not empty');
 
   final String value;
-  final String label;
-  const SearchFilterOperator(this.value, this.label);
+  final String _label;
+  const SearchFilterOperator(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.search_filter_operator.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.search_filter_operator.$name', _label);
 
   static SearchFilterOperator? fromString(String? value) {
     if (value == null) return null;

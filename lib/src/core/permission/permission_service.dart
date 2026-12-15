@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../storage/cache_manager.dart';
 import '../utils/logger.dart';
 import 'permission_model.dart';
+import '../localization/translate_or.dart';
 
 /// Coarse rol seti — modern RBAC.
 ///
@@ -35,11 +36,11 @@ class CoarseRoles {
 
   /// Coarse rolü [Role] modeline dönüştür (UI/etiket için).
   static Role toRole(String code) {
-    const names = {
-      admin: 'Yönetici',
-      manager: 'Müdür',
-      user: 'Kullanıcı',
-      customer: 'Müşteri',
+    final names = {
+      admin: tOr('mobile.permission.admin', 'Admin'),
+      manager: tOr('mobile.permission.manager', 'Manager'),
+      user: tOr('mobile.permission.user', 'User'),
+      customer: tOr('mobile.permission.customer', 'Customer'),
     };
     return Role(
       id: 'coarse-$code',

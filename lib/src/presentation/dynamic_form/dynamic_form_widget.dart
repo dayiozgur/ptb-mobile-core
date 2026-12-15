@@ -419,7 +419,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     // zorlanmıyordu (ör. "Doğrulama Yapıldı", "Elektrik kontrol edildi").
     if (field.fieldType == 'checkbox') {
       if (required && value != true) {
-        return _t('validation.required', 'Bu alan zorunludur');
+        return _t('validation.required', 'This field is required');
       }
       return null;
     }
@@ -427,12 +427,12 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     final choice = matrixChoiceShape(field);
     if (choice != null) {
       if (required && !isMatrixChoiceComplete(choice, value)) {
-        return _t('validation.required', 'Bu alan zorunludur');
+        return _t('validation.required', 'This field is required');
       }
       return null;
     }
     if (required && _isEmpty(value)) {
-      return _t('validation.required', 'Bu alan zorunludur');
+      return _t('validation.required', 'This field is required');
     }
     // Boşsa (ve zorunlu değilse) diğer kuralları atla.
     if (_isEmpty(value)) return null;
@@ -443,20 +443,22 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     final numValue = _toNum(value);
     if (numValue != null) {
       if (v.min != null && numValue < v.min!) {
-        return _t('validation.min', 'En az ${v.min} olmalı');
+        return tOr('mobile.validation.min_value', 'Must be at least {{n}}', params: {'n': v.min});
       }
       if (v.max != null && numValue > v.max!) {
-        return _t('validation.max', 'En fazla ${v.max} olmalı');
+        return tOr('mobile.validation.max_value', 'Must be at most {{n}}', params: {'n': v.max});
       }
     }
 
     // String uzunluk + regex
     if (value is String) {
       if (v.minLength != null && value.length < v.minLength!) {
-        return _t('validation.min_length', 'En az ${v.minLength} karakter');
+        return tOr('mobile.validation.min_length_chars', 'At least {{n}} characters',
+            params: {'n': v.minLength});
       }
       if (v.maxLength != null && value.length > v.maxLength!) {
-        return _t('validation.max_length', 'En fazla ${v.maxLength} karakter');
+        return tOr('mobile.validation.max_length_chars', 'At most {{n}} characters',
+            params: {'n': v.maxLength});
       }
       if (v.regex != null && v.regex!.isNotEmpty) {
         bool matches;
@@ -466,8 +468,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
           matches = true; // geçersiz regex → doğrulamayı geçir
         }
         if (!matches) {
-          return v.regexMessage ??
-              _t('validation.pattern', 'Geçersiz format');
+          return v.regexMessage ?? _t('validation.pattern', 'Invalid format');
         }
       }
     }
@@ -475,10 +476,10 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     // Liste min/max eleman
     if (value is List) {
       if (v.minItems != null && value.length < v.minItems!) {
-        return _t('validation.min_items', 'En az ${v.minItems} seçim');
+        return tOr('mobile.validation.min_items_count', 'Select at least {{n}}', params: {'n': v.minItems});
       }
       if (v.maxItems != null && value.length > v.maxItems!) {
-        return _t('validation.max_items', 'En fazla ${v.maxItems} seçim');
+        return tOr('mobile.validation.max_items_count', 'Select at most {{n}}', params: {'n': v.maxItems});
       }
     }
 
@@ -491,10 +492,10 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
         final maxDate =
             v.maxDate != null ? DateTime.tryParse(v.maxDate!) : null;
         if (minDate != null && date.isBefore(minDate)) {
-          return _t('validation.min_date', 'Tarih çok erken');
+          return _t('validation.min_date', 'Date is too early');
         }
         if (maxDate != null && date.isAfter(maxDate)) {
-          return _t('validation.max_date', 'Tarih çok geç');
+          return _t('validation.max_date', 'Date is too late');
         }
       }
     }
@@ -556,7 +557,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
         if (!widget.viewMode && widget.onSubmit != null) ...[
           const SizedBox(height: AppSpacing.lg),
           AppButton(
-            label: _t(widget.submitLabelKey, 'Kaydet'),
+            label: _t(widget.submitLabelKey, tOr('mobile.common.save', 'Save')),
             isLoading: widget.submitting,
             onPressed: widget.submitting ? null : _handleSubmit,
           ),
@@ -702,9 +703,21 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
   }
 
   static const _readOnlySimpleTypes = {
-    'text', 'textarea', 'email', 'phone', 'number', 'currency',
-    'percentage', 'date', 'datetime', 'select', 'radio', 'multiselect',
-    'checkbox', 'lookup', 'url',
+    'text',
+    'textarea',
+    'email',
+    'phone',
+    'number',
+    'currency',
+    'percentage',
+    'date',
+    'datetime',
+    'select',
+    'radio',
+    'multiselect',
+    'checkbox',
+    'lookup',
+    'url',
   };
 
   /// Salt-okunur alan gösterimi — etiket (küçük/ikincil) + değer (gövde),
@@ -738,7 +751,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     if (value == null) return '';
     switch (field.fieldType) {
       case 'checkbox':
-        return value == true ? 'Evet' : 'Hayır';
+        return value == true ? tOr('mobile.ui.yes', 'Yes') : tOr('mobile.ui.no', 'No');
       case 'select':
       case 'radio':
         return _optionLabel(field, value) ?? value.toString();

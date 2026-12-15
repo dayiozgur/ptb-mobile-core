@@ -28,7 +28,7 @@ class _AdminTesvikRulesScreenState extends State<AdminTesvikRulesScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      title: essT('tesvik.rules.title', 'Teşvik Kuralları'),
+      title: essT('tesvik.rules.title', 'Incentive rates'),
       showBackButton: true,
       onBack: () => context.pop(),
       actions: [
@@ -37,10 +37,11 @@ class _AdminTesvikRulesScreenState extends State<AdminTesvikRulesScreen> {
       child: AsyncView<List<TesvikRuleRow>>(
         controller: _ctrl,
         load: () => adminTesvikKvkkService.tesvikRules(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (rows) => rows.isEmpty,
         emptyIcon: Icons.rule_outlined,
-        emptyTitle: essT('tesvik.rules.empty', 'Teşvik kuralı bulunamadı'),
+        emptyTitle: essT('tesvik.rules.empty', 'No incentive rules found'),
         builder: (context, rows) => _content(context, rows),
       ),
     );
@@ -83,8 +84,8 @@ class _RuleCard extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 Text(
                   row.ratePercentLabel,
-                  style: AppTypography.headline
-                      .copyWith(color: AppColors.primary),
+                  style:
+                      AppTypography.headline.copyWith(color: AppColors.primary),
                 ),
               ],
             ),

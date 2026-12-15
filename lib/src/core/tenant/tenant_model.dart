@@ -1,3 +1,5 @@
+import '../localization/translate_or.dart';
+
 /// Tenant durumu
 enum TenantStatus {
   /// Aktif
@@ -520,25 +522,28 @@ enum TenantMemberStatus {
 /// Tenant rolleri
 enum TenantRole {
   /// Sahip (tam yetki)
-  owner('owner', 'Sahip', 100),
+  owner('owner', 'Owner', 100),
 
   /// Admin (yönetim yetkisi)
-  admin('admin', 'Yönetici', 80),
+  admin('admin', 'Admin', 80),
 
   /// Müdür (orta seviye yönetim)
-  manager('manager', 'Müdür', 60),
+  manager('manager', 'Manager', 60),
 
   /// Üye (standart yetki)
-  member('member', 'Üye', 40),
+  member('member', 'Member', 40),
 
   /// Görüntüleyici (sadece okuma)
-  viewer('viewer', 'Görüntüleyici', 20);
+  viewer('viewer', 'Viewer', 20);
 
   final String value;
-  final String displayName;
+  final String _displayName;
   final int level;
 
-  const TenantRole(this.value, this.displayName, this.level);
+  const TenantRole(this.value, this._displayName, this.level);
+
+  /// Localized through the DB keyword `mobile.enum.tenant_role.<entry>`; English fallback.
+  String get displayName => tOr('mobile.enum.tenant_role.$name', _displayName);
 
   static TenantRole fromString(String value) {
     return TenantRole.values.firstWhere(

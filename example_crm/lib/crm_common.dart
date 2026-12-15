@@ -28,7 +28,6 @@ String crmTp(String key, String fallback, Map<String, Object?> params) {
 /// mobilde eylem düğmesi YOK). Anahtar `sample_data.mobile.hint`.
 Widget crmSampleDataHint() => const SampleDataHint(
       fallback:
-          'Henüz kayıt yok mu? Bir yönetici web uygulamasında "Örnek veriyle dene" '
-          'seçeneğiyle örnek kayıtlar ekleyebilir; örnekleri istediğiniz zaman '
-          "web'den kaldırabilirsiniz.",
+          'No records yet? An admin can add sample records in the web app with '
+          '"Try with sample data" and remove them from the web at any time.',
     );

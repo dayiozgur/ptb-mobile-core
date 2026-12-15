@@ -110,7 +110,7 @@ class _PlannerLinkCardState extends State<PlannerLinkCard> {
       await _sync(); // fill the plan immediately
     } else {
       setState(() => _busy = false);
-      _snack(_t('ppm.planner.toast_link_failed', 'Plan bağlanamadı'),
+      _snack(_t('ppm.planner.toast_link_failed', 'Could not link the plan'),
           isError: true);
     }
   }
@@ -149,10 +149,8 @@ class _PlannerLinkCardState extends State<PlannerLinkCard> {
     }
     _snack(
         res != null
-            ? _t('ppm.planner.toast_synced',
-                'Planner senkronizasyonu tamamlandı')
-            : _t('ppm.planner.toast_sync_failed',
-                'Planner senkronizasyonu başarısız'),
+            ? _t('ppm.planner.toast_synced', 'Planner sync complete')
+            : _t('ppm.planner.toast_sync_failed', 'Planner sync failed'),
         isError: res == null);
   }
 
@@ -172,10 +170,10 @@ class _PlannerLinkCardState extends State<PlannerLinkCard> {
         _plansProblem = res.problem;
         _busy = false;
       });
-      _snack(_t('ppm.planner.toast_unlinked', 'Planner bağlantısı kaldırıldı'));
+      _snack(_t('ppm.planner.toast_unlinked', 'Planner link removed'));
     } else {
       setState(() => _busy = false);
-      _snack(_t('ppm.planner.toast_unlink_failed', 'Bağlantı kaldırılamadı'),
+      _snack(_t('ppm.planner.toast_unlink_failed', 'Could not remove the link'),
           isError: true);
     }
   }
@@ -211,7 +209,7 @@ class _PlannerLinkCardState extends State<PlannerLinkCard> {
                   child: Center(child: AppLoadingIndicator()))
             else if (!_connected)
               _hint(_t('ppm.planner.not_connected',
-                  'Bu projeyi Planner\'a bağlamak için Microsoft hesabınızı bağlayın.'))
+                  'Connect your Microsoft account to link this project to Planner.'))
             else if (_link == null)
               _picker()
             else
@@ -236,7 +234,7 @@ class _PlannerLinkCardState extends State<PlannerLinkCard> {
     }
     if (_plans.isEmpty) {
       return _hint(_t('ppm.planner.no_plans',
-          'Hesabınızda Planner planı bulunamadı. Önce Planner\'da bir plan oluşturun.'));
+          'No Planner plans found for your account. Create one in Planner first.'));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,10 +246,9 @@ class _PlannerLinkCardState extends State<PlannerLinkCard> {
           decoration: InputDecoration(
             isDense: true,
             border: const OutlineInputBorder(),
-            labelText: _t('ppm.planner.pick_plan', 'Planner planı'),
+            labelText: _t('ppm.planner.pick_plan', 'Planner plan'),
           ),
-          hint:
-              Text(_t('ppm.planner.pick_plan_placeholder', 'Bir plan seçin…')),
+          hint: Text(_t('ppm.planner.pick_plan_placeholder', 'Select a plan…')),
           items: [
             for (final p in _plans)
               DropdownMenuItem(
@@ -272,10 +269,10 @@ class _PlannerLinkCardState extends State<PlannerLinkCard> {
           items: [
             DropdownMenuItem(
                 value: 'status',
-                child: Text(_t('ppm.planner.bucket_status', 'Duruma göre'))),
+                child: Text(_t('ppm.planner.bucket_status', 'Status'))),
             DropdownMenuItem(
                 value: 'sprint',
-                child: Text(_t('ppm.planner.bucket_sprint', 'Sprint\'e göre'))),
+                child: Text(_t('ppm.planner.bucket_sprint', 'Sprint'))),
           ],
           onChanged:
               _busy ? null : (v) => setState(() => _bucketBy = v ?? 'status'),
@@ -291,7 +288,7 @@ class _PlannerLinkCardState extends State<PlannerLinkCard> {
                     width: 16,
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.link, size: 18),
-            label: Text(_t('ppm.planner.link', 'Planı bağla')),
+            label: Text(_t('ppm.planner.link', 'Link plan')),
           ),
         ),
       ],
@@ -320,7 +317,7 @@ class _PlannerLinkCardState extends State<PlannerLinkCard> {
         Text(
           _lastSynced != null
               ? '${_t('ppm.planner.last_synced', 'Son senkron')}: ${_fmt(_lastSynced!)}'
-              : _t('ppm.planner.never_synced', 'Henüz senkronize edilmedi'),
+              : _t('ppm.planner.never_synced', 'Not synced yet'),
           style: AppTypography.caption1
               .copyWith(color: AppColors.tertiaryLabel(context)),
         ),
@@ -340,7 +337,7 @@ class _PlannerLinkCardState extends State<PlannerLinkCard> {
             OutlinedButton.icon(
               onPressed: () => UrlActions.openUrl(_svc.plannerUrl(link.planId)),
               icon: const Icon(Icons.open_in_new, size: 16),
-              label: Text(_t('ppm.planner.open_in_planner', 'Planner\'da Aç')),
+              label: Text(_t('ppm.planner.open_in_planner', 'Open in Planner')),
             ),
             FilledButton.icon(
               onPressed: _busy ? null : _sync,
@@ -352,12 +349,12 @@ class _PlannerLinkCardState extends State<PlannerLinkCard> {
                   : const Icon(Icons.sync, size: 18),
               label: Text(_busy
                   ? _t('ppm.planner.syncing', 'Senkronize ediliyor…')
-                  : _t('ppm.planner.sync_now', 'Şimdi Senkronize Et')),
+                  : _t('ppm.planner.sync_now', 'Sync now')),
             ),
             TextButton.icon(
               onPressed: _busy ? null : _unlink,
               icon: Icon(Icons.link_off, size: 16, color: Colors.red.shade600),
-              label: Text(_t('ppm.planner.unlink', 'Bağlantıyı Kaldır'),
+              label: Text(_t('ppm.planner.unlink', 'Unlink'),
                   style: TextStyle(color: Colors.red.shade600)),
             ),
           ],

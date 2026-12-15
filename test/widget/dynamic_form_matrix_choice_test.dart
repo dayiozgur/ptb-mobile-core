@@ -116,7 +116,7 @@ void main() {
 
     await tester.tap(radio('helmet', 'ok'));
     await tester.pump();
-    await tester.tap(find.text('Kaydet'));
+    await tester.tap(find.text('Save'));
     await tester.pump();
 
     expect(submitted?['check'], {'goggles': 'missing', 'helmet': 'ok'});
@@ -137,14 +137,14 @@ void main() {
         tpl: template(required: true),
         initial: const {'check': {'helmet': 'ok'}},
         onSubmit: (v) => submitted = v);
-    await tester.tap(find.text('Kaydet'));
+    await tester.tap(find.text('Save'));
     await tester.pump();
     expect(submitted, isNull);
-    expect(text('Bu alan zorunludur'), findsOneWidget);
+    expect(text('This field is required'), findsOneWidget);
 
     await tester.tap(radio('goggles', 'ok'));
     await tester.pump();
-    await tester.tap(find.text('Kaydet'));
+    await tester.tap(find.text('Save'));
     await tester.pump();
     expect(submitted?['check'], {'helmet': 'ok', 'goggles': 'ok'});
   });

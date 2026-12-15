@@ -41,7 +41,7 @@ class ServerException extends AppException {
 /// Ağ exception
 class NetworkException extends AppException {
   const NetworkException({
-    super.message = 'İnternet bağlantısı yok',
+    super.message = 'No internet connection',
     super.code = 'NETWORK_ERROR',
     super.originalError,
     super.stackTrace,
@@ -51,7 +51,7 @@ class NetworkException extends AppException {
 /// Cache exception
 class CacheException extends AppException {
   const CacheException({
-    super.message = 'Önbellek hatası',
+    super.message = 'Cache error',
     super.code = 'CACHE_ERROR',
     super.originalError,
     super.stackTrace,
@@ -61,7 +61,7 @@ class CacheException extends AppException {
 /// Kimlik doğrulama exception
 class AuthenticationException extends AppException {
   const AuthenticationException({
-    super.message = 'Kimlik doğrulama hatası',
+    super.message = 'Authentication error',
     super.code = 'AUTH_ERROR',
     super.originalError,
     super.stackTrace,
@@ -71,7 +71,7 @@ class AuthenticationException extends AppException {
 /// Yetkilendirme exception
 class AuthorizationException extends AppException {
   const AuthorizationException({
-    super.message = 'Bu işlem için yetkiniz yok',
+    super.message = 'You do not have permission for this action',
     super.code = 'AUTHORIZATION_ERROR',
     super.originalError,
     super.stackTrace,
@@ -94,7 +94,7 @@ class ValidationException extends AppException {
 /// Kaynak bulunamadı exception
 class NotFoundException extends AppException {
   const NotFoundException({
-    super.message = 'Kaynak bulunamadı',
+    super.message = 'Resource not found',
     super.code = 'NOT_FOUND',
     super.originalError,
     super.stackTrace,
@@ -104,7 +104,7 @@ class NotFoundException extends AppException {
 /// Timeout exception
 class TimeoutException extends AppException {
   const TimeoutException({
-    super.message = 'İstek zaman aşımına uğradı',
+    super.message = 'The request timed out',
     super.code = 'TIMEOUT',
     super.originalError,
     super.stackTrace,
@@ -114,7 +114,7 @@ class TimeoutException extends AppException {
 /// Tenant exception
 class TenantException extends AppException {
   const TenantException({
-    super.message = 'Tenant hatası',
+    super.message = 'Tenant error',
     super.code = 'TENANT_ERROR',
     super.originalError,
     super.stackTrace,
@@ -124,7 +124,7 @@ class TenantException extends AppException {
 /// Biyometrik exception
 class BiometricException extends AppException {
   const BiometricException({
-    super.message = 'Biyometrik kimlik doğrulama hatası',
+    super.message = 'Biometric authentication error',
     super.code = 'BIOMETRIC_ERROR',
     super.originalError,
     super.stackTrace,
@@ -136,7 +136,7 @@ class RateLimitException extends AppException {
   final Duration? retryAfter;
 
   const RateLimitException({
-    super.message = 'Çok fazla istek gönderildi',
+    super.message = 'Too many requests',
     super.code = 'RATE_LIMIT',
     super.originalError,
     super.stackTrace,
@@ -147,7 +147,7 @@ class RateLimitException extends AppException {
 /// Depolama exception
 class StorageException extends AppException {
   const StorageException({
-    super.message = 'Depolama hatası',
+    super.message = 'Storage error',
     super.code = 'STORAGE_ERROR',
     super.originalError,
     super.stackTrace,
@@ -157,7 +157,7 @@ class StorageException extends AppException {
 /// Parsing exception
 class ParsingException extends AppException {
   const ParsingException({
-    super.message = 'Veri işleme hatası',
+    super.message = 'Data parsing error',
     super.code = 'PARSING_ERROR',
     super.originalError,
     super.stackTrace,
@@ -167,7 +167,7 @@ class ParsingException extends AppException {
 /// Platform exception
 class PlatformException extends AppException {
   const PlatformException({
-    super.message = 'Platform hatası',
+    super.message = 'Platform error',
     super.code = 'PLATFORM_ERROR',
     super.originalError,
     super.stackTrace,

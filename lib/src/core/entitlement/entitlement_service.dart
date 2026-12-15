@@ -32,6 +32,14 @@ class PlatformLicense {
   final DateTime? trialStartsAt;
   final DateTime? trialEndsAt;
   final DateTime? expiresAt;
+
+  /// Why a lapsed row lapsed (`trial_ended | period_ended | subscription_ended`), server
+  /// `license.lapseReason`; null when absent (older server) or not lapsed.
+  final String? lapseReason;
+
+  /// Date after which the tenant's data is deleted, when the server states one
+  /// (`license.dataDeletionAt`; absent until the retention rollout, then the field is simply null).
+  final DateTime? dataDeletionAt;
   final String? planCode;
   final String? planName;
   final num? priceMonthly;
@@ -46,6 +54,8 @@ class PlatformLicense {
     this.trialStartsAt,
     this.trialEndsAt,
     this.expiresAt,
+    this.lapseReason,
+    this.dataDeletionAt,
     this.planCode,
     this.planName,
     this.priceMonthly,
@@ -57,6 +67,19 @@ class PlatformLicense {
 
   /// Web `isPlatformEntitled()` ile aynı: aktif ve (active|trial).
   bool get isEntitled => isActive && (status == 'active' || status == 'trial');
+
+  /// The lapse came from an ended trial (the banners say "trial ended", not "licence ended").
+  bool get isTrialLapse => lapseReason == 'trial_ended';
+
+  /// Whole days left of a running trial, counted up (a few hours left = 1), or null when this is not
+  /// a running trial or it has already ended.
+  int? trialDaysLeft(DateTime now) {
+    final end = trialEndsAt;
+    if (!isTrial || end == null) return null;
+    final diff = end.difference(now);
+    if (diff <= Duration.zero) return null;
+    return (diff.inMinutes / (24 * 60)).ceil();
+  }
 
   /// Plan kodu → [SubscriptionPlan] (platform ön eki atılır: `pms_professional` → professional).
   SubscriptionPlan? get plan => SubscriptionPlan.fromPlanCode(planCode);
@@ -85,6 +108,8 @@ class PlatformLicense {
       trialStartsAt: d('trialStartsAt'),
       trialEndsAt: d('trialEndsAt'),
       expiresAt: d('expiresAt'),
+      lapseReason: json['lapseReason'] as String?,
+      dataDeletionAt: d('dataDeletionAt'),
       planCode: plan?['plan_code'] as String?,
       planName: plan?['plan_name'] as String?,
       priceMonthly: plan?['price_monthly'] as num?,
@@ -181,6 +206,10 @@ class EntitlementService with WidgetsBindingObserver {
 
   EntitlementSnapshot _snapshot = EntitlementSnapshot.unknown;
 
+  /// The licence of the active platform; notifies on every refresh (trial countdown, dates).
+  final ValueNotifier<PlatformLicense?> _licenseNotifier =
+      ValueNotifier<PlatformLicense?>(null);
+
   /// Çalışma anında görülen lisans reddi (sunucu bağlamı henüz yansıtmıyorsa).
   LicenseAccessState? _observed;
 
@@ -233,6 +262,9 @@ class EntitlementService with WidgetsBindingObserver {
 
   /// Son çözülen bağlam.
   EntitlementSnapshot get snapshot => _snapshot;
+
+  /// Lisans değişimi (her başarılı yenilemede yeni örnek yayınlanır).
+  ValueListenable<PlatformLicense?> get licenseListenable => _licenseNotifier;
 
   /// Aktif platformun lisansı (bağlam yoksa ya da satın alınmamışsa null).
   PlatformLicense? get license => _snapshot.license;
@@ -419,6 +451,7 @@ class EntitlementService with WidgetsBindingObserver {
   }
 
   void _publish({bool resumeQueue = true}) {
+    _licenseNotifier.value = _snapshot.license;
     final effective = _worse(_observed, _snapshot.accessState);
     if (_access.value == effective) return;
     final previous = _access.value;
@@ -435,5 +468,6 @@ class EntitlementService with WidgetsBindingObserver {
     stop();
     _accessController.close();
     _access.dispose();
+    _licenseNotifier.dispose();
   }
 }

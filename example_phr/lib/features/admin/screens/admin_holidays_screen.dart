@@ -30,10 +30,11 @@ class _AdminHolidaysScreenState extends State<AdminHolidaysScreen> {
       child: AsyncView<List<HolidayRow>>(
         controller: _ctrl,
         load: () => adminLeaveService.holidays(),
-        errorFallback: essT('common.data_load_error', 'Veriler yüklenemedi'),
+        errorFallback: essT(
+            'common.data_load_error', 'An error occurred while loading data'),
         isEmpty: (d) => d.isEmpty,
         emptyIcon: Icons.celebration_outlined,
-        emptyTitle: essT('hr.leave.no_holidays', 'Tatil kaydı yok'),
+        emptyTitle: essT('hr.leave.no_holidays', 'No holidays'),
         builder: (context, d) => _content(context, d),
       ),
     );
@@ -96,7 +97,7 @@ class _HolidayCard extends StatelessWidget {
             if (row.isRecurring) ...[
               const SizedBox(width: AppSpacing.sm),
               AppBadge(
-                label: essT('hr.leave.recurring', 'Her yıl'),
+                label: essT('hr.leave.recurring', 'Every year'),
                 variant: AppBadgeVariant.info,
                 size: AppBadgeSize.small,
               ),

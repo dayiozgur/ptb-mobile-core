@@ -9,6 +9,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../widgets/buttons/app_button.dart';
 import '../field_render_context.dart';
 import 'field_scaffold.dart';
+import '../../../core/localization/translate_or.dart';
 
 Map<String, dynamic> _asMap(dynamic value) {
   if (value is Map) return Map<String, dynamic>.from(value);
@@ -55,7 +56,7 @@ class _LocationFieldViewState extends State<_LocationFieldView> {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        _fail('Konum servisleri kapalı. Lütfen etkinleştirin.');
+        _fail(tOr('mobile.ui.location_services_are_off_please_enable', 'Location services are off. Please enable them.'));
         return;
       }
 
@@ -64,11 +65,11 @@ class _LocationFieldViewState extends State<_LocationFieldView> {
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied) {
-        _fail('Konum izni reddedildi.');
+        _fail(tOr('mobile.common.location_permission_denied', 'Location permission denied.'));
         return;
       }
       if (permission == LocationPermission.deniedForever) {
-        _fail('Konum izni kalıcı olarak reddedildi. Ayarlardan açın.');
+        _fail(tOr('mobile.ui.location_permission_was_permanently_deni', 'Location permission was permanently denied. Enable it in Settings.'));
         return;
       }
 
@@ -84,7 +85,7 @@ class _LocationFieldViewState extends State<_LocationFieldView> {
         'lng': position.longitude,
       });
     } catch (e) {
-      _fail('Konum alınamadı: $e');
+      _fail(tOr('mobile.form.location_failed', 'Could not get the location: {{error}}', params: {'error': '$e'}));
     }
   }
 
@@ -156,7 +157,7 @@ class _LocationFieldViewState extends State<_LocationFieldView> {
             const SizedBox(height: AppSpacing.sm),
           ],
           AppButton(
-            label: hasValue ? 'Konumu Güncelle' : 'Mevcut Konumu Kullan',
+            label: hasValue ? tOr('mobile.ui.update_location', 'Update location') : tOr('mobile.ui.use_current_location', 'Use current location'),
             icon: Icons.my_location,
             variant: AppButtonVariant.secondary,
             size: AppButtonSize.medium,

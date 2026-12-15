@@ -1,4 +1,5 @@
 import '../utils/db_field_helpers.dart';
+import '../localization/translate_or.dart';
 
 /// Controller durumu
 enum ControllerStatus {
@@ -35,19 +36,19 @@ enum ControllerStatus {
   String get label {
     switch (this) {
       case ControllerStatus.online:
-        return 'Çevrimiçi';
+        return tOr('mobile.controller.online', 'Online');
       case ControllerStatus.offline:
-        return 'Çevrimdışı';
+        return tOr('mobile.controller.offline', 'Offline');
       case ControllerStatus.connecting:
-        return 'Bağlanıyor';
+        return tOr('mobile.controller.connecting', 'Connecting');
       case ControllerStatus.error:
-        return 'Hata';
+        return tOr('mobile.controller.error', 'Error');
       case ControllerStatus.maintenance:
-        return 'Bakımda';
+        return tOr('mobile.controller.under_maintenance', 'Under maintenance');
       case ControllerStatus.disabled:
-        return 'Devre Dışı';
+        return tOr('mobile.controller.disabled', 'Disabled');
       case ControllerStatus.unknown:
-        return 'Bilinmiyor';
+        return tOr('mobile.controller.unknown', 'Unknown');
     }
   }
 }
@@ -55,38 +56,41 @@ enum ControllerStatus {
 /// Controller tipi
 enum ControllerType {
   /// PLC (Programmable Logic Controller)
-  plc('PLC', 'Programlanabilir Mantık Denetleyicisi'),
+  plc('PLC', 'Programmable logic controller'),
 
   /// RTU (Remote Terminal Unit)
-  rtu('RTU', 'Uzak Terminal Ünitesi'),
+  rtu('RTU', 'Remote terminal unit'),
 
   /// Gateway
-  gateway('GATEWAY', 'Ağ Geçidi'),
+  gateway('GATEWAY', 'Gateway'),
 
   /// HMI (Human Machine Interface)
-  hmi('HMI', 'İnsan Makine Arayüzü'),
+  hmi('HMI', 'Human-machine interface'),
 
   /// SCADA
-  scada('SCADA', 'SCADA Sistemi'),
+  scada('SCADA', 'SCADA system'),
 
   /// IoT Gateway
-  iotGateway('IOT_GATEWAY', 'IoT Ağ Geçidi'),
+  iotGateway('IOT_GATEWAY', 'IoT gateway'),
 
   /// Edge Device
-  edge('EDGE', 'Edge Cihaz'),
+  edge('EDGE', 'Edge device'),
 
   /// Sensör Hub
-  sensorHub('SENSOR_HUB', 'Sensör Hub'),
+  sensorHub('SENSOR_HUB', 'Sensor hub'),
 
   /// Virtual Controller
-  virtual('VIRTUAL', 'Sanal Kontroller'),
+  virtual('VIRTUAL', 'Virtual controller'),
 
   /// Diğer
-  other('OTHER', 'Diğer');
+  other('OTHER', 'Other');
 
   final String value;
-  final String label;
-  const ControllerType(this.value, this.label);
+  final String _label;
+  const ControllerType(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.controller_type.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.controller_type.$name', _label);
 
   static ControllerType fromString(String? value) {
     return ControllerType.values.firstWhere(
@@ -129,11 +133,14 @@ enum CommunicationProtocol {
   s7('S7', 'Siemens S7'),
 
   /// Custom
-  custom('CUSTOM', 'Özel');
+  custom('CUSTOM', 'Custom');
 
   final String value;
-  final String label;
-  const CommunicationProtocol(this.value, this.label);
+  final String _label;
+  const CommunicationProtocol(this.value, this._label);
+
+  /// Localized through the DB keyword `mobile.enum.communication_protocol.<entry>`; English fallback.
+  String get label => tOr('mobile.enum.communication_protocol.$name', _label);
 
   static CommunicationProtocol fromString(String? value) {
     return CommunicationProtocol.values.firstWhere(
@@ -635,11 +642,11 @@ class ControllerStats {
 
   /// Sağlık durumu
   String get healthStatus {
-    if (totalCount == 0) return 'Veri yok';
-    if (onlinePercentage >= 90) return 'İyi';
-    if (onlinePercentage >= 70) return 'Normal';
-    if (onlinePercentage >= 50) return 'Dikkat';
-    return 'Kritik';
+    if (totalCount == 0) return tOr('mobile.controller.no_data', 'No data');
+    if (onlinePercentage >= 90) return tOr('mobile.controller.good', 'Good');
+    if (onlinePercentage >= 70) return tOr('mobile.controller.normal', 'Normal');
+    if (onlinePercentage >= 50) return tOr('mobile.controller.attention', 'Attention');
+    return tOr('mobile.controller.critical', 'Critical');
   }
 
   factory ControllerStats.fromJson(Map<String, dynamic> json) {

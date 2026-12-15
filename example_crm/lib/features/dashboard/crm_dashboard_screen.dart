@@ -12,32 +12,32 @@ class CrmDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SummaryScreen(
-      title: crmT('crm.dashboard.title', 'CRM Özet'),
+      title: crmT('crm.dashboard.title', 'CRM Dashboard'),
       cards: [
         // Üst KPI şeridi — tek RPC (json) tüm ölçütleri verir.
         KpiRowCard(
-          title: crmT('crm.dashboard.overview', 'Genel Bakış'),
+          title: crmT('crm.dashboard.overview', 'Overview'),
           rpc: 'fn_crm_dashboard_rollup',
           objectPath: 'kpis',
           kpis: [
-            KpiSpec(crmT('crm.dashboard.pipeline_value', 'Açık Hat'),
+            KpiSpec(crmT('crm.dashboard.pipeline_value', 'Pipeline Value'),
                 'pipeline_value',
                 prefix: '₺'),
             KpiSpec(
-                crmT('crm.dashboard.weighted_forecast', 'Ağırlıklı Tahmin'),
+                crmT('crm.dashboard.weighted_forecast', 'Weighted Forecast'),
                 'weighted_forecast',
                 prefix: '₺'),
-            KpiSpec(crmT('crm.dashboard.won', 'Kazanılan'), 'won_amount',
+            KpiSpec(crmT('crm.dashboard.won', 'Won'), 'won_amount',
                 prefix: '₺'),
-            KpiSpec(crmT('crm.dashboard.open_count', 'Açık Fırsat'),
-                'open_count'),
+            KpiSpec(
+                crmT('crm.dashboard.open_count', 'Open Deals'), 'open_count'),
           ],
         ),
         // Satış hattı — aşamaya göre tutar.
         AggregateChartCard(
-          title: crmT('crm.dashboard.pipeline_stage', 'Satış Hattı (Aşama)'),
-          subtitle: crmT(
-              'crm.dashboard.pipeline_stage_sub', 'Aşamaya göre toplam tutar'),
+          title: crmT('crm.dashboard.pipeline_stage', 'Pipeline (Stage)'),
+          subtitle:
+              crmT('crm.dashboard.pipeline_stage_sub', 'Total amount by stage'),
           rpc: 'fn_crm_pipeline_rollup',
           chartKind: 'horizontal_bar',
           visualConfig: const {
@@ -48,9 +48,9 @@ class CrmDashboardScreen extends StatelessWidget {
         ),
         // Kazanç / Kayıp — sonuç dağılımı.
         AggregateChartCard(
-          title: crmT('crm.dashboard.win_loss', 'Kazanç / Kayıp'),
+          title: crmT('crm.dashboard.win_loss', 'Win / Loss'),
           subtitle:
-              crmT('crm.dashboard.win_loss_sub', 'Sonuçlanan fırsat sayısı'),
+              crmT('crm.dashboard.win_loss_sub', 'Number of closed deals'),
           rpc: 'fn_crm_win_loss_rollup',
           chartKind: 'donut_chart',
           visualConfig: const {
@@ -61,9 +61,9 @@ class CrmDashboardScreen extends StatelessWidget {
         ),
         // Müşteri adayı kaynak analizi.
         AggregateChartCard(
-          title: crmT('crm.dashboard.lead_sources', 'Aday Kaynakları'),
+          title: crmT('crm.dashboard.lead_sources', 'Lead Sources'),
           subtitle:
-              crmT('crm.dashboard.lead_sources_sub', 'Kaynağa göre toplam aday'),
+              crmT('crm.dashboard.lead_sources_sub', 'Total leads by source'),
           rpc: 'fn_crm_lead_source_rollup',
           chartKind: 'bar_chart',
           visualConfig: const {

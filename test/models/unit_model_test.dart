@@ -31,9 +31,9 @@ void main() {
     });
 
     test('label returns Turkish label', () {
-      expect(UnitCategory.main.label, 'Ana Alan');
-      expect(UnitCategory.floor.label, 'Kat');
-      expect(UnitCategory.room.label, 'Oda');
+      expect(UnitCategory.main.label, 'Main area');
+      expect(UnitCategory.floor.label, 'Floor');
+      expect(UnitCategory.room.label, 'Room');
     });
   });
 
