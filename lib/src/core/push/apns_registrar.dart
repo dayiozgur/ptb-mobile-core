@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -18,23 +20,39 @@ import 'push_notification_service.dart';
 /// Login sonrası (tenant biliniyorken) [register] çağrılır.
 class ApnsRegistrar {
   static const _channel = MethodChannel('ptb/apns');
-  final SupabaseClient _supabase;
   final UserDeviceStore _store;
   final String? Function()? _userIdOverride;
+  final String? Function()? _tenantIdOverride;
   bool _handlerSet = false;
   String? _token;
 
   /// Last APNs token saved for this device (device registry links it).
   String? get token => _token;
 
+  /// Last token announced on [tokenChanges] (saved to `user_devices`).
+  String? _announced;
+  final StreamController<String> _tokenChanges =
+      StreamController<String>.broadcast();
+
+  /// Fires once for each NEW APNs token after it was saved to `user_devices`
+  /// (the token arrives from iOS after [register] returned). The device
+  /// registry listens and re-registers so the server can link the push row.
+  /// The same token arriving again does not fire.
+  Stream<String> get tokenChanges => _tokenChanges.stream;
+
   /// [store] / [userId] yalnız test içindir (sahte istemci); üretimde Supabase.
   ApnsRegistrar({
     required SupabaseClient supabase,
     UserDeviceStore? store,
     String? Function()? userId,
-  })  : _supabase = supabase,
-        _store = store ?? SupabaseUserDeviceStore(supabase),
-        _userIdOverride = userId;
+    String? Function()? tenantId,
+  })  : _store = store ?? SupabaseUserDeviceStore(supabase),
+        _userIdOverride = userId,
+        _tenantIdOverride = tenantId;
+
+  /// Yalnız test: native `onToken` geldi gibi kaydet.
+  @visibleForTesting
+  Future<void> saveTokenForTest(String token) => _saveToken(token);
 
   /// Yalnız test: native'den token gelmiş gibi hatırla.
   @visibleForTesting
@@ -50,6 +68,7 @@ class ApnsRegistrar {
     final token = _token;
     final uid = _currentUserId();
     _token = null;
+    _announced = null;
     if (token == null || uid == null) return;
     try {
       await _store.deactivate(token: token, userId: uid);
@@ -138,10 +157,12 @@ class ApnsRegistrar {
   Future<void> _saveToken(String token, [String? bundleId]) async {
     final userId = _currentUserId();
     if (userId == null) return;
-    final tenantId = sl<TenantService>().currentTenantId;
+    final tenantId = _tenantIdOverride != null
+        ? _tenantIdOverride()
+        : sl<TenantService>().currentTenantId;
     try {
       _token = token;
-      await _supabase.from('user_devices').upsert({
+      await _store.upsert({
         'user_id': userId,
         'tenant_id': tenantId,
         'token': token,
@@ -150,9 +171,13 @@ class ApnsRegistrar {
         if (bundleId != null && bundleId.isNotEmpty) 'bundle_id': bundleId,
         'active': true,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }, onConflict: 'token');
+      });
       _token = token;
       Logger.info('APNs token kaydedildi (user_devices)');
+      if (token != _announced) {
+        _announced = token;
+        if (!_tokenChanges.isClosed) _tokenChanges.add(token);
+      }
     } catch (e) {
       Logger.warning('APNs token kaydı başarısız: $e');
     }

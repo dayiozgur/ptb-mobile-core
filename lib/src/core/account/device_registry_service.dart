@@ -524,6 +524,7 @@ class DeviceRegistryService with WidgetsBindingObserver {
     required String? Function() appCode,
     Future<String?> Function()? appVersion,
     String? Function()? pushToken,
+    Stream<String>? pushTokenChanges,
     Future<void> Function()? signOut,
     DateTime Function()? clock,
     this.heartbeatInterval = const Duration(hours: 6),
@@ -536,6 +537,7 @@ class DeviceRegistryService with WidgetsBindingObserver {
         _appCode = appCode,
         _appVersion = appVersion,
         _pushToken = pushToken,
+        _pushTokenChanges = pushTokenChanges,
         _signOut = signOut,
         _clock = clock ?? DateTime.now;
 
@@ -547,6 +549,11 @@ class DeviceRegistryService with WidgetsBindingObserver {
   final String? Function() _appCode;
   final Future<String?> Function()? _appVersion;
   final String? Function()? _pushToken;
+  final Stream<String>? _pushTokenChanges;
+  StreamSubscription<String>? _pushTokenSub;
+
+  /// The push token the last registration carried (null: none sent yet).
+  String? _lastSentPushToken;
   final Future<void> Function()? _signOut;
   final DateTime Function() _clock;
 
@@ -573,6 +580,7 @@ class DeviceRegistryService with WidgetsBindingObserver {
       try {
         WidgetsBinding.instance.addObserver(this);
       } catch (_) {/* no binding (pure Dart test) */}
+      _pushTokenSub = _pushTokenChanges?.listen(_onPushToken);
     }
     return registerNow(force: true);
   }
@@ -584,6 +592,24 @@ class DeviceRegistryService with WidgetsBindingObserver {
     try {
       WidgetsBinding.instance.removeObserver(this);
     } catch (_) {}
+    unawaited(_pushTokenSub?.cancel());
+    _pushTokenSub = null;
+  }
+
+  /// A push token arrived after the first registration: register once more,
+  /// outside the resume throttle, for this token only. A token the last
+  /// registration already carried (or the same token again) does nothing.
+  Future<void> _onPushToken(String token) async {
+    if (!_started || token.isEmpty || token == _lastSentPushToken) return;
+    final pending = _inFlight;
+    if (pending != null) {
+      // That request may have gone out without the token; wait, then decide.
+      try {
+        await pending;
+      } catch (_) {}
+      if (!_started || token == _lastSentPushToken) return;
+    }
+    await registerNow(force: true);
   }
 
   @override
@@ -638,6 +664,8 @@ class DeviceRegistryService with WidgetsBindingObserver {
       if (version != null && version.isNotEmpty) body['app_version'] = version;
       final push = _pushToken?.call();
       if (push != null && push.isNotEmpty) body['push_token'] = push;
+      // Remember it only once the server has taken the request (see below).
+      final sentPush = (push != null && push.isNotEmpty) ? push : null;
 
       var res = await _api.post(body);
       if (res.status == 401) {
@@ -650,7 +678,11 @@ class DeviceRegistryService with WidgetsBindingObserver {
         if (!refreshed) return await _onRevoked(uid);
         res = await _api.post(body);
       }
-      return await _handle(uid, session, res, now);
+      final outcome = await _handle(uid, session, res, now);
+      if (outcome == DeviceRegistrationOutcome.registered) {
+        _lastSentPushToken = sentPush;
+      }
+      return outcome;
     } catch (e) {
       Logger.debug('Device registry: registration failed: $e');
       return DeviceRegistrationOutcome.failed;

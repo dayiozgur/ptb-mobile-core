@@ -379,6 +379,9 @@ Future<void> setupServiceLocator({
       appVersion: () async => (await PackageInfo.fromPlatform()).version,
       pushToken: () =>
           sl.isRegistered<PushRegistrar>() ? sl<PushRegistrar>().token : null,
+      pushTokenChanges: sl.isRegistered<PushRegistrar>()
+          ? sl<PushRegistrar>().tokenChanges
+          : null,
       signOut: CoreInitializer.signOut,
     ),
   );

@@ -32,6 +32,7 @@ class LicenseKeys {
   static const readOnlyUntilDate = 'mobile.license.read_only_until_date';
   static const lockedTrialTitle = 'mobile.license.locked_trial_title';
   static const dataDeletion = 'mobile.license.data_deletion';
+  static const deletionRequested = 'mobile.license.deletion_requested';
   static const manageOnWeb = 'mobile.license.manage_on_web';
   static const askAdmin = 'mobile.license.ask_admin';
   static const writeRefusedReadOnly = 'mobile.license.write_refused_read_only';
@@ -50,6 +51,7 @@ class LicenseKeys {
     lockedTrialTitle: 'Your free trial has ended and access is locked',
     dataDeletion:
         'Your data will be deleted on {{date}} unless a plan is chosen before then.',
+    deletionRequested: 'Deletion of your data has been requested.',
     manageOnWeb:
         'Manage your subscription on the web (Account, then Subscription).',
     askAdmin: 'Ask a workspace admin to choose a plan.',
@@ -169,6 +171,9 @@ class ReadOnlyLicenseBanner extends StatelessWidget {
   /// Formatted date the data is deleted on, when the server states one.
   final String? deletionDateText;
 
+  /// A deletion of the tenant's data was requested.
+  final bool deletionRequested;
+
   const ReadOnlyLicenseBanner({
     super.key,
     required this.translate,
@@ -177,6 +182,7 @@ class ReadOnlyLicenseBanner extends StatelessWidget {
     this.trialEnded = false,
     this.isAdmin = false,
     this.deletionDateText,
+    this.deletionRequested = false,
   });
 
   @override
@@ -196,6 +202,9 @@ class ReadOnlyLicenseBanner extends StatelessWidget {
     if (deletionDateText != null && deletionDateText!.isNotEmpty) {
       detail.write(
           ' ${_fill(translate(LicenseKeys.dataDeletion), {'date': deletionDateText!})}');
+    }
+    if (deletionRequested) {
+      detail.write(' ${translate(LicenseKeys.deletionRequested)}');
     }
     return Semantics(
       liveRegion: true,
@@ -275,6 +284,9 @@ class LicenseLockedView extends StatelessWidget {
   /// Formatted date the data is deleted on, when the server states one.
   final String? deletionDateText;
 
+  /// A deletion of the tenant's data was requested.
+  final bool deletionRequested;
+
   const LicenseLockedView({
     super.key,
     required this.translate,
@@ -285,6 +297,7 @@ class LicenseLockedView extends StatelessWidget {
     this.trialEnded = false,
     this.isAdmin = false,
     this.deletionDateText,
+    this.deletionRequested = false,
   });
 
   @override
@@ -325,6 +338,18 @@ class LicenseLockedView extends StatelessWidget {
                   _fill(translate(LicenseKeys.dataDeletion),
                       {'date': deletionDateText!}),
                   key: const Key('license-data-deletion'),
+                  textAlign: TextAlign.center,
+                  style: AppTypography.footnote.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary(brightness),
+                  ),
+                ),
+              ],
+              if (deletionRequested) ...[
+                const SizedBox(height: 8),
+                Text(
+                  translate(LicenseKeys.deletionRequested),
+                  key: const Key('license-deletion-requested'),
                   textAlign: TextAlign.center,
                   style: AppTypography.footnote.copyWith(
                     fontWeight: FontWeight.w600,

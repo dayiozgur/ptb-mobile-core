@@ -16,6 +16,16 @@ released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
 
+### Control-group fixes (2026-12-06)
+
+- Licence: `PlatformLicense.dataDeletionAt` removed (no server emits it). The deletion date now comes from
+  `fn_my_tenant_retention` (`TenantRetentionService`, read once per tenant per session while read-only / locked;
+  missing function or error hides the line; `held` shows nothing; `requested` shows a "deletion requested" line).
+- Device registry: an iOS push token that arrives after the first register (`ApnsRegistrar.tokenChanges`) makes
+  `DeviceRegistryService` register once more outside the 30-minute throttle, for that token only.
+- Offline queue: another account's held writes are dropped after 30 days; Settings shows "N changes from another
+  account are waiting" with a confirmed "Discard"; they are never sent.
+
 ### Trusted device registry + offline queue ownership (2026-12-05)
 
 - Added `DeviceRegistryService` — mobile client of the platform `account-devices` Edge Function

@@ -20,6 +20,11 @@ class PushRegistrar {
   final FcmRegistrar Function() _fcm;
   final bool _isAndroid;
 
+  /// New push tokens that arrive after [register] (iOS: APNs hands the token out
+  /// later). Android: empty (the FCM token is read directly).
+  Stream<String> get tokenChanges =>
+      _isAndroid ? const Stream<String>.empty() : _apns.tokenChanges;
+
   /// Login sonrası (tenant biliniyorken).
   Future<void> register() async {
     if (_isAndroid) {

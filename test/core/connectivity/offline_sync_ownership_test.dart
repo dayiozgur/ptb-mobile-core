@@ -28,12 +28,14 @@ void main() {
   late InMemoryQueueOwnerMemory memory;
   QueueOwner? owner;
   late List<String?> sent;
+  DateTime Function() nowFn = DateTime.now;
 
   Future<OfflineSyncService> start() async {
     final s = OfflineSyncService(
       connectivityService: connectivity,
       currentOwner: () => owner,
       ownerMemory: memory,
+      clock: () => nowFn(),
     );
     await s.initialize();
     s.registerHandler('test.write', (op) async {
@@ -92,6 +94,7 @@ void main() {
     memory = InMemoryQueueOwnerMemory();
     owner = null;
     sent = [];
+    nowFn = DateTime.now;
     sync = await start();
     await Hive.box<String>('ptb_pending_operations').clear();
   });
@@ -314,5 +317,109 @@ void main() {
     expect(await shared.heldCount, 0);
     expect(shared.enforcesOwnership, isFalse);
     sync = shared;
+  });
+
+  group('another account\'s held writes (PM decision 2026-12-05)', () {
+    final t0 = DateTime.utc(2026, 12, 6, 12);
+
+    test('the count is only another account\'s writes', () async {
+      nowFn = () => t0;
+      owner = const QueueOwner(userA, tenant1);
+      await enqueue('a-1');
+      await enqueue('a-2');
+      owner = const QueueOwner(userB, tenant1);
+      expect(await sync.foreignHeldCount, 2);
+      await enqueue('b-1');
+      expect(await sync.foreignHeldCount, 2, reason: 'own write is not foreign');
+    });
+
+    test('an unowned (older build) write counts as another account', () async {
+      nowFn = () => t0;
+      await putLegacy('legacy-1', 'rec-l');
+      owner = const QueueOwner(userA, tenant1);
+      expect(await sync.foreignHeldCount, 1);
+    });
+
+    test('a write of the same user in another tenant is not "another account"',
+        () async {
+      nowFn = () => t0;
+      owner = const QueueOwner(userA, tenant1);
+      await enqueue('a-1');
+      owner = const QueueOwner(userA, tenant2);
+      expect(await sync.heldCount, 1);
+      expect(await sync.foreignHeldCount, 0);
+    });
+
+    test('older than 30 days is dropped, younger is kept', () async {
+      owner = const QueueOwner(userA, tenant1);
+      nowFn = () => t0.subtract(const Duration(days: 31));
+      await enqueue('old');
+      nowFn = () => t0.subtract(const Duration(days: 29));
+      await enqueue('young');
+      nowFn = () => t0;
+      owner = const QueueOwner(userB, tenant1);
+      expect(await sync.foreignHeldCount, 1);
+      final left = Hive.box<String>('ptb_pending_operations')
+          .values
+          .map((j) => (jsonDecode(j) as Map<String, dynamic>)['entity_id'])
+          .toList();
+      expect(left, ['young']);
+    });
+
+    test('the signed-in user\'s own old writes are never dropped', () async {
+      owner = const QueueOwner(userA, tenant1);
+      nowFn = () => t0.subtract(const Duration(days: 90));
+      await enqueue('mine-old');
+      nowFn = () => t0;
+      expect(await sync.purgeExpiredForeign(), 0);
+      expect((await sync.getPendingOperations()).length, 1);
+    });
+
+    test('binding the owner purges the expired ones too', () async {
+      owner = const QueueOwner(userA, tenant1);
+      nowFn = () => t0.subtract(const Duration(days: 40));
+      await enqueue('old');
+      nowFn = () => t0;
+      owner = const QueueOwner(userB, tenant1);
+      await sync.bindCurrentOwner();
+      expect(Hive.box<String>('ptb_pending_operations').isEmpty, isTrue);
+    });
+
+    test('discard deletes only the other accounts\' writes; none are sent',
+        () async {
+      nowFn = () => t0;
+      owner = const QueueOwner(userA, tenant1);
+      await enqueue('a-1');
+      owner = const QueueOwner(userB, tenant1);
+      await enqueue('b-1');
+      await online(true);
+      await sync.syncPendingOperations();
+      expect(sent, ['b-1'], reason: 'user A\'s write is never sent for B');
+      await online(false);
+      await enqueue('b-2');
+      expect(await sync.discardForeign(), 1);
+      expect(await sync.foreignHeldCount, 0);
+      expect((await sync.getPendingOperations()).map((o) => o.entityId),
+          ['b-2']);
+    });
+
+    test('only the current user\'s items remain: count 0, discard removes none',
+        () async {
+      nowFn = () => t0;
+      owner = const QueueOwner(userA, tenant1);
+      await enqueue('a-1');
+      expect(await sync.foreignHeldCount, 0);
+      expect(await sync.discardForeign(), 0);
+      expect((await sync.getPendingOperations()).length, 1);
+    });
+
+    test('nobody signed in: nothing counts as foreign', () async {
+      nowFn = () => t0;
+      owner = const QueueOwner(userA, tenant1);
+      await enqueue('a-1');
+      owner = null;
+      expect(await sync.foreignHeldCount, 0);
+      expect(await sync.discardForeign(), 0);
+    });
   });
 }

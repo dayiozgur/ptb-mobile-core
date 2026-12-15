@@ -239,17 +239,14 @@ void main() {
 
 void lapseFieldTests() {
   group('PlatformLicense lapse fields', () {
-    test('lapseReason and dataDeletionAt are parsed; absent means null', () {
+    test('lapseReason is parsed; absent means null', () {
       final lic = PlatformLicense.fromJson({
         ..._license(accessState: 'read_only', isActive: false, status: 'expired'),
         'lapseReason': 'trial_ended',
-        'dataDeletionAt': '2027-04-05T00:00:00Z',
       });
       expect(lic.isTrialLapse, isTrue);
-      expect(lic.dataDeletionAt, DateTime.utc(2027, 4, 5));
       final old = PlatformLicense.fromJson(_license());
       expect(old.isTrialLapse, isFalse);
-      expect(old.dataDeletionAt, isNull);
     });
 
     test('trialDaysLeft counts up and is null when not a running trial', () {
