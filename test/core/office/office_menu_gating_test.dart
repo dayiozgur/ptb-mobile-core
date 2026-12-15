@@ -202,7 +202,13 @@ void main() {
 
     setUp(() {
       h = SupabaseHarness();
-      menu = MobileMenuService(supabase: h.client, cacheManager: _NoCache());
+      menu = MobileMenuService(
+        supabase: h.client,
+        cacheManager: _NoCache(),
+        // this test is about the Ofis entry, not about which screens an app
+        // registers (route guard has its own test) — every path is routable.
+        canRoute: (_) => true,
+      );
       open = () => true;
       OfficeServices.override(
         access: OfficeAccessService(

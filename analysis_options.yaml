@@ -8,6 +8,8 @@ analyzer:
     # yalnız `package:image`'e (uygulama-dışı dev bağımlılığı) ihtiyaç duyar.
     - "tool/**"
     - build/**
+    - android/**
+    - ios/**
   errors:
     invalid_annotation_target: ignore
 
