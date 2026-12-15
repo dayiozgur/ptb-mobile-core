@@ -92,6 +92,11 @@ dependencies:
   # MASVS: certificate-pinning HTTP client wrapper (http.BaseClient; already a
   # transitive dependency of supabase_flutter).
   http: ^1.2.0
+  # Android push (FCM). iOS keeps APNs; Firebase is only initialised on Android.
+  # Stay on the 16.x line: 17.x deprecates the FCM-token API (getToken/onTokenRefresh)
+  # in favour of FID direct-send, which the server sender does not use yet.
+  firebase_core: ^4.15.2
+  firebase_messaging: ^16.7.1
 
 dev_dependencies:
   flutter_test:

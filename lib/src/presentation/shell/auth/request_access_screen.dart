@@ -5,8 +5,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Erişim Talebi (Waitlist) ekranı — platform-nötr.
 ///
-/// Invite-only: açık kayıt yoktur. Bu ekran `access_requests` tablosuna bir
-/// erişim talebi yazar (platform_code = AKTİF platform kodu, source='mobile',
+/// Invite-only: açık kayıt yoktur. Bu ekran talebi `submit-access-request`
+/// Edge Function'ı ile gönderir (`access_requests`'a doğrudan yazılmaz: anon
+/// INSERT yetkisi 2026-11-12'de kaldırıldı). Payload web ile aynı:
+/// platform_code = AKTİF platform kodu, source='login' (EF yalnız
+/// login|website|console kabul eder), language = uygulama dili,
 /// status varsayılan 'pending'). Talep yönetici tarafından incelenir;
 /// onaylanırsa davet gönderilir.
 ///
@@ -59,22 +62,29 @@ class _RequestAccessScreenState extends State<RequestAccessScreen> {
 
     setState(() => _isLoading = true);
     try {
-      await Supabase.instance.client.from('access_requests').insert({
-        'email': _emailController.text.trim().toLowerCase(),
-        'full_name': _nameController.text.trim(),
-        if (_companyController.text.trim().isNotEmpty)
-          'company': _companyController.text.trim(),
-        if (_phoneController.text.trim().isNotEmpty)
-          'phone': _phoneController.text.trim(),
-        if (_messageController.text.trim().isNotEmpty)
-          'message': _messageController.text.trim(),
-        'platform_code': resolveAccessRequestPlatformCode(
+      final outcome = await AccessRequestService(
+        supabase: Supabase.instance.client,
+      ).submit(
+        email: _emailController.text,
+        fullName: _nameController.text,
+        company: _companyController.text,
+        phone: _phoneController.text,
+        message: _messageController.text,
+        platformCode: resolveAccessRequestPlatformCode(
           sl.isRegistered<PlatformContext>() ? sl<PlatformContext>() : null,
         ),
-        'source': 'mobile',
-      });
+        language: localizationService.currentLocale.languageCode,
+      );
 
       if (!mounted) return;
+      if (outcome != AccessRequestOutcome.ok) {
+        AppSnackbar.showError(
+          context,
+          message: _t(AccessRequestService.messageKeyFor(outcome)),
+        );
+        return;
+      }
+
       _showConfirmation();
     } catch (e) {
       Logger.error('Access request failed', e);

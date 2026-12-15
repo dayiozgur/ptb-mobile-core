@@ -22,6 +22,10 @@ import 'field_registry.dart';
 /// - [viewMode]: `true` ise salt-okunur, submit butonu gizli.
 /// - [submitting]: parent-güdümlü submit spinner'ı.
 /// - [onSubmit]: doğrulama geçerse GÖRÜNÜR alanların değerleriyle çağrılır.
+/// - [fieldAccess]: the person's field rules (`FieldAccessService.rulesFor`,
+///   same contract as the web `applyFieldAccess` / `stripNonEditable`): a
+///   hidden field is not rendered, a read-only one is rendered disabled with a
+///   "Read-only" label; neither is validated nor sent in [onSubmit].
 class DynamicFormWidget extends StatefulWidget {
   /// Render edilecek form şablonu.
   final FormTemplate template;
@@ -45,6 +49,9 @@ class DynamicFormWidget extends StatefulWidget {
   /// (kaydedilmemiş-değişiklik uyarısı için; bkz. [UnsavedChangesGuard]).
   final ValueChanged<bool>? onDirtyChanged;
 
+  /// Field-level permissions of the person (default: no rule).
+  final FieldAccessRules fieldAccess;
+
   const DynamicFormWidget({
     super.key,
     required this.template,
@@ -54,6 +61,7 @@ class DynamicFormWidget extends StatefulWidget {
     this.onSubmit,
     this.submitLabelKey = 'common.save',
     this.onDirtyChanged,
+    this.fieldAccess = FieldAccessRules.none,
   });
 
   @override
@@ -131,6 +139,11 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
       _errors.clear();
       _seedValues();
       _applyRules();
+    } else if (oldWidget.fieldAccess != widget.fieldAccess) {
+      // Rules can arrive after the first frame: drop values of fields that
+      // became hidden; the person's other edits stay.
+      _values.removeWhere((code, _) => widget.fieldAccess.isHidden(code));
+      _errors.removeWhere((code, _) => widget.fieldAccess.isRestricted(code));
     }
   }
 
@@ -142,11 +155,13 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
   void _seedValues() {
     final initial = widget.initialValues;
     if (initial != null) {
-      _values.addAll(initial);
+      // A hidden field's value is not kept even if a cache still had it.
+      _values.addAll(widget.fieldAccess.withoutHidden(initial));
     }
     for (final field in widget.template.allFields) {
       final widgetImpl = resolveFieldWidget(field.fieldType);
       if (widgetImpl.isDisplayOnly) continue;
+      if (widget.fieldAccess.isHidden(field.code)) continue;
       if (_values.containsKey(field.code) && _values[field.code] != null) {
         continue;
       }
@@ -380,6 +395,8 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
       final widgetImpl = resolveFieldWidget(field.fieldType);
       if (widgetImpl.isDisplayOnly) continue;
       if (_hidden.contains(field.code)) continue;
+      // Hidden / read-only for this person: not theirs to fill in or fix.
+      if (widget.fieldAccess.isRestricted(field.code)) continue;
 
       final value = _values[field.code];
       final error = _validateField(field, value);
@@ -497,6 +514,10 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
   }
 
   /// Görünür, display-olmayan alanların değerlerini toplar (gizli alanlar hariç).
+  ///
+  /// Fields hidden or read-only for the person are not sent either (web
+  /// `stripNonEditable`): the server refuses a changed one and keeps the
+  /// stored value otherwise.
   Map<String, dynamic> _visibleValues() {
     final out = <String, dynamic>{};
     for (final field in widget.template.allFields) {
@@ -507,7 +528,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
         out[field.code] = _values[field.code];
       }
     }
-    return out;
+    return widget.fieldAccess.stripNonEditable(out);
   }
 
   // ---------------------------------------------------------------------------
@@ -546,7 +567,8 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
 
   Widget _buildSection(BuildContext context, FormSection section) {
     final visibleFields = section.fields
-        .where((f) => !_hidden.contains(f.code))
+        .where((f) =>
+            !_hidden.contains(f.code) && !widget.fieldAccess.isHidden(f.code))
         .toList();
     if (visibleFields.isEmpty) return const SizedBox.shrink();
 
@@ -626,15 +648,55 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
         _readOnlySimpleTypes.contains(field.fieldType)) {
       return _buildReadOnlyField(context, field);
     }
-    return widgetImpl.build(
+    final lockedByRule =
+        !widget.viewMode && widget.fieldAccess.isReadonly(field.code);
+    final built = widgetImpl.build(
       context,
       FieldRenderContext(
         field: field,
         value: _values[field.code],
         onChanged: (v) => _onFieldChanged(field, v),
         errorText: _errors[field.code],
-        enabled: !widget.viewMode && !field.isReadonly,
+        enabled: !widget.viewMode && !field.isReadonly && !lockedByRule,
         formValues: _values,
+      ),
+    );
+    if (!lockedByRule) return built;
+    return _readOnlyByRule(context, field, built);
+  }
+
+  /// A field that is read-only for this person: rendered disabled, with a
+  /// visible "Read-only" note and the same text for screen readers.
+  Widget _readOnlyByRule(BuildContext context, FormField field, Widget child) {
+    final note = _t(FieldAccessKeys.readonly, 'Read-only');
+    return Semantics(
+      key: ValueKey('field-readonly-${field.code}'),
+      container: true,
+      readOnly: true,
+      hint: note,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          child,
+          const SizedBox(height: AppSpacing.xxs),
+          ExcludeSemantics(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.lock_outline,
+                    size: 13, color: AppColors.secondaryLabel(context)),
+                const SizedBox(width: AppSpacing.xxs),
+                Text(
+                  note,
+                  style: AppTypography.caption2.copyWith(
+                    color: AppColors.secondaryLabel(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

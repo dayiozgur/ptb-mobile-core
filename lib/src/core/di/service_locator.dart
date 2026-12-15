@@ -20,6 +20,9 @@ import '../collaboration/comments_service.dart';
 import '../observability/error_reporting_service.dart';
 import '../announcement/announcement_notifier.dart';
 import '../push/apns_registrar.dart';
+import '../push/fcm_gateway.dart';
+import '../push/fcm_registrar.dart';
+import '../push/push_registrar.dart';
 import '../announcement/announcement_service.dart';
 import '../orgchart/orgchart_service.dart';
 import '../notification/local_notification_service.dart';
@@ -84,6 +87,7 @@ import '../platform/platform_catalog.dart';
 import '../platform/platform_context.dart';
 import '../entity/entity_config_service.dart';
 import '../entity/entity_data_service.dart';
+import '../form/field_access.dart';
 import '../form/form_template_service.dart';
 import '../form/lookup_service.dart';
 import '../weather/weather_service.dart';
@@ -326,6 +330,36 @@ Future<void> setupServiceLocator({
 
   sl.registerLazySingleton<ApnsRegistrar>(
     () => ApnsRegistrar(supabase: sl<SupabaseClient>()),
+  );
+
+  sl.registerLazySingleton<FcmRegistrar>(() {
+    final local = sl<LocalNotificationService>();
+    final reg = FcmRegistrar(
+      gateway: FirebaseFcmGateway(),
+      store: SupabaseUserDeviceStore(sl<SupabaseClient>()),
+      userId: () => authService.currentUser?.id,
+      tenantId: () => sl<TenantService>().currentTenantId,
+      onTap: (n) => sl<PushNotificationService>().handleNotificationTap(n),
+      ensureChannels: local.ensureChannels,
+      showForeground: (m) => local.show(
+        title: m.title ?? '',
+        body: m.body ?? '',
+        id: (m.id ?? DateTime.now().microsecondsSinceEpoch.toString())
+                .hashCode &
+            0x7fffffff,
+        channelId: m.data?['channel_id']?.toString() ?? 'default',
+        data: m.data,
+      ),
+    );
+    local.onTap = reg.handleLocalTap;
+    return reg;
+  });
+
+  sl.registerLazySingleton<PushRegistrar>(
+    () => PushRegistrar(
+      apns: sl<ApnsRegistrar>(),
+      fcm: () => sl<FcmRegistrar>(),
+    ),
   );
 
   sl.registerLazySingleton<OrgChartService>(
@@ -764,6 +798,13 @@ Future<void> setupServiceLocator({
     ),
   );
 
+  // Field-level permissions + record lock by status (MB-03; server proposals
+  // 20261204220001-004). Feature-detected: before they are applied every
+  // lookup answers "no rule".
+  sl.registerLazySingleton<FieldAccessService>(
+    () => FieldAccessService(supabase: sl<SupabaseClient>()),
+  );
+
   sl.registerLazySingleton<LookupService>(
     () => LookupService(
       supabase: sl<SupabaseClient>(),
@@ -782,7 +823,9 @@ Future<void> setupServiceLocator({
     () => WorkGeoSessionService(supabase: sl<SupabaseClient>()),
   );
   sl.registerLazySingleton<LocalNotificationService>(
-    () => LocalNotificationService(),
+    () => LocalNotificationService(
+      translate: (k) => sl<LocalizationService>().translate(k),
+    ),
   );
   sl.registerLazySingleton<CommentsService>(
     () => CommentsService(supabase: sl<SupabaseClient>()),

@@ -68,7 +68,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
   }
 
   Future<void> _handleLogout() async {
-    await authService.signOut();
+    await CoreInitializer.signOut();
     if (mounted) {
       context.go('/login');
     }

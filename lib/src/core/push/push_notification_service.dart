@@ -46,10 +46,16 @@ enum PushNotificationPriority {
 }
 
 /// Bildirim kanalı (Android)
+///
+/// Kanal adı/açıklaması i18n anahtarından çözülür ([nameKey]/[descriptionKey],
+/// bkz. `push.channel.*`); [name]/[description] yalnız çeviri yokken İngilizce
+/// nötr yedektir (sabit Türkçe metin YOK).
 class NotificationChannel {
   final String id;
   final String name;
   final String? description;
+  final String? nameKey;
+  final String? descriptionKey;
   final PushNotificationPriority priority;
   final bool playSound;
   final bool enableVibration;
@@ -59,36 +65,96 @@ class NotificationChannel {
     required this.id,
     required this.name,
     this.description,
+    this.nameKey,
+    this.descriptionKey,
     this.priority = PushNotificationPriority.normal,
     this.playSound = true,
     this.enableVibration = true,
     this.showBadge = true,
   });
 
-  /// Varsayılan kanal
+  /// Varsayılan kanal (sunucu FCM `android.notification.channel_id` = `default`)
   static const NotificationChannel defaultChannel = NotificationChannel(
     id: 'default',
-    name: 'Genel Bildirimler',
-    description: 'Genel uygulama bildirimleri',
+    name: 'General notifications',
+    description: 'General app notifications',
+    nameKey: 'push.channel.default',
+    descriptionKey: 'push.channel.default_desc',
   );
 
-  /// Önemli bildirimler kanalı
+  /// Önemli bildirimler kanalı (`important`)
   static const NotificationChannel importantChannel = NotificationChannel(
     id: 'important',
-    name: 'Önemli Bildirimler',
-    description: 'Acil ve önemli bildirimler',
+    name: 'Important notifications',
+    description: 'Urgent and important notifications',
+    nameKey: 'push.channel.important',
+    descriptionKey: 'push.channel.important_desc',
     priority: PushNotificationPriority.high,
   );
 
-  /// Sessiz bildirimler kanalı
+  /// Sessiz bildirimler kanalı (`silent`)
   static const NotificationChannel silentChannel = NotificationChannel(
     id: 'silent',
-    name: 'Sessiz Bildirimler',
-    description: 'Ses çıkarmayan bildirimler',
+    name: 'Silent notifications',
+    description: 'Notifications without sound',
+    nameKey: 'push.channel.silent',
+    descriptionKey: 'push.channel.silent_desc',
     priority: PushNotificationPriority.low,
     playSound: false,
     enableVibration: false,
   );
+
+  /// Yerel PDKS giriş/çıkış bildirimleri (`pdks`)
+  static const NotificationChannel attendanceChannel = NotificationChannel(
+    id: 'pdks',
+    name: 'Attendance',
+    description: 'Clock-in/out and location notifications',
+    nameKey: 'push.channel.attendance',
+    descriptionKey: 'push.channel.attendance_desc',
+    priority: PushNotificationPriority.high,
+  );
+
+  /// Yerel duyuru bildirimleri (`announcements`)
+  static const NotificationChannel announcementsChannel = NotificationChannel(
+    id: 'announcements',
+    name: 'Announcements',
+    description: 'New announcements',
+    nameKey: 'push.channel.announcements',
+    descriptionKey: 'push.channel.announcements_desc',
+    priority: PushNotificationPriority.high,
+  );
+
+  /// Uygulamanın Android'de oluşturduğu tüm kanallar.
+  static const List<NotificationChannel> all = [
+    defaultChannel,
+    importantChannel,
+    silentChannel,
+    attendanceChannel,
+    announcementsChannel,
+  ];
+
+  /// Kimlikten kanal (bilinmiyorsa `null`).
+  static NotificationChannel? byId(String id) {
+    for (final c in all) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  /// [translate] ile çözülmüş ad (anahtar çözülemezse = yedek ad).
+  String localizedName(String Function(String key) translate) =>
+      _resolve(translate, nameKey, name)!;
+
+  /// [translate] ile çözülmüş açıklama.
+  String? localizedDescription(String Function(String key) translate) =>
+      _resolve(translate, descriptionKey, description);
+
+  static String? _resolve(
+      String Function(String) translate, String? key, String? fallback) {
+    if (key == null) return fallback;
+    final v = translate(key);
+    return (v.isEmpty || v == key) ? fallback : v;
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,

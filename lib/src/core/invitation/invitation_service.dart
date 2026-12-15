@@ -14,9 +14,10 @@ import 'invitation_model.dart';
 ///   Edge Function'ı çağrılır (admin-only, rol-kademe korumalı). EF Supabase
 ///   Auth `inviteUserByEmail` çalıştırır ve `tenant_users` üzerinde
 ///   `invitation_token` + `invitation_expires_at` alanlarını doldurur.
-/// - **Bekleyen davetler** artık `tenant_users` (status='invited' veya
-///   `invitation_token` dolu) satırlarından okunur — e-posta/ad için
-///   `profiles` ayrı sorgu ile eşlenir.
+/// - **Bekleyen davetler** `profiles` satırlarından okunur (`active=false`,
+///   `tenant_id` = kiracı): `invite-user` EF'i koltuğu bu satırla ayırır, kabulde
+///   `active=true` olur, `revoke-invitation` satırı siler. (`tenant_users` tablosu
+///   canlıda VAR ama `invite-user` oraya yazmaz → eskiden liste hep boştu.)
 /// - **Kabul etme** mobilde deep-link + `AuthService.verifyOtp(OtpType.invite)`
 ///   akışıyla yapılır (bkz. accept-invite ekranı); bu servisteki eski
 ///   `acceptInvitation`/`rejectInvitation` yöntemleri artık kullanılmaz.
@@ -146,40 +147,39 @@ class InvitationService {
   }
 
   // ============================================
-  // RESEND / REVOKE (tenant_users)
+  // RESEND / REVOKE (profiles + revoke-invitation EF)
   // ============================================
 
   /// Daveti yeniden gönder.
   ///
-  /// Bekleyen `tenant_users` satırından e-posta/rolü çözer ve `invite-user`
+  /// Bekleyen profil satırından (active=false) e-postayı çözer ve `invite-user`
   /// Edge Function'ını yeniden tetikler (Supabase davet e-postasını yeniden
   /// yollar). Public imza [MembersScreen] tüketicisiyle uyumlu kalır.
   Future<Invitation?> resendInvitation(String invitationId, String resendBy) async {
     try {
+      // invitationId = bekleyen profilin id'si (profiles.active=false).
       final row = await _supabase
-          .from(_tenantUsersTable)
-          .select('id, user_id, tenant_id, role, invitation_token')
+          .from(_profilesTable)
+          .select('id, email, tenant_id')
           .eq('id', invitationId)
+          .eq('active', false)
           .maybeSingle();
 
       if (row == null) {
         throw InvitationException('Davet bulunamadı');
       }
 
-      final userId = row['user_id'] as String?;
       final tenantId = row['tenant_id'] as String? ?? '';
-      final dbRole = row['role'] as String?;
-
-      final email = userId != null ? await _emailForUser(userId) : null;
+      final email = row['email'] as String?;
       if (email == null || email.isEmpty) {
         throw InvitationException('Davet için e-posta bulunamadı');
       }
 
+      // Rol bekleyen profilde tutulmaz (rbac_user_roles) → varsayılan üye.
       return await createInvitation(
         email: email,
         tenantId: tenantId,
         invitedBy: resendBy,
-        role: _tenantRoleFromDb(dbRole),
       );
     } on InvitationException catch (e) {
       Logger.error('Failed to resend invitation: ${e.message}');
@@ -192,15 +192,15 @@ class InvitationService {
 
   /// Daveti iptal et (revoke).
   ///
-  /// Bekleyen `tenant_users` satırını (davet token'ı dolu olanı) siler.
-  /// Yalnızca henüz kabul edilmemiş (token dolu) davetleri etkiler.
+  /// `revoke-invitation` EF'ini çağırır (yalnız kabul edilmemiş davet; admin/yönetici).
   Future<bool> cancelInvitation(String invitationId, String cancelledBy) async {
     try {
-      await _supabase
-          .from(_tenantUsersTable)
-          .delete()
-          .eq('id', invitationId)
-          .not('invitation_token', 'is', null);
+      // Sunucu tarafı: auth kullanıcısı + staff + profil silinir, koltuk serbest kalır.
+      final response = await _supabase.functions.invoke(
+        'revoke-invitation',
+        body: {'profile_id': invitationId},
+      );
+      if (response.status < 200 || response.status >= 300) return false;
 
       Logger.info('Invitation revoked: $invitationId (by $cancelledBy)');
       return true;
@@ -211,13 +211,12 @@ class InvitationService {
   }
 
   // ============================================
-  // READ OPERATIONS (tenant_users + profiles)
+  // READ OPERATIONS (profiles; token lookups still tenant_users)
   // ============================================
 
   /// Tenant'ın bekleyen davetlerini getir.
   ///
-  /// `tenant_users` üzerinden `invitation_token` dolu (henüz kabul edilmemiş)
-  /// satırları okur; e-posta/ad için `profiles` ayrı sorgu ile eşlenir.
+  /// `profiles` üzerinden `active=false` (henüz kabul edilmemiş) satırları okur.
   /// [status] verilirse yalnız [InvitationStatus.pending] anlamlıdır (bekleyen
   /// davetler); farklı bir değer için boş liste döner.
   Future<List<Invitation>> getTenantInvitations(
@@ -230,17 +229,16 @@ class InvitationService {
     }
     try {
       final rows = await _supabase
-          .from(_tenantUsersTable)
-          .select(
-            'id, user_id, tenant_id, role, status, invited_by, '
-            'invited_at, invitation_token, invitation_expires_at, created_at',
-          )
+          .from(_profilesTable)
+          .select('id, email, full_name, tenant_id, created_at')
           .eq('tenant_id', tenantId)
-          .not('invitation_token', 'is', null)
+          .eq('active', false)
           .order('created_at', ascending: false)
           .limit(limit);
 
-      return await _mapRowsWithProfiles(List<Map<String, dynamic>>.from(rows));
+      return List<Map<String, dynamic>>.from(rows)
+          .map(_invitationFromPendingProfile)
+          .toList();
     } catch (e) {
       Logger.error('Failed to get tenant invitations', e);
       return [];
@@ -292,26 +290,16 @@ class InvitationService {
   /// Bir e-posta için bekleyen davetleri getir.
   Future<List<Invitation>> getPendingInvitationsForEmail(String email) async {
     try {
-      final profile = await _supabase
-          .from(_profilesTable)
-          .select('id')
-          .eq('email', email.toLowerCase().trim())
-          .maybeSingle();
-
-      if (profile == null) return [];
-      final userId = profile['id'] as String;
-
       final rows = await _supabase
-          .from(_tenantUsersTable)
-          .select(
-            'id, user_id, tenant_id, role, status, invited_by, '
-            'invited_at, invitation_token, invitation_expires_at, created_at',
-          )
-          .eq('user_id', userId)
-          .not('invitation_token', 'is', null)
+          .from(_profilesTable)
+          .select('id, email, full_name, tenant_id, created_at')
+          .eq('email', email.toLowerCase().trim())
+          .eq('active', false)
           .order('created_at', ascending: false);
 
-      return await _mapRowsWithProfiles(List<Map<String, dynamic>>.from(rows));
+      return List<Map<String, dynamic>>.from(rows)
+          .map(_invitationFromPendingProfile)
+          .toList();
     } catch (e) {
       Logger.error('Failed to get pending invitations for email', e);
       return [];
@@ -348,20 +336,12 @@ class InvitationService {
   /// Email zaten aktif tenant üyesi mi?
   Future<bool> _checkExistingMember(String email, String tenantId) async {
     try {
-      final profileResponse = await _supabase
+      final memberResponse = await _supabase
           .from(_profilesTable)
           .select('id')
           .eq('email', email.toLowerCase().trim())
-          .maybeSingle();
-
-      if (profileResponse == null) return false;
-
-      final memberResponse = await _supabase
-          .from(_tenantUsersTable)
-          .select('id')
-          .eq('user_id', profileResponse['id'])
           .eq('tenant_id', tenantId)
-          .eq('status', 'active')
+          .eq('active', true)
           .maybeSingle();
 
       return memberResponse != null;
@@ -436,6 +416,25 @@ class InvitationService {
     );
   }
 
+  /// Bekleyen davet = `profiles.active=false` satırı (invite-user EF'i koltuğu
+  /// bu satırla ayırır; kabulde `handle_user_confirmed` active=true yapar,
+  /// revoke-invitation satırı siler). `token` yoktur (kabul e-posta linkiyle).
+  Invitation _invitationFromPendingProfile(Map<String, dynamic> row) {
+    final createdAt = _parseDate(row['created_at']) ?? DateTime.now();
+    return Invitation(
+      id: row['id'] as String,
+      email: (row['email'] as String?) ?? '',
+      tenantId: row['tenant_id'] as String? ?? '',
+      role: TenantRole.member,
+      status: InvitationStatus.pending,
+      token: '',
+      invitedBy: '',
+      invitedByName: null,
+      createdAt: createdAt,
+      expiresAt: createdAt.add(const Duration(days: 7)),
+    );
+  }
+
   /// EF başarılı olduğunda girdi alanlarından sentetik davet üretir.
   Invitation _syntheticInvitation({
     required String email,
@@ -459,19 +458,6 @@ class InvitationService {
       createdAt: now,
       expiresAt: now.add(Duration(days: expirationDays)),
     );
-  }
-
-  Future<String?> _emailForUser(String userId) async {
-    try {
-      final profile = await _supabase
-          .from(_profilesTable)
-          .select('email')
-          .eq('id', userId)
-          .maybeSingle();
-      return profile?['email'] as String?;
-    } catch (e) {
-      return null;
-    }
   }
 
   /// TenantRole → `tenant_users.role` (DB CHECK: ROLE_ADMIN|MANAGER|USER|CUSTOMER).

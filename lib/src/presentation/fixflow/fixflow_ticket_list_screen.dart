@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/fixflow/fixflow_models.dart';
 import '../../core/fixflow/fixflow_services.dart';
 import '../widgets/feedback/app_empty_state.dart';
+import '../widgets/feedback/sample_data_hint.dart';
 import 'fixflow_common.dart';
 import 'fixflow_ticket_detail_screen.dart';
 
@@ -36,9 +37,8 @@ class FixflowTicketListScreen extends StatefulWidget {
 }
 
 class _FixflowTicketListScreenState extends State<FixflowTicketListScreen> {
-  late FixflowTicketScope _scope = widget.slaMode
-      ? FixflowTicketScope.all
-      : widget.initialScope;
+  late FixflowTicketScope _scope =
+      widget.slaMode ? FixflowTicketScope.all : widget.initialScope;
   String _statusFilter = _kOpen;
   FixflowStatusCatalog _catalog = FixflowStatusCatalog.empty;
   List<FixflowTicket> _tickets = const [];
@@ -224,12 +224,20 @@ class _FixflowTicketListScreenState extends State<FixflowTicketListScreen> {
     }
     if (_tickets.isEmpty) {
       return Center(
-        child: AppEmptyState(
-          icon: Icons.assignment_turned_in_outlined,
-          title: ffT('fixflow.mobile.no_tickets', 'No tickets'),
-          message: ffT(
-            'fixflow.mobile.no_tickets_hint',
-            'There are no tickets for this filter.',
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppEmptyState(
+                icon: Icons.assignment_turned_in_outlined,
+                title: ffT('fixflow.mobile.no_tickets', 'No tickets'),
+                message: ffT(
+                  'fixflow.mobile.no_tickets_hint',
+                  'There are no tickets for this filter.',
+                ),
+              ),
+              const SampleDataHint(),
+            ],
           ),
         ),
       );

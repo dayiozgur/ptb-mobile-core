@@ -66,7 +66,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/login',
     debugLogDiagnostics: true,
     // MFA step-up kapısı revision'ı → gerekince redirect'i yeniden çalıştır.
-    refreshListenable: MfaGate.instance.revision,
+    refreshListenable: Listenable.merge([
+      MfaGate.instance.revision,
+      SetupGate.instance.revision,
+    ]),
 
     // Redirect logic based on auth state
     redirect: (context, state) {
@@ -91,6 +94,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (mfaRedirect != null) return mfaRedirect;
         if (loc.startsWith('/mfa-gate')) return null;
       }
+
+      // 2b) "Kurulum tamamlanmadı" kapısı (web onboarding-gate `main_onboarding`
+      // paritesi): kurulumu bitmemiş kiracıda yönetici-dışı üye bekleme ekranını
+      // görür. FAIL-OPEN: durum bilinmiyorsa geçirir.
+      final setupRedirect = SetupGate.instance.redirectFor(
+        loc: loc,
+        role: sessionCoarseRole.value,
+        tenantId: tenantService.currentTenantId,
+      );
+      if (setupRedirect != null) return setupRedirect;
+      if (loc.startsWith(SetupGate.waitingPath)) return null;
 
       // Authenticated but no tenant selected -> go to tenant select
       if (isAuthenticated && !hasTenant && !isTenantRoute && !isAuthRoute) {
@@ -119,6 +133,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/register',
         name: 'register',
         builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/setup-waiting',
+        name: 'setup-waiting',
+        builder: (context, state) => const SetupWaitingScreen(),
       ),
       GoRoute(
         path: '/mfa-gate',

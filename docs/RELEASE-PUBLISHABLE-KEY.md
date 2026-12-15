@@ -87,7 +87,7 @@ Do this for each app (TestFlight internal build or a sideloaded release build):
    PEM is read-only (open a chart instead). Expected: success toast, the change visible after
    refresh.
 4. **Push registration (iOS)**: allow notifications when asked. Expected: a row for the device in
-   `user_devices` for that user (PM can check read-only). Android has no remote push yet.
+   `user_devices` for that user (PM can check read-only). Android push: code ready, Firebase config pending (`docs/push/ANDROID-FCM.md`), so no Android row yet.
 5. **Sign out and back in** once (checks the auth endpoints with the new key).
 
 ## After the new builds are out

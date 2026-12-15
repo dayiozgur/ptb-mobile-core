@@ -268,6 +268,7 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
               icon: Icons.person_search_outlined,
               title: crmT('crm.leads.no_data', 'Potansiyel bulunamadı'),
             ),
+            if (_all.isEmpty) crmSampleDataHint(),
           ],
         ),
       );

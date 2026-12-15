@@ -22,6 +22,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: Listenable.merge([
       sessionCoarseRole,
       MfaGate.instance.revision,
+      SetupGate.instance.revision,
     ]),
     redirect: (context, state) {
       final isAuthenticated = authService.isAuthenticated;
@@ -52,6 +53,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             : RouteAccess.portalPath;
       }
       if (loc.startsWith(RouteAccess.portalPath)) return '/main';
+
+      // 2b) "Kurulum tamamlanmadı" kapısı (web onboarding-gate `main_onboarding`
+      // paritesi): kurulumu bitmemiş kiracıda yönetici-dışı üye bekleme ekranını
+      // görür. FAIL-OPEN: durum bilinmiyorsa geçirir.
+      final setupRedirect = SetupGate.instance.redirectFor(
+        loc: loc,
+        role: role,
+        tenantId: tenantService.currentTenantId,
+      );
+      if (setupRedirect != null) return setupRedirect;
+      if (loc.startsWith(SetupGate.waitingPath)) return null;
 
       // 3) Tenant / organization kurulumu
       final hasTenant = tenantService.hasTenant;
@@ -115,6 +127,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/main',
         name: 'main',
         builder: (context, state) => const MainShellScreen(),
+      ),
+      GoRoute(
+        path: '/setup-waiting',
+        name: 'setup-waiting',
+        builder: (context, state) => const SetupWaitingScreen(),
       ),
       GoRoute(
         path: '/mfa-gate',

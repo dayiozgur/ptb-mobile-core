@@ -7,6 +7,18 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// ---- Firebase / FCM (Android push) -------------------------------------------------------------
+// The google-services plugin is applied ONLY when the app has a google-services.json (app dir or
+// a flavor dir src/<flavor>/). Without it the app still builds and runs; Android push is then
+// skipped at runtime (FcmRegistrar logs and returns). Where to put the file: docs/push/ANDROID-FCM.md
+val ptbAppDir: File = project.projectDir
+val ptbHasGoogleServices: Boolean =
+    File(ptbAppDir, "google-services.json").isFile ||
+        (File(ptbAppDir, "src").listFiles()?.any { File(it, "google-services.json").isFile } ?: false)
+if (ptbHasGoogleServices) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // ---- Release signing (docs/security/RELEASE-SIGNING.md) -------------------------------------
 // The upload key is read from a key.properties file that never enters the repo. Path: env
 // PTB_ANDROID_KEY_PROPERTIES, default `android/key.properties` (relative to the app directory).

@@ -99,7 +99,7 @@ Legend: ✅ in place · 🔧 fixed in this lane (commit in §11) · ⚠️ gap, 
 |---|---|---|---|---|---|---|
 | iOS AppIcon set (16 files incl. 1024 px, no alpha) | ✅ | ✅ | ✅ | ✅ | ⚠️ identical to CRM | ✅ |
 | Android launcher icons (5 densities) | 🔧 | 🔧 | 🔧 | 🔧 | 🔧 ⚠️ CRM artwork | 🔧 |
-| Android adaptive icon (foreground / background) | ⚠️ none | ⚠️ none | ⚠️ none | ⚠️ none | ⚠️ none | ⚠️ none |
+| Android adaptive icon (foreground / background) | ⏳ code ready, Firebase config pending | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
 | Play listing icon 512 px, feature graphic 1024×500 | ⛔ to produce | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Launch screen | blank (template) ⚠️ | blank ⚠️ | blank ⚠️ | blank ⚠️ | blank ⚠️ | blank ⚠️ |
 
@@ -234,7 +234,7 @@ Collected data
 | E-mail address | yes (sign-in) | app functionality, account management | yes | no | Contact Info → Email Address | Personal info → Email address |
 | Phone number | yes, if entered in the profile | app functionality | yes | yes | Contact Info → Phone Number | Personal info → Phone number |
 | User id | yes | app functionality | yes | no | Identifiers → User ID | Personal info → User IDs |
-| Device push token | iOS only | app functionality (notifications) | yes | yes (permission) | Identifiers → Device ID | Device or other IDs (Android: **not collected** — no remote push) |
+| Device push token | iOS only | app functionality (notifications) | yes | yes (permission) | Identifiers → Device ID | Device or other IDs (Android: collected once Firebase config is live — code ready, config pending; declare it at that release) |
 | Precise location | yes, while in use | app functionality | yes | yes (permission) | Location → Precise Location | Location → Precise location |
 | Photos | yes (profile photo, attachments, scanned documents) | app functionality | yes | yes | User Content → Photos or Videos | Photos and videos → Photos |
 | Files and documents | yes (attachments) | app functionality | yes | yes | User Content → Other User Content | Files and docs |
@@ -328,10 +328,11 @@ app's `index.html`).
   production`, background mode `remote-notification`. Owner side: an APNs auth key (`.p8`) in the
   server's secrets and the Push Notifications capability on each App ID. End-to-end delivery:
   **to verify on a device**.
-- **Android:** there is **no remote push**. No messaging SDK is linked and no token is produced;
-  only local notifications exist (clock-in / out). Either accept it for the first release and say so
-  in the listing (the drafts do not promise push on Android), or add a push transport — a
-  development item, not configuration.
+- **Android:** FCM registration is implemented (`FcmRegistrar`, see `docs/push/ANDROID-FCM.md`): code
+  ready, **Firebase project / `google-services.json` pending on the owner side**. Without the config the
+  app builds and runs and Android push stays off (no token produced). Once configured, the Android
+  Data safety form must declare the push token (Device or other IDs) and the server lane must send via
+  FCM v1. Sign-out deactivates the device row on both platforms.
 - A notification tap while the app is not running does not route to the target screen yet (known
   gap in the roadmap).
 

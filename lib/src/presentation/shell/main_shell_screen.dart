@@ -120,12 +120,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 
   /// Duyuru realtime bildiricisini aktif tenant'a bağla (login/tenant-değişimi)
-  /// + APNs push kaydını başlat (izin + token → user_devices).
+  /// + push kaydını başlat (iOS APNs / Android FCM) (izin + token → user_devices).
   void _startAnnouncementNotifier() {
     final tid = tenantService.currentTenantId;
     if (tid != null) {
       announcementNotifier.start(tid);
-      apnsRegistrar.register();
+      pushRegistrar.register();
     }
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/fixflow/fixflow_models.dart';
 import '../../core/fixflow/fixflow_services.dart';
 import '../widgets/feedback/app_empty_state.dart';
+import '../widgets/feedback/sample_data_hint.dart';
 import 'fixflow_common.dart';
 
 /// **Bakım planı** (`/fixflow/maintenance`) — salt-okuma liste; planlanan
@@ -67,7 +68,8 @@ class _FixflowMaintenanceListScreenState
     final now = (widget.clock ?? DateTime.now)();
     return Scaffold(
       appBar: AppBar(
-        title: Text(ffT('fixflow.mobile.maintenance_title', 'Maintenance plan')),
+        title:
+            Text(ffT('fixflow.mobile.maintenance_title', 'Maintenance plan')),
         actions: [
           IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
         ],
@@ -110,11 +112,20 @@ class _FixflowMaintenanceListScreenState
     }
     if (_items.isEmpty) {
       return Center(
-        child: AppEmptyState(
-          icon: Icons.build_circle_outlined,
-          title: ffT('fixflow.mobile.no_maintenance', 'No maintenance planned'),
-          message: ffT('fixflow.mobile.no_maintenance_hint',
-              'There is no maintenance for this filter.'),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppEmptyState(
+                icon: Icons.build_circle_outlined,
+                title: ffT(
+                    'fixflow.mobile.no_maintenance', 'No maintenance planned'),
+                message: ffT('fixflow.mobile.no_maintenance_hint',
+                    'There is no maintenance for this filter.'),
+              ),
+              const SampleDataHint(),
+            ],
+          ),
         ),
       );
     }
@@ -128,9 +139,8 @@ class _FixflowMaintenanceListScreenState
           final m = _items[i];
           final theme = Theme.of(context);
           final when = m.scheduledDate ?? m.dueDate;
-          final late = when != null &&
-              when.isBefore(now) &&
-              !_catalog.isFinal(m.status);
+          final late =
+              when != null && when.isBefore(now) && !_catalog.isFinal(m.status);
           return Card(
             margin: EdgeInsets.zero,
             child: ListTile(
