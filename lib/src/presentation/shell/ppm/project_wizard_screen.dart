@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/connectivity/client_request_attempt.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/entity/entity_config_service.dart';
 import '../../../core/entity/entity_data_service.dart';
+import '../../../core/entity/record_promotion.dart';
 import '../../../core/errors/access_errors.dart';
 import '../../../core/integration/graph_problem.dart';
 import '../../../core/localization/localization_service.dart';
@@ -43,6 +45,14 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
 
   int _step = 0; // 0 basics, 1 planner
   bool _busy = false;
+
+  /// The same request id while the same project is being created, so pressing
+  /// "create" again after a failure never makes a second one.
+  final _createAttempt = ClientRequestAttempt();
+
+  /// The project was saved but not turned into a record yet: the next press
+  /// repeats only that step.
+  EntityNotFinished? _notFinished;
 
   final _name = TextEditingController();
   final _desc = TextEditingController();
@@ -98,13 +108,24 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
         setState(() => _busy = false);
         return;
       }
-      final res = await sl<EntityDataService>().submitEntity(
-        templateId: templateId,
-        values: <String, dynamic>{'subject': name},
-        entityType: widget.entityType,
-      );
-      final projectId =
-          (res['submissionId'] ?? res['id'] ?? res['entityId']) as String?;
+      final String? projectId;
+      final open = _notFinished;
+      if (open != null) {
+        await sl<EntityDataService>().finishEntity(open.promotion);
+        _notFinished = null;
+        projectId = open.promotion.submissionId;
+      } else {
+        final values = <String, dynamic>{'subject': name};
+        final res = await sl<EntityDataService>().submitEntity(
+          templateId: templateId,
+          values: values,
+          entityType: widget.entityType,
+          clientRequestId:
+              _createAttempt.idFor([templateId, widget.entityType, values]),
+        );
+        projectId =
+            (res['submissionId'] ?? res['id'] ?? res['entityId']) as String?;
+      }
       if (projectId == null) {
         _snack(_t('ppm.wizard.create_failed', 'Could not create the project'),
             isError: true);
@@ -159,6 +180,11 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
       if (!mounted) return;
       _snack(_t('ppm.wizard.created', 'Project created'));
       context.go('/entities/project/$projectId');
+    } on EntityNotFinished catch (e) {
+      _notFinished = e;
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _snack(e.message, isError: true);
     } catch (e) {
       Logger.error('[wizard] create failed', e);
       if (!mounted) return;

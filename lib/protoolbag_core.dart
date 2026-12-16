@@ -138,6 +138,7 @@ export 'src/core/connectivity/connectivity_service.dart';
 export 'src/core/connectivity/offline_sync_service.dart';
 export 'src/core/connectivity/queue_owner.dart';
 export 'src/core/connectivity/client_row_id.dart';
+export 'src/core/connectivity/client_request_attempt.dart';
 export 'src/core/connectivity/supabase_replay_dispatcher.dart';
 export 'src/presentation/shell/offline_pending_indicator.dart';
 
@@ -254,6 +255,7 @@ export 'src/core/entity/models/generic_entity.dart';
 export 'src/core/entity/entity_config_service.dart';
 export 'src/core/entity/entity_data_service.dart';
 export 'src/core/entity/form_submit_answer.dart';
+export 'src/core/entity/record_promotion.dart';
 export 'src/core/entity/record_scope.dart';
 export 'src/core/entity/entity_status_labels.dart';
 export 'src/core/entity/status_transition_rules.dart';

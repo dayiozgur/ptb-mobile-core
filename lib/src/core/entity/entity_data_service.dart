@@ -7,13 +7,16 @@ import '../di/service_locator.dart';
 import '../errors/access_errors.dart';
 import '../errors/write_outcome.dart';
 import '../localization/localization_service.dart';
+import '../organization/organization_service.dart';
 import '../platform/builder_platform_filter.dart';
 import '../platform/platform_context.dart';
 import '../storage/cache_manager.dart';
 import '../tenant/tenant_scope.dart';
 import '../utils/logger.dart';
+import 'entity_config_service.dart';
 import 'entity_status_labels.dart';
 import 'form_submit_answer.dart';
+import 'record_promotion.dart';
 import 'record_scope.dart';
 import 'status_transition_roles.dart';
 import 'status_transition_rules.dart';
@@ -349,6 +352,15 @@ class EntityDataService {
   /// [asDraft] true ise action 'save', aksi halde 'submit' olur. EF zarfı
   /// `{success, data|error}` biçiminde çözülür; `success == false` ise hata
   /// fırlatılır.
+  ///
+  /// CREATE (neither [entityId] nor [submissionId]) of a standalone type has a
+  /// second step, as on the web: the stored answer is turned into a record
+  /// ([RecordPromotion]). When only that step fails [EntityNotFinished] is
+  /// thrown: the form IS saved; repeat with [finishEntity]. An edit, and a
+  /// type with a table of its own, has no second step.
+  ///
+  /// [clientRequestId] (create only): the same uuid on every attempt of one
+  /// "save" (`ClientRequestAttempt`), so nothing is created twice.
   Future<Map<String, dynamic>> submitEntity({
     required String templateId,
     required Map<String, dynamic> values,
@@ -356,7 +368,11 @@ class EntityDataService {
     String? entityId,
     String? submissionId,
     bool asDraft = false,
+    String? clientRequestId,
   }) async {
+    final isCreate = entityId == null && submissionId == null;
+    final requestId = isCreate ? clientRequestId : null;
+    final organizationId = isCreate ? _activeOrganizationId : null;
     // OFFLINE fallback: bağlantı yoksa işlemi kuyruğa al ve iyimser (optimistic)
     // dön. Online olunca OfflineSyncService kuyruğu boşaltıp bu işlemi
     // [replaySubmit] üzerinden yeniden oynatır. Online path DEĞİŞMEDİ.
@@ -373,7 +389,9 @@ class EntityDataService {
           'entityId': entityId,
           'submissionId': submissionId,
           'asDraft': asDraft,
+          if (organizationId != null) 'organizationId': organizationId,
         },
+        idempotencyKey: requestId,
       );
       Logger.info(
           'Offline: entity submit queued (${op.id}, type=$entityType)');
@@ -393,7 +411,30 @@ class EntityDataService {
       entityId: entityId,
       submissionId: submissionId,
       asDraft: asDraft,
+      clientRequestId: requestId,
+      organizationId: organizationId,
     );
+  }
+
+  /// Repeats the missing second step of a create ([EntityNotFinished]) without
+  /// sending the form again. Throws [EntityNotFinished] when it fails again.
+  Future<void> finishEntity(RecordPromotion promotion) =>
+      RecordPromoter(_supabase).run(promotion, tenantId: _currentTenantId);
+
+  String? get _activeOrganizationId => sl.isRegistered<OrganizationService>()
+      ? sl<OrganizationService>().currentOrganizationId
+      : null;
+
+  /// Is a record of [entityType] a `form_submissions` row of its own
+  /// (`entity_type_configs.is_standalone`)? Types with a table of their own
+  /// (ticket, maintenance, work_request) are not; nor is an unknown type.
+  Future<bool> _isStandaloneType(String entityType) async {
+    if (!sl.isRegistered<EntityConfigService>()) return false;
+    final config = await sl<EntityConfigService>().getByCode(entityType);
+    if (config == null) {
+      Logger.warning('No config for "$entityType": stays a form answer');
+    }
+    return config?.isStandalone ?? false;
   }
 
   /// Gerçek ağ yazımı (`form-submit` EF). Online path burada; offline kuyruk
@@ -406,7 +447,14 @@ class EntityDataService {
     String? submissionId,
     bool asDraft = false,
     String? clientRequestId,
+    String? organizationId,
   }) async {
+    // Asked before anything is written: a config that cannot be read stops the
+    // save instead of leaving an answer behind.
+    final becomesRecord = entityId == null &&
+        submissionId == null &&
+        await _isStandaloneType(entityType);
+    final Map<String, dynamic> answer;
     try {
       final response = await _supabase.functions.invoke(
         'form-submit',
@@ -425,11 +473,25 @@ class EntityDataService {
 
       // One reader for every caller: a refused value answer (HTTP 200,
       // `valid: false`) throws FormSubmitRefused and is never "saved".
-      return FormSubmitAnswer.read(response.data);
+      answer = FormSubmitAnswer.read(response.data);
     } catch (e) {
       Logger.error('Error submitting entity ($entityType): $e');
       rethrow;
     }
+    if (!becomesRecord) return answer;
+
+    final newId = answer['submissionId'];
+    if (newId is! String) {
+      throw Exception('form-submit answered without a submissionId');
+    }
+    await finishEntity(RecordPromotion(
+      submissionId: newId,
+      entityType: entityType,
+      values: values,
+      isDraft: answer['status'] == 'draft',
+      organizationId: organizationId,
+    ));
+    return answer;
   }
 
   /// Offline kuyruk replay handler'ı: kaydedilmiş payload ile form-submit'i
@@ -449,6 +511,11 @@ class EntityDataService {
   ///    (`offline.rejected.record_locked` / `.field_forbidden` / `.denied`).
   /// An older server ignores the field; the record was then protected only by
   /// the queue's success→delete behaviour (and its 10 s copy filter).
+  ///
+  /// A create whose second step failed ([EntityNotFinished]) is repeated as a
+  /// whole: the server answers the form with the first row, and the second
+  /// step does only what is missing. The queue judges the CAUSE of the
+  /// failure (a refusal is final, anything else is tried again).
   Future<bool> replaySubmit(PendingOperation op) async {
     final d = op.data;
     try {
@@ -460,7 +527,10 @@ class EntityDataService {
         submissionId: d['submissionId'] as String?,
         asDraft: d['asDraft'] as bool? ?? false,
         clientRequestId: op.clientRequestId,
+        organizationId: d['organizationId'] as String?,
       );
+    } on EntityNotFinished catch (e, stack) {
+      Error.throwWithStackTrace(e.cause, stack);
     } on FormSubmitRefused catch (e) {
       // The server refused the queued values: retrying the same values can
       // never succeed. Dropped WITH the one-time notice (never silent, never
