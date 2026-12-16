@@ -19,7 +19,10 @@ class PickedProject {
 /// scope, platform), so a project the person cannot see is not offered.
 /// A failed read throws (the picker shows an error with a retry, never "no
 /// projects").
-Future<List<PickedProject>> loadProjectPage({
+///
+/// [offset] and [limit] count per project type, so a page holds up to [limit]
+/// rows of EACH type and `hasMore` says whether any type had a full page.
+Future<({List<PickedProject> projects, bool hasMore})> loadProjectPage({
   required int offset,
   required int limit,
   String? search,
@@ -27,22 +30,26 @@ Future<List<PickedProject>> loadProjectPage({
   final configs = sl<EntityConfigService>();
   final data = sl<EntityDataService>();
   final rows = <GenericEntity>[];
+  var hasMore = false;
   for (final type in kProjectPickerTypes) {
     final config = await configs.getByCode(type);
     if (config == null) continue;
-    rows.addAll(
-      await data.listEntities(
-        config,
-        limit: limit,
-        offset: offset,
-        search: search,
-      ),
+    final part = await data.listEntities(
+      config,
+      limit: limit,
+      offset: offset,
+      search: search,
     );
+    rows.addAll(part);
+    hasMore = hasMore || part.length >= limit;
   }
   rows.sort(
     (a, b) => _label(a).toLowerCase().compareTo(_label(b).toLowerCase()),
   );
-  return [for (final r in rows) PickedProject(r.id, _label(r))];
+  return (
+    projects: [for (final r in rows) PickedProject(r.id, _label(r))],
+    hasMore: hasMore,
+  );
 }
 
 String _label(GenericEntity e) {
@@ -75,6 +82,7 @@ class _ProjectPickerSheetState extends State<_ProjectPickerSheet> {
   Timer? _debounce;
   String _search = '';
   int _generation = 0;
+  int _nextOffset = 0;
   bool _loading = true;
   bool _hasMore = false;
   bool _failed = false;
@@ -101,18 +109,22 @@ class _ProjectPickerSheetState extends State<_ProjectPickerSheet> {
     setState(() {
       _loading = true;
       _failed = false;
-      if (reset) _items.clear();
+      if (reset) {
+        _items.clear();
+        _nextOffset = 0;
+      }
     });
     try {
       final page = await loadProjectPage(
-        offset: reset ? 0 : _items.length,
+        offset: _nextOffset,
         limit: _pageSize,
         search: _search,
       );
       if (!mounted || generation != _generation) return; // a newer search
       setState(() {
-        _items.addAll(page);
-        _hasMore = page.length >= _pageSize;
+        _items.addAll(page.projects);
+        _hasMore = page.hasMore;
+        _nextOffset += _pageSize;
         _loading = false;
       });
     } catch (e) {

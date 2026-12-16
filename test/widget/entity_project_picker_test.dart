@@ -74,8 +74,8 @@ void main() {
     registerFake<LocalizationService>(loc);
 
     final configs = _MockConfigs();
-    when(() => configs.getByCode(any()))
-        .thenAnswer((inv) async => cfg(inv.positionalArguments.first as String));
+    when(() => configs.getByCode(any())).thenAnswer(
+        (inv) async => cfg(inv.positionalArguments.first as String));
     registerFake<EntityConfigService>(configs);
 
     final tenants = _MockTenant();
@@ -126,8 +126,7 @@ void main() {
     registerFake<EntityDataService>(data);
 
     perms = _MockPerms();
-    when(() => perms.load(any()))
-        .thenAnswer((_) async => PpmPermissions.open);
+    when(() => perms.load(any())).thenAnswer((_) async => PpmPermissions.open);
   });
 
   tearDown(() => sl.reset());
@@ -177,6 +176,69 @@ void main() {
       await tapSave(t);
       sent(parent: beta).called(1);
       await t.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    test('"more" skips no project when both project types have rows', () async {
+      when(() => data.listEntities(any(),
+          limit: any(named: 'limit'),
+          offset: any(named: 'offset'),
+          search: any(named: 'search'))).thenAnswer((inv) async {
+        final code = (inv.positionalArguments.first as EntityTypeConfig).code;
+        final count = code == 'project' ? 45 : 5;
+        final limit = inv.namedArguments[#limit] as int;
+        final offset = inv.namedArguments[#offset] as int;
+        return [
+          for (var i = offset; i < count && i < offset + limit; i++)
+            project('$code-$i', '$code $i'),
+        ];
+      });
+      final seen = <String>[];
+      var offset = 0;
+      var more = true;
+      while (more) {
+        final page = await loadProjectPage(offset: offset, limit: 20);
+        seen.addAll(page.projects.map((p) => p.id));
+        more = page.hasMore;
+        offset += 20;
+      }
+      expect(seen, hasLength(50));
+      expect(seen.toSet(), hasLength(50));
+    });
+
+    testWidgets('"More" in the sheet asks for the next page of each type',
+        (t) async {
+      final offsets = <int>[];
+      when(() => data.listEntities(any(),
+          limit: any(named: 'limit'),
+          offset: any(named: 'offset'),
+          search: any(named: 'search'))).thenAnswer((inv) async {
+        final code = (inv.positionalArguments.first as EntityTypeConfig).code;
+        final count = code == 'project' ? 25 : 5;
+        final limit = inv.namedArguments[#limit] as int;
+        final offset = inv.namedArguments[#offset] as int;
+        if (code == 'project') offsets.add(offset);
+        return [
+          for (var i = offset; i < count && i < offset + limit; i++)
+            project('$code-$i', '$code $i'),
+        ];
+      });
+      await t.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showProjectPicker(context),
+            child: const Text('open'),
+          ),
+        ),
+      ));
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('More'), 300,
+          scrollable: find.byType(Scrollable).last);
+      final button = find.ancestor(
+          of: find.text('More'), matching: find.byType(AppButton));
+      t.widget<AppButton>(button).onPressed!();
+      await t.pumpAndSettle();
+      expect(offsets, [0, 20]);
     });
 
     testWidgets('search narrows the list', (t) async {
