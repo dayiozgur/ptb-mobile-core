@@ -509,6 +509,7 @@ export 'src/presentation/shell/microsoft/ms_problem_view.dart';
 export 'src/presentation/shell/ppm/planner_link_card.dart';
 export 'src/presentation/shell/ppm/project_wizard_screen.dart';
 export 'src/presentation/shell/entities/entity_form_screen.dart';
+export 'src/presentation/shell/entities/project_picker.dart';
 
 // Presentation - Widgets - Feedback
 export 'src/presentation/widgets/feedback/app_loading_indicator.dart';

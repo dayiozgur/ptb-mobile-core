@@ -34,6 +34,10 @@ class RecordPromotion {
   /// keeps the one `form-submit` gave it (the person's own).
   final String? organizationId;
 
+  /// The project (or parent record) the new record belongs to; the web writes
+  /// it as `parent_entity_id`. Null = none (types without a project).
+  final String? parentEntityId;
+
   const RecordPromotion({
     required this.submissionId,
     required this.entityType,
@@ -41,6 +45,7 @@ class RecordPromotion {
     this.isDraft = false,
     this.waitsForApproval = false,
     this.organizationId,
+    this.parentEntityId,
   });
 
   static final RegExp _uuid = RegExp(
@@ -86,6 +91,8 @@ class RecordPromotion {
       if (dueDate != null) 'due_date': dueDate,
       if (organization != null) 'organization_id': organization,
       if (location != null) 'location_id': location,
+      if (parentEntityId != null && parentEntityId!.isNotEmpty)
+        'parent_entity_id': parentEntityId,
       'metadata': values,
       if (userId != null) 'updated_by': userId,
     };

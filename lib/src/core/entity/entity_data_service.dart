@@ -361,6 +361,10 @@ class EntityDataService {
   ///
   /// [clientRequestId] (create only): the same uuid on every attempt of one
   /// "save" (`ClientRequestAttempt`), so nothing is created twice.
+  ///
+  /// [parentEntityId] (create only): the project the record belongs to; it is
+  /// written as `parent_entity_id` in the second step, also when the save is
+  /// queued offline and replayed later.
   Future<Map<String, dynamic>> submitEntity({
     required String templateId,
     required Map<String, dynamic> values,
@@ -369,6 +373,7 @@ class EntityDataService {
     String? submissionId,
     bool asDraft = false,
     String? clientRequestId,
+    String? parentEntityId,
   }) async {
     final isCreate = entityId == null && submissionId == null;
     final requestId = isCreate ? clientRequestId : null;
@@ -390,6 +395,8 @@ class EntityDataService {
           'submissionId': submissionId,
           'asDraft': asDraft,
           if (organizationId != null) 'organizationId': organizationId,
+          if (isCreate && parentEntityId != null)
+            'parentEntityId': parentEntityId,
         },
         idempotencyKey: requestId,
       );
@@ -413,6 +420,7 @@ class EntityDataService {
       asDraft: asDraft,
       clientRequestId: requestId,
       organizationId: organizationId,
+      parentEntityId: isCreate ? parentEntityId : null,
     );
   }
 
@@ -448,6 +456,7 @@ class EntityDataService {
     bool asDraft = false,
     String? clientRequestId,
     String? organizationId,
+    String? parentEntityId,
   }) async {
     // Asked before anything is written: a config that cannot be read stops the
     // save instead of leaving an answer behind.
@@ -491,6 +500,7 @@ class EntityDataService {
       isDraft: answer['status'] == 'draft',
       waitsForApproval: answer['status'] == 'pending_approval',
       organizationId: organizationId,
+      parentEntityId: parentEntityId,
     ));
     return answer;
   }
@@ -529,6 +539,7 @@ class EntityDataService {
         asDraft: d['asDraft'] as bool? ?? false,
         clientRequestId: op.clientRequestId,
         organizationId: d['organizationId'] as String?,
+        parentEntityId: d['parentEntityId'] as String?,
       );
     } on EntityNotFinished catch (e, stack) {
       Error.throwWithStackTrace(e.cause, stack);

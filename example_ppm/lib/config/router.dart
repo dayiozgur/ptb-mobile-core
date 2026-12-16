@@ -155,8 +155,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Entity engine (create ÖNCE :id)
       GoRoute(
         path: '/entities/:type/create',
-        builder: (context, state) =>
-            EntityFormScreen(typeCode: state.pathParameters['type']!),
+        // `?parent=<projectId>`: opened from a project, the project is chosen.
+        builder: (context, state) => EntityFormScreen(
+          typeCode: state.pathParameters['type']!,
+          parentEntityId: state.uri.queryParameters['parent'],
+        ),
       ),
       GoRoute(
         path: '/entities/:type/:id/edit',
