@@ -19,6 +19,10 @@ abstract final class PpmAction {
 /// Entity types the scheme applies to (the server's `v_ppm` list).
 const Set<String> kPpmIssueTypes = {'epic', 'story', 'task', 'sub_task', 'bug'};
 
+/// Types that are created only inside a project (web `ppmCreateParentGate`,
+/// `requireParentFor`): without one the record is in no project's lists.
+const Set<String> kPpmTypesNeedingProject = {'epic', 'story', 'task', 'bug'};
+
 /// Permission snapshot for one project (`fn_ppm_my_effective_permissions`).
 ///
 /// `enforced == false` (no team, no effective scheme, tenant admin, or the

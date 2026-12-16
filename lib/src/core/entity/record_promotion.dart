@@ -5,6 +5,7 @@ import '../errors/access_errors.dart';
 import '../errors/exceptions.dart';
 import '../localization/localization_service.dart';
 import '../utils/logger.dart';
+import 'approval_waiting_status.dart';
 import 'status_transition_rules.dart';
 
 /// The second step of creating a record.
@@ -25,6 +26,10 @@ class RecordPromotion {
   /// `form-submit` answered with status `draft`: the record stays a draft.
   final bool isDraft;
 
+  /// `form-submit` answered with status `pending_approval`: the record keeps
+  /// waiting for its approval ([approvalWaitingStatus]).
+  final bool waitsForApproval;
+
   /// The organisation that was active when the person saved; null = the row
   /// keeps the one `form-submit` gave it (the person's own).
   final String? organizationId;
@@ -34,6 +39,7 @@ class RecordPromotion {
     required this.entityType,
     required this.values,
     this.isDraft = false,
+    this.waitsForApproval = false,
     this.organizationId,
   });
 
@@ -181,10 +187,20 @@ class RecordPromoter {
 
   /// Web `resolveInitialStatus`: the type's first status, the tenant's own
   /// before the system's, else `open`. Unlike the web a failed read is an
-  /// error (repeatable), not `open`.
+  /// error (repeatable), not `open`. A record whose approval waits gets
+  /// [approvalWaitingStatus] instead.
   Future<String> _firstStatus(RecordPromotion p, String? tenantId) async {
     if (p.isDraft) return 'draft';
     const system = StatusTransitionRules.systemTenantId;
+    if (p.waitsForApproval) {
+      final rows = await _supabase
+          .from('status_definitions')
+          .select('code, is_initial, tenant_id')
+          .eq('entity_type', p.entityType)
+          .eq('active', true)
+          .inFilter('tenant_id', [tenantId ?? system, system]);
+      return approvalWaitingStatus(rows, tenantId);
+    }
     final row = await _supabase
         .from('status_definitions')
         .select('code')

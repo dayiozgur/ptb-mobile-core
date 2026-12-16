@@ -16,6 +16,15 @@ released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
 
+### A record that waits for an approval stays waiting (2026-12-16)
+
+- When `form-submit` answers `pending_approval`, the new record gets `pending_approval`, else `submitted`, else the type's
+  first status (`approvalWaitingStatus`, the same rule as the web). Before, the first status was always written and the
+  later decision could not reach the record. New: `RecordPromotion.waitsForApproval`.
+- Creating an epic, story, task or bug in the generic form is refused with the existing text
+  `entity.create.project_required`: the web asks for the project first, the app has no project picker yet, and a work item
+  without a project is in no project's lists. Editing is unchanged.
+
 ### A record created on the phone is a record (2026-12-16)
 
 - `EntityDataService.submitEntity`: creating a record of a standalone type now has the second step of the web. The row
