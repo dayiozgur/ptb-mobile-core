@@ -14,6 +14,7 @@ import '../api/api_client.dart';
 import '../integration/microsoft_integration_service.dart';
 import '../integration/entity_file_link_service.dart';
 import '../ppm/planner_link_service.dart';
+import '../ppm/project_create_right_service.dart';
 import '../connectivity/connectivity_service.dart';
 import '../connectivity/offline_sync_service.dart';
 import '../connectivity/queue_owner.dart';
@@ -837,6 +838,24 @@ Future<void> setupServiceLocator({
     () => FieldAccessService(supabase: sl<SupabaseClient>()),
   );
 
+  // "May this person start a project?" (ppm.project.manage) - asked once per
+  // person and tenant; cleared on sign-out and tenant change.
+  sl.registerLazySingleton<ProjectCreateRightService>(
+    () => ProjectCreateRightService(
+      supabase: sl<SupabaseClient>(),
+      tenantId: () => sl.isRegistered<TenantService>()
+          ? sl<TenantService>().currentTenantId
+          : null,
+      resetOn: [
+        sl<SupabaseClient>()
+            .auth
+            .onAuthStateChange
+            .where((s) => s.event == AuthChangeEvent.signedOut),
+        if (sl.isRegistered<TenantService>()) sl<TenantService>().tenantStream,
+      ],
+    ),
+  );
+
   sl.registerLazySingleton<LookupService>(
     () => LookupService(
       supabase: sl<SupabaseClient>(),
@@ -974,7 +993,8 @@ LocalizationService get localizationService => sl<LocalizationService>();
 LanguageService get languageService => sl<LanguageService>();
 PermissionService get permissionService => sl<PermissionService>();
 InvitationService get invitationService => sl<InvitationService>();
-PushNotificationService get pushNotificationService => sl<PushNotificationService>();
+PushNotificationService get pushNotificationService =>
+    sl<PushNotificationService>();
 RealtimeService get realtimeService => sl<RealtimeService>();
 ApiClient get apiClient => sl<ApiClient>();
 SecureStorage get secureStorage => sl<SecureStorage>();
@@ -1005,7 +1025,8 @@ TeamService get teamService => sl<TeamService>();
 
 // Menu & Platform Services (M1 — Windows-OS model)
 MobileMenuService get mobileMenuService => sl<MobileMenuService>();
-PlatformCatalogService get platformCatalogService => sl<PlatformCatalogService>();
+PlatformCatalogService get platformCatalogService =>
+    sl<PlatformCatalogService>();
 PlatformContext get platformContext => sl<PlatformContext>();
 
 // Storage Service (storage-reconciliation — 3-bucket web kontratı)

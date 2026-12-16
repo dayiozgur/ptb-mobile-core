@@ -115,6 +115,7 @@ export 'src/core/ppm/worklog_service.dart';
 export 'src/core/ppm/ppm_timesheet_errors.dart';
 export 'src/core/ppm/sprint_service.dart';
 export 'src/core/ppm/ppm_permission_service.dart';
+export 'src/core/ppm/project_create_right_service.dart';
 export 'src/core/ppm/planner_link_service.dart';
 export 'src/core/ppm/ppm_metrics.dart';
 export 'src/core/crm/crm_actions_service.dart';

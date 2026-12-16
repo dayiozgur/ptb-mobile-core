@@ -15,6 +15,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/logger.dart';
 import '../../widgets/feedback/app_loading_indicator.dart';
 import '../../widgets/navigation/app_scaffold.dart';
+import '../entities/create_right_gate.dart';
 import '../microsoft/ms_problem_view.dart';
 
 /// **Mobile "New Project" wizard** — the mobile parity of the web project-creation wizard.
@@ -184,16 +185,21 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
     return AppScaffold(
       title: _t('ppm.wizard.title', 'New project'),
       onBack: () => context.pop(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _stepBar(),
-          const SizedBox(height: AppSpacing.md),
-          Expanded(
-              child: SingleChildScrollView(
-                  child: _step == 0 ? _basics() : _plannerStep())),
-          _footer(),
-        ],
+      // Creating a project needs ppm.project.manage (also when this route is
+      // opened directly).
+      child: CreateRightGate(
+        typeCode: widget.entityType,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _stepBar(),
+            const SizedBox(height: AppSpacing.md),
+            Expanded(
+                child: SingleChildScrollView(
+                    child: _step == 0 ? _basics() : _plannerStep())),
+            _footer(),
+          ],
+        ),
       ),
     );
   }
@@ -327,8 +333,7 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _radioRow(
-            'off', _t('ppm.wizard.planner_off', 'No Planner sync'), true),
+        _radioRow('off', _t('ppm.wizard.planner_off', 'No Planner sync'), true),
         _radioRow('create',
             _t('ppm.wizard.planner_create', 'Create a new Planner plan'), true),
         _radioRow(
