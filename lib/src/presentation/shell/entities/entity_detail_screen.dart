@@ -171,7 +171,12 @@ class _EntityDetailScreenState extends State<EntityDetailScreen> {
       title: _title,
       onBack: () => context.pop(),
       actions: [
-        if (!_isLoading && _errorMessage == null && _entity != null)
+        // A sent form that counts as a record has no status buttons
+        // (status-transition answers 404 for it).
+        if (!_isLoading &&
+            _errorMessage == null &&
+            _entity != null &&
+            _entity!.isStandalone)
           AppIconButton(
             icon: Icons.swap_horiz,
             onPressed: _changeStatus,

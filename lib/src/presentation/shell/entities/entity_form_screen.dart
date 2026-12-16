@@ -47,6 +47,10 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
   bool _dirty = false;
   String? _errorMessage;
 
+  /// Refusal texts of the last `form-submit` answer (`valid: false`); the
+  /// form stays open with the typed values.
+  Map<String, List<String>> _serverErrors = const {};
+
   EntityTypeConfig? _config;
   GenericEntity? _entity;
   FormTemplate? _template;
@@ -195,7 +199,10 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
     final template = _template;
     if (config == null || template == null || _submitting) return;
 
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _serverErrors = const {};
+    });
 
     try {
       await sl<EntityDataService>().submitEntity(
@@ -218,6 +225,19 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
       } else {
         context.go('/entities/${widget.typeCode}');
       }
+    } on FormSubmitRefused catch (e) {
+      // Refused values (200, valid:false): nothing was saved. The form stays
+      // open with what was typed; the texts stand at the fields (or on top).
+      Logger.error('Entity values refused (${widget.typeCode}): $e');
+      if (!mounted) return;
+      AppSnackbar.error(
+        context,
+        message: _t('entity.save_failed', 'Could not save the record'),
+      );
+      setState(() {
+        _serverErrors = Map.of(e.fieldErrors);
+        _submitting = false;
+      });
     } catch (e) {
       Logger.error('Failed to submit entity (${widget.typeCode})', e);
       if (!mounted) return;
@@ -333,6 +353,7 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
             submitting: _submitting,
             submitLabelKey: 'common.save',
             onSubmit: readOnly ? null : _submit,
+            serverErrors: _serverErrors,
             onDirtyChanged: (d) {
               if (mounted && d != _dirty) setState(() => _dirty = d);
             },

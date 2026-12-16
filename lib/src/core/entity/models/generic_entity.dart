@@ -57,6 +57,11 @@ class GenericEntity {
   /// Oluşturulma tarihi
   final DateTime? createdAt;
 
+  /// `false`: a sent form of a type whose sent forms count as records
+  /// (`hr_advance`, `hr_expense`), not a promoted record. Its status cannot be
+  /// moved by `status-transition` (the function answers 404 for it).
+  final bool isStandalone;
+
   /// Alan değerleri (alan kodu → değer)
   final Map<String, dynamic> fieldValues;
 
@@ -78,6 +83,7 @@ class GenericEntity {
     this.formTemplateId,
     this.formTemplateName,
     this.createdAt,
+    this.isStandalone = true,
     this.fieldValues = const {},
   });
 
@@ -116,6 +122,7 @@ class GenericEntity {
       formTemplateId: json['form_template_id'] as String?,
       formTemplateName: templateName,
       createdAt: _parseDate(json['created_at']),
+      isStandalone: json['is_standalone'] != false,
       fieldValues: fieldValues,
     );
   }
@@ -172,6 +179,7 @@ class GenericEntity {
       formTemplateId: formTemplateId,
       formTemplateName: formTemplateName,
       createdAt: createdAt,
+      isStandalone: isStandalone,
       fieldValues: fieldValues ?? this.fieldValues,
     );
   }

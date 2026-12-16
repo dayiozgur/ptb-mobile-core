@@ -20,6 +20,7 @@ export 'src/core/branding/branding_service.dart';
 // Core - Utils
 export 'src/core/utils/validators.dart';
 export 'src/core/utils/formatters.dart';
+export 'src/core/utils/locale_number_input.dart';
 export 'src/core/utils/relative_time.dart';
 export 'src/core/utils/logger.dart';
 export 'src/core/utils/db_field_helpers.dart';
@@ -252,6 +253,8 @@ export 'src/core/entity/models/entity_type_config.dart';
 export 'src/core/entity/models/generic_entity.dart';
 export 'src/core/entity/entity_config_service.dart';
 export 'src/core/entity/entity_data_service.dart';
+export 'src/core/entity/form_submit_answer.dart';
+export 'src/core/entity/record_scope.dart';
 export 'src/core/entity/entity_status_labels.dart';
 export 'src/core/entity/status_transition_rules.dart';
 export 'src/core/entity/status_transition_roles.dart';
