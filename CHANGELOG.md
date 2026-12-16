@@ -16,6 +16,10 @@ released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
 
+### Epic, story, task and bug can be created on the phone again (2026-12-16)
+
+The create form has a project field: tap to choose among the projects the person may see (search, paging, error with retry); opened with `parentEntityId` (route `?parent=`) the project is already chosen. The project's own rights (`issue.create`, `PpmPermissionService`) are asked before the save; an unreadable answer (offline) never shows "no permission". The project is written as `parent_entity_id` by `RecordPromotion` (same column as the web) and survives a repeated or offline-queued save. New: `showProjectPicker`, `EntityFormScreen.parentEntityId`, `EntityDataService.submitEntity(parentEntityId:)`.
+
 ### A record that waits for an approval stays waiting (2026-12-16)
 
 - When `form-submit` answers `pending_approval`, the new record gets `pending_approval`, else `submitted`, else the type's

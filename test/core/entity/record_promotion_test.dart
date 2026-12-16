@@ -28,6 +28,7 @@ void main() {
   const otherOrg = '00000000-0000-4000-8000-0000000000bb';
   const person = '00000000-0000-4000-8000-0000000000cc';
   const request = '11111111-1111-4111-8111-111111111111';
+  const project = '00000000-0000-4000-8000-0000000000dd';
   const refused = PostgrestException(
       message: 'new row violates row-level security policy', code: '42501');
 
@@ -72,6 +73,7 @@ void main() {
     Map<String, dynamic> values = const {'title': 'Pump'},
     bool asDraft = false,
     String? requestId = request,
+    String? parent,
   }) =>
       service.submitEntity(
         templateId: 't1',
@@ -79,6 +81,7 @@ void main() {
         entityType: type,
         asDraft: asDraft,
         clientRequestId: requestId,
+        parentEntityId: parent,
       );
 
   group('create', () {
@@ -122,6 +125,30 @@ void main() {
         'metadata': values,
         'updated_by': 'user-1',
       });
+    });
+
+    test('the project is written as parent_entity_id, like the web', () async {
+      await create('task', parent: project);
+      expect(server.records.single['parent_entity_id'], project);
+    });
+
+    test('without a project the column is left alone', () async {
+      await create('lead');
+      expect(server.updates.single.containsKey('parent_entity_id'), isFalse);
+    });
+
+    test('the second step repeated keeps the project', () async {
+      server.updateError = Exception('connection lost');
+      late EntityNotFinished open;
+      try {
+        await create('task', parent: project);
+        fail('expected EntityNotFinished');
+      } on EntityNotFinished catch (e) {
+        open = e;
+      }
+      server.updateError = null;
+      await service.finishEntity(open.promotion);
+      expect(server.records.single['parent_entity_id'], project);
     });
 
     test('without an organisation in the form: the active one', () async {
@@ -377,6 +404,13 @@ void main() {
       expect(server.records.single['organization_id'], org);
       expect(server.records.single['code'], 'REC-0001');
       expect(await sync.getPendingOperations(), isEmpty);
+    });
+
+    test('a task saved offline keeps its project when it is sent', () async {
+      expect((await create('task', parent: project))['queued'], isTrue);
+      online(true);
+      expect((await sync.syncPendingOperations()).processed, 1);
+      expect(server.records.single['parent_entity_id'], project);
     });
 
     test('the second step fails once: repeated, one record', () async {

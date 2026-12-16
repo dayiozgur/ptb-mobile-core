@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart' hide FormField;
 import 'package:go_router/go_router.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import 'create_right_gate.dart';
 
@@ -22,9 +23,12 @@ import 'create_right_gate.dart';
 /// not turned into a record ([EntityNotFinished]) the screen stays open,
 /// read-only, says so and repeats only the missing step.
 ///
-/// Work items of a project ([kPpmTypesNeedingProject]) are not created here:
-/// the web asks for the project first, this form cannot, and a record without
-/// one is in no project. The screen says so and the save is refused.
+/// Work items of a project ([kPpmTypesNeedingProject]) need a project, as on
+/// the web: the person chooses it first ([showProjectPicker]; opened from a
+/// project, [parentEntityId] is already chosen). The save is refused without
+/// one, and before it the project's own rights ([PpmPermissionService],
+/// `issue.create`) are asked. The project is written as `parent_entity_id`
+/// ([RecordPromotion]), also when the save is queued offline.
 class EntityFormScreen extends StatefulWidget {
   final String typeCode;
   final String? id;
@@ -32,6 +36,13 @@ class EntityFormScreen extends StatefulWidget {
   /// CREATE modunda formu ön-dolduran değerler (ör. fiş/fatura OCR taraması).
   /// EDIT modunda yok sayılır (kaydın kendi değerleri kullanılır).
   final Map<String, dynamic>? seedValues;
+
+  /// CREATE: the project (parent record) the new record goes into, e.g. the
+  /// project screen it was opened from. Null = the person chooses.
+  final String? parentEntityId;
+
+  /// Project rights; null = the app's own (`PpmPermissionService`).
+  final PpmPermissionService? permissions;
 
   /// Form üstünde gösterilecek uyarı/bilgi notları (ör. OCR aritmetik
   /// çapraz-kontrol uyarıları — "KDV toplamı tutmuyor"). Boşsa banner çıkmaz.
@@ -42,6 +53,8 @@ class EntityFormScreen extends StatefulWidget {
     required this.typeCode,
     this.id,
     this.seedValues,
+    this.parentEntityId,
+    this.permissions,
     this.notices = const [],
   });
 
@@ -73,8 +86,15 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
 
   bool get _isCreate => widget.id == null;
 
-  bool get _projectMissing =>
+  /// The project chosen for a create (null = none yet).
+  PickedProject? _project;
+
+  bool get _needsProject =>
       _isCreate && kPpmTypesNeedingProject.contains(widget.typeCode);
+
+  bool get _projectMissing => _needsProject && _project == null;
+
+  String? get _parentId => _isCreate ? _project?.id : null;
 
   String get _projectRequired =>
       _t('entity.create.project_required', 'Select a project first.');
@@ -82,12 +102,60 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
   @override
   void initState() {
     super.initState();
+    final parent = widget.parentEntityId;
+    if (_isCreate && parent != null && parent.isNotEmpty) {
+      _project = PickedProject(parent, '');
+      unawaited(_nameParent(parent));
+    }
     _loadData();
   }
 
   String _t(String key, String fallback) {
     final v = sl<LocalizationService>().translate(key);
     return v == key ? fallback : v;
+  }
+
+  /// The project this screen was opened from has only an id: read its name.
+  Future<void> _nameParent(String id) async {
+    try {
+      for (final type in kProjectPickerTypes) {
+        final config = await sl<EntityConfigService>().getByCode(type);
+        if (config == null) continue;
+        final e = await sl<EntityDataService>().getEntity(config, id);
+        if (e == null) continue;
+        final subject = e.subject;
+        final name = (subject != null && subject.isNotEmpty)
+            ? subject
+            : (e.code ?? '');
+        if (mounted && _project?.id == id) {
+          setState(() => _project = PickedProject(id, name));
+        }
+        return;
+      }
+    } catch (e) {
+      Logger.warning('Project name could not be read: $e');
+    }
+  }
+
+  Future<void> _chooseProject() async {
+    final picked = await showProjectPicker(context);
+    if (picked == null || !mounted) return;
+    setState(() => _project = picked);
+  }
+
+  /// Web: a refusal of the project scheme (`issue.create`) is the calm "no
+  /// permission" text. A question that could not be asked (offline, error)
+  /// answers "open" (nothing hidden): the save then goes on (queued offline)
+  /// and the server decides, so "no permission" is never shown for it.
+  Future<bool> _mayCreateInProject() async {
+    final id = _parentId;
+    if (id == null || !_needsProject) return true;
+    final service = widget.permissions ??
+        (sl.isRegistered<PpmPermissionService>()
+            ? sl<PpmPermissionService>()
+            : PpmPermissionService(supabase: sl<SupabaseClient>()));
+    final perms = await service.load(id);
+    return perms.allows(PpmAction.issueCreate);
   }
 
   Future<void> _loadData() async {
@@ -229,6 +297,14 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
     });
 
     try {
+      if (!await _mayCreateInProject()) {
+        if (!mounted) return;
+        AppSnackbar.error(context,
+            message: _t(AccessErrors.actionKey,
+                'You do not have permission to perform this action'));
+        setState(() => _submitting = false);
+        return;
+      }
       await sl<EntityDataService>().submitEntity(
         templateId: template.id,
         values: values,
@@ -237,8 +313,10 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
         submissionId: widget.id,
         asDraft: false,
         clientRequestId: _isCreate
-            ? _createAttempt.idFor([template.id, config.code, values])
+            ? _createAttempt
+                .idFor([template.id, config.code, values, _parentId])
             : null,
+        parentEntityId: _parentId,
       );
       _leaveSaved();
     } on EntityNotFinished catch (e) {
@@ -396,6 +474,17 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_needsProject && !readOnly) ...[
+            _ProjectField(
+              project: _project,
+              label: _t('entity.create.project', 'Project'),
+              placeholder:
+                  _t('entity.create.project_ph', 'Select a project'),
+              enabled: !_submitting,
+              onTap: _chooseProject,
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           if (_projectMissing || (_isCreate && widget.notices.isNotEmpty)) ...[
             _NoticeBanner(notices: [
               if (_projectMissing) _projectRequired,
@@ -437,6 +526,40 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The "project" field above the form: tap to choose.
+class _ProjectField extends StatelessWidget {
+  final PickedProject? project;
+  final String label;
+  final String placeholder;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _ProjectField({
+    required this.project,
+    required this.label,
+    required this.placeholder,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final name = project?.label ?? '';
+    return ListTile(
+      key: const ValueKey('entity-project-field'),
+      enabled: enabled,
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.folder_outlined),
+      title: Text(label, style: AppTypography.footnote),
+      subtitle: Text(
+        project == null ? placeholder : (name.isEmpty ? project!.id : name),
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: enabled ? onTap : null,
     );
   }
 }
