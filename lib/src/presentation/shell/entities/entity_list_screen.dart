@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide FormField;
 import 'package:go_router/go_router.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
+import 'create_right_gate.dart';
 
 /// Portal'da (low-code builder) tanımlanmış bir entity tipinin kayıtlarını
 /// gezilebilir bir liste olarak gösterir.
@@ -31,9 +32,15 @@ class _EntityListScreenState extends State<EntityListScreen> {
 
   final _rt = RealtimeRefresher();
 
+  /// May the person create a record of this type? Only `project` is asked
+  /// (ppm.project.manage); every other type is open from the start. Closed
+  /// until the answer is known, and when it cannot be had.
+  late bool _mayCreate = !ProjectCreateRightService.guards(widget.typeCode);
+
   @override
   void initState() {
     super.initState();
+    _loadRight();
     _loadData();
     // Canlı-yenileme: form_submissions değişince listeyi sessizce tazele.
     _rt.start(
@@ -42,6 +49,12 @@ class _EntityListScreenState extends State<EntityListScreen> {
         if (mounted) _loadData(silent: true);
       },
     );
+  }
+
+  Future<void> _loadRight() async {
+    if (!ProjectCreateRightService.guards(widget.typeCode)) return;
+    final may = await mayCreateRecord(widget.typeCode);
+    if (mounted && may != _mayCreate) setState(() => _mayCreate = may);
   }
 
   @override
@@ -149,7 +162,7 @@ class _EntityListScreenState extends State<EntityListScreen> {
           onPressed: _loadData,
         ),
       ],
-      floatingActionButton: _config == null
+      floatingActionButton: _config == null || !_mayCreate
           ? null
           : FloatingActionButton(
               onPressed: () =>
@@ -167,8 +180,7 @@ class _EntityListScreenState extends State<EntityListScreen> {
               0,
             ),
             child: AppSearchField(
-              placeholder:
-                  sl<LocalizationService>().translate('common.search'),
+              placeholder: sl<LocalizationService>().translate('common.search'),
               onChanged: _onSearchChanged,
             ),
           ),
@@ -216,11 +228,21 @@ class _EntityListScreenState extends State<EntityListScreen> {
                           : null,
                     )
                   // İlk kayıt CTA'sı (web empty-state parity).
-                  : AppNoItemsState(
-                      itemName: _title,
-                      onAction: () =>
-                          context.push('/entities/${widget.typeCode}/create'),
-                    ),
+                  : _mayCreate
+                      ? AppNoItemsState(
+                          itemName: _title,
+                          onAction: () => context
+                              .push('/entities/${widget.typeCode}/create'),
+                        )
+                      // No right to create: the same empty state, no action
+                      // and no "create the first one" line.
+                      : AppEmptyState(
+                          icon: Icons.folder_open_outlined,
+                          title: sl<LocalizationService>().translate(
+                            'empty.no_items_named',
+                            params: {'item': _title},
+                          ),
+                        ),
             ),
           ),
         ),
@@ -286,7 +308,8 @@ class _EntityCard extends StatelessWidget {
                       if (status != null && status.isNotEmpty) ...[
                         const SizedBox(width: AppSpacing.sm),
                         AppBadge(
-                          label: EntityStatusLabels.nameOf(status, statusLabels),
+                          label:
+                              EntityStatusLabels.nameOf(status, statusLabels),
                           variant: _statusVariant(status),
                           color: statusLabels[status]?.color,
                           size: AppBadgeSize.small,
@@ -309,7 +332,8 @@ class _EntityCard extends StatelessWidget {
                     Row(
                       children: [
                         if (assignee != null && assignee.isNotEmpty) ...[
-                          _miniAvatar(context, entity.assignedToAvatar, assignee),
+                          _miniAvatar(
+                              context, entity.assignedToAvatar, assignee),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(

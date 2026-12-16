@@ -4,6 +4,8 @@ import 'package:flutter/material.dart' hide FormField;
 import 'package:go_router/go_router.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
+import 'create_right_gate.dart';
+
 /// Tek ekran, iki mod: [id] null ise CREATE, dolu ise EDIT.
 ///
 /// Config + form şablonu çözülür (düzenlemede kayıt da yüklenip
@@ -263,7 +265,13 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
       child: AppScaffold(
         title: _title,
         onBack: () => Navigator.of(context).maybePop(),
-        child: _buildContent(),
+        // Creating a project needs ppm.project.manage; opened directly (deep
+        // link, pushed route) the form is not shown without it.
+        child: CreateRightGate(
+          typeCode: widget.typeCode,
+          enabled: _isCreate,
+          child: _buildContent(),
+        ),
       ),
     );
   }
