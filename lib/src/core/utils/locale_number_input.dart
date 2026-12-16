@@ -69,8 +69,11 @@ class LocaleNumberInput {
   static String display(dynamic value, {String? language}) {
     if (value is InvalidNumberInput) return value.raw;
     if (value == null) return '';
-    final text = value.toString();
-    if (value is num && _commaDecimal.contains(language ?? activeLanguage)) {
+    // A stored text is a plain decimal with a dot ("1.500" is 1.5), whatever
+    // the locale: read it as the number before it is shown.
+    final number = value is String ? num.tryParse(value.trim()) : value;
+    final text = (number ?? value).toString();
+    if (number is num && _commaDecimal.contains(language ?? activeLanguage)) {
       return text.replaceFirst('.', ',');
     }
     return text;

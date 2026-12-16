@@ -46,4 +46,14 @@ void main() {
     expect(LocaleNumberInput.display(const InvalidNumberInput('1.5x')), '1.5x');
     expect(LocaleNumberInput.display(null), '');
   });
+
+  test('a number stored as text keeps its value when it is shown and read again', () {
+    for (final lang in ['tr', 'en']) {
+      for (final stored in ['1.500', '1500.5', '1500']) {
+        final shown = LocaleNumberInput.display(stored, language: lang);
+        expect(LocaleNumberInput.parse(shown, language: lang), num.parse(stored), reason: '$lang $stored');
+      }
+    }
+    expect(LocaleNumberInput.display('abc', language: 'tr'), 'abc');
+  });
 }
