@@ -52,6 +52,7 @@ void main() {
 
   late _MockRight right;
   late _MockData data;
+  late _MockConfigs configs;
 
   setUp(() {
     final loc = buildFakeLocalization(locale: AppLocale.english);
@@ -72,7 +73,7 @@ void main() {
     ).thenReturn('Create now');
     registerFake<LocalizationService>(loc);
 
-    final configs = _MockConfigs();
+    configs = _MockConfigs();
     when(() => configs.getByCode('project'))
         .thenAnswer((_) async => cfg('project'));
     when(() => configs.getByCode('ticket'))
@@ -118,6 +119,7 @@ void main() {
 
   final fab = find.byType(FloatingActionButton);
   final noAccess = find.text('No access');
+  final retry = find.byType(AppErrorView);
 
   group('EntityListScreen, project', () {
     testWidgets('with the right: button and empty-state action', (t) async {
@@ -144,6 +146,15 @@ void main() {
       expect(fab, findsNothing);
     });
 
+    testWidgets('arge_proje without the right: no button', (t) async {
+      when(() => configs.getByCode('arge_proje'))
+          .thenAnswer((_) async => cfg('arge_proje'));
+      when(() => right.mayCreate('arge_proje')).thenAnswer((_) async => false);
+      await pump(t, const EntityListScreen(typeCode: 'arge_proje'));
+      expect(fab, findsNothing);
+      expect(find.text('Create now'), findsNothing);
+    });
+
     testWidgets('service missing: closed', (t) async {
       sl.unregister<ProjectCreateRightService>();
       await pump(t, const EntityListScreen(typeCode: 'project'));
@@ -168,6 +179,33 @@ void main() {
       await pump(t, const EntityFormScreen(typeCode: 'project'));
       expect(noAccess, findsOneWidget);
       expect(find.text('Title field', findRichText: true), findsNothing);
+    });
+
+    testWidgets('arge_proje without the right: no-permission state', (t) async {
+      when(() => configs.getByCode('arge_proje'))
+          .thenAnswer((_) async => cfg('arge_proje'));
+      when(() => right.mayCreate('arge_proje')).thenAnswer((_) async => false);
+      await pump(t, const EntityFormScreen(typeCode: 'arge_proje'));
+      expect(noAccess, findsOneWidget);
+      expect(find.text('Title field', findRichText: true), findsNothing);
+    });
+
+    testWidgets('failed question: error with retry, not "no permission"',
+        (t) async {
+      var calls = 0;
+      when(() => right.mayCreate('project')).thenAnswer((_) async {
+        calls++;
+        return calls == 1 ? null : true;
+      });
+      await pump(t, const EntityFormScreen(typeCode: 'project'));
+      expect(noAccess, findsNothing);
+      expect(retry, findsOneWidget);
+      expect(find.text('Title field', findRichText: true), findsNothing);
+      // retry asks again and, answered, opens the form
+      (t.widget(retry) as AppErrorView).onRetry!();
+      await t.pumpAndSettle();
+      expect(calls, 2);
+      expect(find.text('Title field', findRichText: true), findsOneWidget);
     });
 
     testWidgets('project with the right: the form', (t) async {

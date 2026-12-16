@@ -32,8 +32,8 @@ class _EntityListScreenState extends State<EntityListScreen> {
 
   final _rt = RealtimeRefresher();
 
-  /// May the person create a record of this type? Only `project` is asked
-  /// (ppm.project.manage); every other type is open from the start. Closed
+  /// May the person create a record of this type? Only `project` and `arge_proje` are asked
+  /// (ppm.project.manage, types project and arge_proje); every other type is open from the start. Closed
   /// until the answer is known, and when it cannot be had.
   late bool _mayCreate = !ProjectCreateRightService.guards(widget.typeCode);
 
@@ -54,7 +54,9 @@ class _EntityListScreenState extends State<EntityListScreen> {
   Future<void> _loadRight() async {
     if (!ProjectCreateRightService.guards(widget.typeCode)) return;
     final may = await mayCreateRecord(widget.typeCode);
-    if (mounted && may != _mayCreate) setState(() => _mayCreate = may);
+    // null (could not be asked) keeps the button hidden.
+    final open = may == true;
+    if (mounted && open != _mayCreate) setState(() => _mayCreate = open);
   }
 
   @override

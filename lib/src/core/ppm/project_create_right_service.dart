@@ -10,21 +10,24 @@ import '../utils/logger.dart';
 /// The server refuses creating a record of type `project` without
 /// `ppm.project.manage` (form-submit `403 ERR_FORBIDDEN`, direct insert
 /// `42501`), so a button that does not ask leads to a refusal. Only the type
-/// `project` is asked; every other type answers `true` without a call.
+/// `project` and `arge_proje` are asked (the two types the database rule
+/// guards); every other type answers `true` without a call.
 ///
 /// * One question per signed-in person and tenant: a definite answer (true or
 ///   false) is kept in memory under that scope and dropped when the person or
 ///   the tenant changes ([invalidate] is also wired to sign-out / tenant
 ///   change by the service locator).
-/// * Failed or offline question: `false` (fail closed) and NOT remembered, so
-///   the next screen asks again. The web hides the button until the answer is
-///   known, and `FixflowWorkOrderService.canManage` answers `false` on any
-///   failure; this follows both. The server still decides.
-/// * `fn_has_permission` already holds for tenant administrators (same call as
-///   the fixflow work-order right), so no separate admin question is needed.
+/// * Failed or offline question: `null` ("unknown", not a refusal) and NOT
+///   remembered, so the next ask goes to the server again. Buttons stay hidden
+///   on `null` (the web hides until known; `FixflowWorkOrderService.canManage`
+///   is false on failure); a create screen shows an error with a retry, never
+///   "no permission". The server still decides.
+/// * `fn_has_permission` has no administrator exception: the system roles
+///   admin and super_admin simply hold the code, and the database rule asks
+///   exactly this question, so no separate admin question is right.
 class ProjectCreateRightService {
-  /// The only record type this right guards.
-  static const String projectType = 'project';
+  /// The record types this right guards (same as the database rule).
+  static const Set<String> guardedTypes = {'project', 'arge_proje'};
 
   /// Same code as the web `PROJECT_CREATE_PERMISSION` and the database rule.
   static const String permission = 'ppm.project.manage';
@@ -36,7 +39,7 @@ class ProjectCreateRightService {
 
   String? _scope;
   bool? _answer;
-  Future<bool>? _inFlight;
+  Future<bool?>? _inFlight;
   String? _inFlightScope;
 
   ProjectCreateRightService({
@@ -44,9 +47,9 @@ class ProjectCreateRightService {
     String? Function()? userId,
     String? Function()? tenantId,
     Iterable<Stream<Object?>> resetOn = const [],
-  }) : _supabase = supabase,
-       _userId = userId ?? (() => _authUserId(supabase)),
-       _tenantId = tenantId ?? (() => null) {
+  })  : _supabase = supabase,
+        _userId = userId ?? (() => _authUserId(supabase)),
+        _tenantId = tenantId ?? (() => null) {
     for (final s in resetOn) {
       _subs.add(s.listen((_) => invalidate(), onError: (Object _) {}));
     }
@@ -61,7 +64,7 @@ class ProjectCreateRightService {
   }
 
   /// Does the right apply to [typeCode] at all?
-  static bool guards(String? typeCode) => typeCode == projectType;
+  static bool guards(String? typeCode) => guardedTypes.contains(typeCode);
 
   String? get _currentScope {
     final user = _userId();
@@ -69,12 +72,13 @@ class ProjectCreateRightService {
     return '${_tenantId() ?? '-'}_$user';
   }
 
-  /// May the person create a record of [typeCode]? Always `true` for any type
-  /// but `project` (no call).
-  Future<bool> mayCreate(String? typeCode) {
+  /// May the person create a record of [typeCode]? `true` / `false` are the
+  /// server's answer; `null` = could not be asked (offline, error, not signed
+  /// in). Always `true` for a type that is not guarded (no call).
+  Future<bool?> mayCreate(String? typeCode) {
     if (!guards(typeCode)) return Future.value(true);
     final scope = _currentScope;
-    if (scope == null) return Future.value(false); // not signed in: no answer
+    if (scope == null) return Future.value(null); // not signed in: no answer
     if (_scope == scope && _answer != null) return Future.value(_answer);
     if (_inFlight != null && _inFlightScope == scope) return _inFlight!;
     final f = _ask(scope);
@@ -83,21 +87,21 @@ class ProjectCreateRightService {
     return f;
   }
 
-  Future<bool> _ask(String scope) async {
+  Future<bool?> _ask(String scope) async {
     try {
       final res = await _supabase.rpc<dynamic>(
         'fn_has_permission',
         params: {'p_code': permission},
       );
-      final allowed = res == true;
-      if (res is bool && _currentScope == scope) {
+      if (res is! bool) return null; // unreadable answer: unknown
+      if (_currentScope == scope) {
         _scope = scope;
-        _answer = allowed;
+        _answer = res;
       }
-      return allowed;
+      return res;
     } catch (e) {
-      Logger.warning('Project create right lookup failed; closed ($e)');
-      return false;
+      Logger.warning('Project create right lookup failed; unknown ($e)');
+      return null;
     } finally {
       if (_inFlightScope == scope) {
         _inFlight = null;

@@ -50,6 +50,12 @@ void main() {
     },
   );
 
+  test('arge_proje is guarded too', () async {
+    h.stubRpc('fn_has_permission', result: false);
+    expect(await svc.mayCreate('arge_proje'), isFalse);
+    verifyCalls(1);
+  });
+
   test('project without the right: false, asked once', () async {
     h.stubRpc('fn_has_permission', result: false);
     expect(await svc.mayCreate('project'), isFalse);
@@ -58,13 +64,13 @@ void main() {
   });
 
   test(
-    'failed question: false (closed), not remembered, asked again',
+    'failed question: null (unknown, not a refusal), not remembered',
     () async {
       h.stubRpc(
         'fn_has_permission',
         error: const PostgrestException(message: 'down', code: '500'),
       );
-      expect(await svc.mayCreate('project'), isFalse);
+      expect(await svc.mayCreate('project'), isNull);
       h.stubRpc('fn_has_permission', result: true);
       expect(await svc.mayCreate('project'), isTrue);
     },
@@ -89,7 +95,7 @@ void main() {
 
   test('signed out: false without a call', () async {
     user = null;
-    expect(await svc.mayCreate('project'), isFalse);
+    expect(await svc.mayCreate('project'), isNull);
     verifyNever(
       () => h.client.rpc<dynamic>(any(), params: any(named: 'params')),
     );
