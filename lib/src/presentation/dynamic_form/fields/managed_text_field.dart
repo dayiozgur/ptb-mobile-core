@@ -32,6 +32,10 @@ class ManagedTextField extends StatefulWidget {
   /// Depolanan değeri gösterilecek metne çevirir.
   final ValueDisplay display;
 
+  /// When the field loses focus, the text becomes what will be sent
+  /// (`display(transform(text))`), unless the text is not readable.
+  final bool normalizeOnBlur;
+
   const ManagedTextField({
     super.key,
     required this.ctx,
@@ -42,6 +46,7 @@ class ManagedTextField extends StatefulWidget {
     this.maxLength,
     this.prefixWidget,
     this.suffixWidget,
+    this.normalizeOnBlur = false,
   });
 
   @override
@@ -50,11 +55,21 @@ class ManagedTextField extends StatefulWidget {
 
 class _ManagedTextFieldState extends State<ManagedTextField> {
   late final TextEditingController _controller;
+  final FocusNode _focus = FocusNode();
 
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.display(widget.ctx.value));
+    _focus.addListener(_onFocus);
+  }
+
+  void _onFocus() {
+    if (_focus.hasFocus || !widget.normalizeOnBlur) return;
+    final value = widget.transform(_controller.text);
+    if (value == null || value is! num) return; // unreadable stays as typed
+    final shown = widget.display(value);
+    if (shown != _controller.text) _controller.text = shown;
   }
 
   @override
@@ -64,12 +79,19 @@ class _ManagedTextFieldState extends State<ManagedTextField> {
     // senkronla (imleç zıplamasını önlemek için yalnızca farklıysa).
     final incoming = widget.display(widget.ctx.value);
     if (incoming != _controller.text) {
+      // A typed text that already denotes the incoming value ("1.500,00" for
+      // 1500) stays while typing; it is normalised when focus leaves.
+      if (widget.normalizeOnBlur &&
+          widget.ctx.value == widget.transform(_controller.text)) {
+        return;
+      }
       _controller.text = incoming;
     }
   }
 
   @override
   void dispose() {
+    _focus.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -84,6 +106,7 @@ class _ManagedTextFieldState extends State<ManagedTextField> {
       errorText: widget.ctx.errorText,
       child: AppTextField(
         controller: _controller,
+        focusNode: _focus,
         placeholder: field.placeholder,
         keyboardType: widget.keyboardType,
         maxLines: widget.maxLines,

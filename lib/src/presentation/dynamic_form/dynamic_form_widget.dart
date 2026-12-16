@@ -42,6 +42,12 @@ class DynamicFormWidget extends StatefulWidget {
   /// Doğrulama geçerse görünür alanların değerleriyle çağrılır.
   final void Function(Map<String, dynamic> values)? onSubmit;
 
+  /// Refusal texts of the server per field code (`form-submit` answer
+  /// `valid: false`). A visible field shows its text under it; a text of a
+  /// field that is not visible (or unknown) stands at the top. The typed
+  /// values stay. A new map replaces the previous one.
+  final Map<String, List<String>> serverErrors;
+
   /// Submit butonu etiketi için i18n anahtarı (varsayılan `common.save`).
   final String submitLabelKey;
 
@@ -59,6 +65,7 @@ class DynamicFormWidget extends StatefulWidget {
     this.viewMode = false,
     this.submitting = false,
     this.onSubmit,
+    this.serverErrors = const {},
     this.submitLabelKey = 'common.save',
     this.onDirtyChanged,
     this.fieldAccess = FieldAccessRules.none,
@@ -74,6 +81,9 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
 
   /// Alan hata metinleri (`code → mesaj?`).
   final Map<String, String?> _errors = <String, String?>{};
+
+  /// Server refusal texts of fields that are not visible (shown at the top).
+  List<String> _unplacedErrors = const <String>[];
 
   /// Kural motorunca gizlenen alan kodları.
   Set<String> _hidden = <String>{};
@@ -97,6 +107,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
     _listenToLanguage();
     _seedValues();
     _applyRules();
+    _applyServerErrors();
   }
 
   @override
@@ -130,6 +141,9 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
   @override
   void didUpdateWidget(covariant DynamicFormWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.serverErrors, widget.serverErrors)) {
+      _applyServerErrors();
+    }
     if (oldWidget.template != widget.template) {
       _template = _translated(widget.template);
     }
@@ -145,6 +159,30 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
       _values.removeWhere((code, _) => widget.fieldAccess.isHidden(code));
       _errors.removeWhere((code, _) => widget.fieldAccess.isRestricted(code));
     }
+  }
+
+  /// Puts the server's refusal texts at their fields; texts of fields that are
+  /// not shown go to the top. Called before the first build and on a new map,
+  /// so no setState here (the caller is already rebuilding).
+  void _applyServerErrors() {
+    final unplaced = <String>[];
+    widget.serverErrors.forEach((code, texts) {
+      if (texts.isEmpty) return;
+      FormField? field;
+      for (final f in widget.template.allFields) {
+        if (f.code == code) field = f;
+      }
+      final visible = field != null &&
+          !resolveFieldWidget(field.fieldType).isDisplayOnly &&
+          !_hidden.contains(code) &&
+          !widget.fieldAccess.isHidden(code);
+      if (visible) {
+        _errors[code] = texts.join('\n');
+      } else {
+        unplaced.add(field == null ? texts.join(' ') : '${field.label}: ${texts.join(' ')}');
+      }
+    });
+    _unplacedErrors = unplaced;
   }
 
   // ---------------------------------------------------------------------------
@@ -414,6 +452,11 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
   String? _validateField(FormField field, dynamic value) {
     final required =
         field.isRequired || (_dynamicRequired[field.code] ?? false);
+    // A number text that cannot be read in the locale: visible error, never
+    // sent (the field keeps the typed text).
+    if (value is InvalidNumberInput) {
+      return tOr('mobile.validation.number_invalid', 'Enter a valid number');
+    }
     // Checkbox: zorunlu ise İŞARETLİ (true) olmalı. Generic _isEmpty(false)=false
     // olduğundan, işaretlenmemiş (false) zorunlu onay kutusu aksi halde hiç
     // zorlanmıyordu (ör. "Doğrulama Yapıldı", "Elektrik kontrol edildi").
@@ -509,6 +552,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
 
   void _handleSubmit() {
     if (widget.submitting) return;
+    if (_unplacedErrors.isNotEmpty) setState(() => _unplacedErrors = const []);
     if (_validate()) {
       widget.onSubmit?.call(_visibleValues());
     }
@@ -553,6 +597,7 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (_unplacedErrors.isNotEmpty) _buildServerErrorBanner(),
         for (final section in sections) _buildSection(context, section),
         if (!widget.viewMode && widget.onSubmit != null) ...[
           const SizedBox(height: AppSpacing.lg),
@@ -563,6 +608,26 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
           ),
         ],
       ],
+    );
+  }
+
+  /// Refusal texts of fields that are not visible, above the form.
+  Widget _buildServerErrorBanner() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Container(
+        key: const ValueKey('form-server-errors'),
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.error.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+          border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [for (final text in _unplacedErrors) Text(text)],
+        ),
+      ),
     );
   }
 

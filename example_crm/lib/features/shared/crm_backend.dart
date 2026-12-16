@@ -78,8 +78,8 @@ class SupabaseCrmBackend implements CrmBackend {
             'organization_id')
         .eq('tenant_id', tenantId)
         .eq('entity_type', entityType)
-        .eq('is_standalone', true)
         .eq('active', true);
+    q = applyRecordScope(q, entityType);
     final pid = _platformId;
     if (pid != null) q = q.or('platform_id.is.null,platform_id.eq.$pid');
     final res = await q.order('created_at', ascending: false).limit(limit);

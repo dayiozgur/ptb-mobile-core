@@ -703,9 +703,14 @@ class SupabaseLeadConvertBackend implements LeadConvertBackend {
       'submissionId': null,
       'action': 'save',
     });
-    final data = res.data;
-    final inner = data is Map && data['data'] is Map ? data['data'] as Map : data;
-    final id = inner is Map ? inner['submissionId'] as String? : null;
+    // A refused value answer (200, valid:false) is an error, not a company.
+    final Map<String, dynamic> inner;
+    try {
+      inner = FormSubmitAnswer.read(res.data);
+    } on FormSubmitRefused catch (e) {
+      throw LeadConvertException('crm.leads.convert_error', e.firstMessage);
+    }
+    final id = inner['submissionId'] as String?;
     if (id == null) {
       throw const LeadConvertException('crm.leads.convert_error', 'company not created');
     }

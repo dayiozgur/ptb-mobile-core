@@ -13,6 +13,8 @@ import '../storage/cache_manager.dart';
 import '../tenant/tenant_scope.dart';
 import '../utils/logger.dart';
 import 'entity_status_labels.dart';
+import 'form_submit_answer.dart';
+import 'record_scope.dart';
 import 'status_transition_roles.dart';
 import 'status_transition_rules.dart';
 import 'models/entity_type_config.dart';
@@ -108,8 +110,8 @@ class EntityDataService {
           .select('*, form_templates(name, code)')
           .eq('tenant_id', _currentTenantId!)
           .eq('entity_type', config.code)
-          .eq('is_standalone', true)
           .eq('active', true);
+      query = applyRecordScope(query, config.code);
 
       // Platform izolasyonu: bu platform + paylaşılan (NULL) kayıtlar.
       final pid = _activePlatformId;
@@ -421,18 +423,9 @@ class EntityDataService {
         },
       );
 
-      final data = response.data;
-      if (data is Map<String, dynamic>) {
-        if (data['success'] == false) {
-          final error = data['error'];
-          throw Exception('form-submit failed: ${error ?? 'unknown error'}');
-        }
-        final inner = data['data'];
-        if (inner is Map<String, dynamic>) return inner;
-        return data;
-      }
-
-      throw Exception('form-submit returned unexpected payload: $data');
+      // One reader for every caller: a refused value answer (HTTP 200,
+      // `valid: false`) throws FormSubmitRefused and is never "saved".
+      return FormSubmitAnswer.read(response.data);
     } catch (e) {
       Logger.error('Error submitting entity ($entityType): $e');
       rethrow;
@@ -467,6 +460,14 @@ class EntityDataService {
         submissionId: d['submissionId'] as String?,
         asDraft: d['asDraft'] as bool? ?? false,
         clientRequestId: op.clientRequestId,
+      );
+    } on FormSubmitRefused catch (e) {
+      // The server refused the queued values: retrying the same values can
+      // never succeed. Dropped WITH the one-time notice (never silent, never
+      // retried for ever).
+      throw OfflineWriteRejected(
+        OperationRejection.invalid,
+        detail: e.firstMessage,
       );
     } on FunctionException catch (e) {
       if (submitErrorCode(e) == 'ERR_CONFLICT' && e.status == 409) {

@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart' hide FormField;
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/locale_number_input.dart';
 import '../../../core/theme/app_typography.dart';
 import '../field_render_context.dart';
 import 'managed_text_field.dart';
 
 const _numberKeyboard = TextInputType.numberWithOptions(decimal: true);
 
-String _displayNum(dynamic value) => value?.toString() ?? '';
+/// What the field shows: the number with the decimal mark of the locale.
+String _displayNum(dynamic value) => LocaleNumberInput.display(value);
 
-/// Ham metni [num]'a çevirir (boş/geçersiz → null).
-num? _toNum(String raw) => num.tryParse(raw.trim().replaceAll(',', '.'));
+/// Raw text → the value sent: null (empty), a [num] (readable in the active
+/// locale: comma decimal with tr/de/it, dot decimal otherwise) or an
+/// [InvalidNumberInput] (kept in the field, shown as an error, never sent).
+dynamic _toNum(String raw) => LocaleNumberInput.parse(raw);
 
 Widget _affix(BuildContext context, String text) {
   final brightness = Theme.of(context).brightness;
@@ -33,6 +37,7 @@ class NumberFieldWidget extends FieldWidget {
       keyboardType: _numberKeyboard,
       transform: _toNum,
       display: _displayNum,
+      normalizeOnBlur: true,
     );
   }
 }
@@ -49,6 +54,7 @@ class CurrencyFieldWidget extends FieldWidget {
       prefixWidget: _affix(context, '₺'),
       transform: _toNum,
       display: _displayNum,
+      normalizeOnBlur: true,
     );
   }
 }
@@ -65,6 +71,7 @@ class PercentageFieldWidget extends FieldWidget {
       suffixWidget: _affix(context, '%'),
       transform: _toNum,
       display: _displayNum,
+      normalizeOnBlur: true,
     );
   }
 }
