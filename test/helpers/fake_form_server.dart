@@ -23,9 +23,8 @@ class FakeFormServer {
     });
     when(() => h.client.from('form_submissions'))
         .thenAnswer((_) => _Submissions(this));
-    when(() => h.client.from('status_definitions')).thenAnswer((_) =>
-        FakeQueryBuilder(
-            result: initialStatus == null ? null : {'code': initialStatus}));
+    when(() => h.client.from('status_definitions'))
+        .thenAnswer((_) => _Statuses(this));
     when(() => h.client.rpc<dynamic>('generate_entity_code',
         params: any(named: 'params'))).thenAnswer((inv) {
       codeCalls++;
@@ -49,6 +48,11 @@ class FakeFormServer {
   /// Status `form-submit` gives the answer; a draft gets `draft`.
   String submittedStatus = 'open';
   String? initialStatus = 'new';
+
+  /// Further statuses of the type, besides [initialStatus].
+  List<String> otherStatuses = const [];
+
+  Object? statusError;
 
   Object? updateError;
   Object? codeError;
@@ -91,6 +95,30 @@ class FakeFormServer {
         if (known != null) 'deduplicated': true,
       },
     };
+  }
+}
+
+/// The read of the first status asks for `code`, the read for a waiting
+/// record for the whole list.
+class _Statuses extends FakeQueryBuilder {
+  _Statuses(this.server);
+
+  final FakeFormServer server;
+
+  @override
+  PostgrestFilterBuilder<PostgrestList> select([String columns = '*']) {
+    final first = server.initialStatus;
+    return FakeFilterBuilder<PostgrestList>(
+      error: server.statusError,
+      result: columns == 'code'
+          ? (first == null ? null : {'code': first})
+          : <Map<String, dynamic>>[
+              if (first != null)
+                {'code': first, 'is_initial': true, 'tenant_id': 'tenant-1'},
+              for (final code in server.otherStatuses)
+                {'code': code, 'is_initial': false, 'tenant_id': 'tenant-1'},
+            ],
+    );
   }
 }
 

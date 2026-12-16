@@ -21,6 +21,10 @@ import 'create_right_gate.dart';
 /// A create has two steps (see [RecordPromotion]). When the form was saved but
 /// not turned into a record ([EntityNotFinished]) the screen stays open,
 /// read-only, says so and repeats only the missing step.
+///
+/// Work items of a project ([kPpmTypesNeedingProject]) are not created here:
+/// the web asks for the project first, this form cannot, and a record without
+/// one is in no project. The screen says so and the save is refused.
 class EntityFormScreen extends StatefulWidget {
   final String typeCode;
   final String? id;
@@ -68,6 +72,12 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
   RecordLockState _lock = RecordLockState.open;
 
   bool get _isCreate => widget.id == null;
+
+  bool get _projectMissing =>
+      _isCreate && kPpmTypesNeedingProject.contains(widget.typeCode);
+
+  String get _projectRequired =>
+      _t('entity.create.project_required', 'Select a project first.');
 
   @override
   void initState() {
@@ -208,6 +218,10 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
     final config = _config;
     final template = _template;
     if (config == null || template == null || _submitting) return;
+    if (_projectMissing) {
+      AppSnackbar.error(context, message: _projectRequired);
+      return;
+    }
 
     setState(() {
       _submitting = true;
@@ -382,8 +396,11 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_isCreate && widget.notices.isNotEmpty) ...[
-            _NoticeBanner(notices: widget.notices),
+          if (_projectMissing || (_isCreate && widget.notices.isNotEmpty)) ...[
+            _NoticeBanner(notices: [
+              if (_projectMissing) _projectRequired,
+              ...widget.notices,
+            ]),
             const SizedBox(height: AppSpacing.md),
           ],
           if (notFinished != null) ...[

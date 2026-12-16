@@ -489,6 +489,7 @@ class EntityDataService {
       entityType: entityType,
       values: values,
       isDraft: answer['status'] == 'draft',
+      waitsForApproval: answer['status'] == 'pending_approval',
       organizationId: organizationId,
     ));
     return answer;

@@ -142,6 +142,52 @@ void main() {
     });
   });
 
+  group('an answer that waits for an approval', () {
+    setUp(() => server.submittedStatus = 'pending_approval');
+
+    for (final (type, first, others, want) in const [
+      ('proposal', 'draft', ['pending_approval', 'approved'], 'pending_approval'),
+      ('hr_expense', 'open', ['submitted', 'approved'], 'submitted'),
+      ('lead', 'new', ['won'], 'new'), //
+    ]) {
+      test('$type becomes a record in "$want"', () async {
+        server
+          ..initialStatus = first
+          ..otherStatuses = others;
+        await create(type);
+        expect(server.records.single['status'], want);
+      });
+    }
+
+    test('without an approval the same type starts in its first status',
+        () async {
+      server
+        ..submittedStatus = 'sent'
+        ..initialStatus = 'draft'
+        ..otherStatuses = ['pending_approval'];
+      await create('proposal');
+      expect(server.records.single['status'], 'draft');
+    });
+
+    test('statuses that cannot be read: not finished, then repeated', () async {
+      server
+        ..initialStatus = 'draft'
+        ..otherStatuses = ['pending_approval']
+        ..statusError = Exception('connection lost');
+      late EntityNotFinished open;
+      try {
+        await create('proposal');
+        fail('expected EntityNotFinished');
+      } on EntityNotFinished catch (e) {
+        open = e;
+      }
+      expect(server.records, isEmpty);
+      server.statusError = null;
+      await service.finishEntity(open.promotion);
+      expect(server.records.single['status'], 'pending_approval');
+    });
+  });
+
   group('no second step', () {
     test('an edit', () async {
       await create('lead');

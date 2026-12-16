@@ -229,4 +229,73 @@ void main() {
       expect(noAccess, findsOneWidget);
     });
   });
+
+  group('work items need a project, as on the web', () {
+    const required = 'Select a project first.';
+
+    Future<void> save(WidgetTester t, String type, {String? id}) async {
+      when(() => configs.getByCode(type)).thenAnswer((_) async => cfg(type));
+      when(
+        () => data.submitEntity(
+          templateId: any(named: 'templateId'),
+          values: any(named: 'values'),
+          entityType: any(named: 'entityType'),
+          entityId: any(named: 'entityId'),
+          submissionId: any(named: 'submissionId'),
+          asDraft: any(named: 'asDraft'),
+          clientRequestId: any(named: 'clientRequestId'),
+        ),
+      ).thenThrow(const FormSubmitRefused({}));
+      when(() => data.getEntity(any(), any())).thenAnswer((_) async => null);
+      await pump(t, EntityFormScreen(typeCode: type, id: id));
+      await t.tap(find.byType(AppButton).last);
+      await t.pump();
+    }
+
+    int sent() => verify(
+          () => data.submitEntity(
+            templateId: any(named: 'templateId'),
+            values: any(named: 'values'),
+            entityType: any(named: 'entityType'),
+            entityId: any(named: 'entityId'),
+            submissionId: any(named: 'submissionId'),
+            asDraft: any(named: 'asDraft'),
+            clientRequestId: any(named: 'clientRequestId'),
+          ),
+        ).callCount;
+
+    for (final type in ['epic', 'story', 'task', 'bug']) {
+      testWidgets('$type: said on the form, the save is refused', (t) async {
+        await save(t, type);
+        // the note on the form and the answer to "save"
+        expect(find.text(required), findsNWidgets(2));
+        verifyNever(
+          () => data.submitEntity(
+            templateId: any(named: 'templateId'),
+            values: any(named: 'values'),
+            entityType: any(named: 'entityType'),
+            entityId: any(named: 'entityId'),
+            submissionId: any(named: 'submissionId'),
+            asDraft: any(named: 'asDraft'),
+            clientRequestId: any(named: 'clientRequestId'),
+          ),
+        );
+        await t.pumpAndSettle(const Duration(seconds: 5));
+      });
+    }
+
+    testWidgets('another type is sent', (t) async {
+      await save(t, 'ticket');
+      expect(find.text(required), findsNothing);
+      expect(sent(), 1);
+      await t.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('editing a task is sent', (t) async {
+      await save(t, 'task', id: 'rec-1');
+      expect(find.text(required), findsNothing);
+      expect(sent(), 1);
+      await t.pumpAndSettle(const Duration(seconds: 5));
+    });
+  });
 }
