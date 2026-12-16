@@ -21,6 +21,20 @@ class EntityListScreen extends StatefulWidget {
   State<EntityListScreen> createState() => _EntityListScreenState();
 }
 
+/// Types whose record is a row of their own table that `form-submit` does not
+/// open: the generic form would leave an answer without a ticket / a
+/// maintenance. Value = the app's own screen for them. (A work request is
+/// opened by `form-submit` itself, so it is not listed.)
+const _typesWithOwnScreen = {
+  'ticket': '/fixflow/tickets',
+  'maintenance': '/fixflow/maintenance',
+};
+
+/// Does this app have its own screen for [typeCode], so that the generic
+/// "create" must not be offered?
+bool _hasOwnScreen(String typeCode) =>
+    ScreenResolver.hasScreen(_typesWithOwnScreen[typeCode]);
+
 class _EntityListScreenState extends State<EntityListScreen> {
   bool _isLoading = true;
   String? _errorMessage;
@@ -35,7 +49,8 @@ class _EntityListScreenState extends State<EntityListScreen> {
   /// May the person create a record of this type? Only `project` and `arge_proje` are asked
   /// (ppm.project.manage, types project and arge_proje); every other type is open from the start. Closed
   /// until the answer is known, and when it cannot be had.
-  late bool _mayCreate = !ProjectCreateRightService.guards(widget.typeCode);
+  late bool _mayCreate = !ProjectCreateRightService.guards(widget.typeCode) &&
+      !_hasOwnScreen(widget.typeCode);
 
   @override
   void initState() {

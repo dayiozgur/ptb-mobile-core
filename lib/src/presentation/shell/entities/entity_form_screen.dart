@@ -17,6 +17,10 @@ import 'create_right_gate.dart';
 /// sent. A record in a locked status opens read-only with the lock note,
 /// unless the person may unlock it. A refusal from the server still maps
 /// through [AccessErrors] and refreshes these rules.
+///
+/// A create has two steps (see [RecordPromotion]). When the form was saved but
+/// not turned into a record ([EntityNotFinished]) the screen stays open,
+/// read-only, says so and repeats only the missing step.
 class EntityFormScreen extends StatefulWidget {
   final String typeCode;
   final String? id;
@@ -50,6 +54,12 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
   /// Refusal texts of the last `form-submit` answer (`valid: false`); the
   /// form stays open with the typed values.
   Map<String, List<String>> _serverErrors = const {};
+
+  /// One request id per "save" of a new record, the same on every attempt.
+  final _createAttempt = ClientRequestAttempt();
+
+  /// Create: the form is saved, the record is not finished yet.
+  EntityNotFinished? _notFinished;
 
   EntityTypeConfig? _config;
   GenericEntity? _entity;
@@ -212,19 +222,13 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
         entityId: widget.id,
         submissionId: widget.id,
         asDraft: false,
+        clientRequestId: _isCreate
+            ? _createAttempt.idFor([template.id, config.code, values])
+            : null,
       );
-
-      if (!mounted) return;
-      setState(() => _dirty = false); // kaydedildi → çıkış uyarısı yok
-      AppSnackbar.success(
-        context,
-        message: _t('entity.saved', 'Record saved'),
-      );
-      if (context.canPop()) {
-        context.pop();
-      } else {
-        context.go('/entities/${widget.typeCode}');
-      }
+      _leaveSaved();
+    } on EntityNotFinished catch (e) {
+      _showNotFinished(e);
     } on FormSubmitRefused catch (e) {
       // Refused values (200, valid:false): nothing was saved. The form stays
       // open with what was typed; the texts stand at the fields (or on top).
@@ -262,6 +266,44 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
                     _t('entity.save_failed', 'Could not save the record')),
       );
       setState(() => _submitting = false);
+    }
+  }
+
+  void _leaveSaved() {
+    if (!mounted) return;
+    setState(() => _dirty = false); // kaydedildi → çıkış uyarısı yok
+    AppSnackbar.success(
+      context,
+      message: _t('entity.saved', 'Record saved'),
+    );
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/entities/${widget.typeCode}');
+    }
+  }
+
+  void _showNotFinished(EntityNotFinished e) {
+    if (!mounted) return;
+    AppSnackbar.error(context, message: e.message);
+    setState(() {
+      _notFinished = e;
+      _submitting = false;
+      // Refused: there is nothing left to do here, leaving needs no question.
+      if (e.isRefused) _dirty = false;
+    });
+  }
+
+  /// Repeats the missing step only; the form is not sent again.
+  Future<void> _finish() async {
+    final open = _notFinished;
+    if (open == null || _submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await sl<EntityDataService>().finishEntity(open.promotion);
+      _leaveSaved();
+    } on EntityNotFinished catch (e) {
+      _showNotFinished(e);
     }
   }
 
@@ -330,7 +372,10 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
     }
 
     // Locked and not unlockable: shown read-only, nothing to save.
-    final readOnly = !_isCreate && !_lock.editAllowed;
+    // Saved but not finished: what was sent cannot change any more.
+    final notFinished = _notFinished;
+    final readOnly =
+        notFinished != null || (!_isCreate && !_lock.editAllowed);
 
     return SingleChildScrollView(
       padding: AppSpacing.screenPadding,
@@ -340,6 +385,21 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
           if (_isCreate && widget.notices.isNotEmpty) ...[
             _NoticeBanner(notices: widget.notices),
             const SizedBox(height: AppSpacing.md),
+          ],
+          if (notFinished != null) ...[
+            _NoticeBanner(
+              key: const ValueKey('entity-not-finished'),
+              notices: [notFinished.message],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (!notFinished.isRefused) ...[
+              AppButton(
+                label: _t('common.retry', 'Retry'),
+                isLoading: _submitting,
+                onPressed: _finish,
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
           ],
           if (!_isCreate && _lock.locked) ...[
             RecordLockNotice(lock: _lock),
@@ -367,7 +427,7 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
 /// OCR/doğrulama uyarılarını form üstünde gösteren amber banner.
 class _NoticeBanner extends StatelessWidget {
   final List<String> notices;
-  const _NoticeBanner({required this.notices});
+  const _NoticeBanner({super.key, required this.notices});
 
   @override
   Widget build(BuildContext context) {

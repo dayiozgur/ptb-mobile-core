@@ -16,6 +16,19 @@ released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
 
+### A record created on the phone is a record (2026-12-16)
+
+- `EntityDataService.submitEntity`: creating a record of a standalone type now has the second step of the web. The row
+  `form-submit` stores is turned into a record (`is_standalone`, first status, title, organisation, number) with the
+  person's own rights. Before, leads, deals, tasks, projects … created on the phone were in no list. Edits and types
+  with a table of their own (ticket, maintenance, work request) are unchanged.
+- When only the second step fails, `EntityNotFinished` is thrown: the create form and the project wizard say "saved",
+  why it is not done, and repeat only that step (`finishEntity`). The offline queue repeats both steps safely.
+- `submitEntity(clientRequestId:)` + `ClientRequestAttempt`: pressing "save" again never creates a second record.
+- The generic list no longer offers "create" for tickets and maintenance where the app has the FixFlow screens: that form
+  stored an answer without a ticket.
+- New public API: `RecordPromotion`, `EntityNotFinished`, `RecordPromoter`, `ClientRequestAttempt`. No new texts.
+
 ### FixFlow work-order lines on the phone (2026-12-15)
 
 - Ticket detail has a "Parts & labour" section: lines of the ticket's work-order sheet (`fixflow_work_order_lines`),
