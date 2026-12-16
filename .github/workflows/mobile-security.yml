@@ -191,6 +191,17 @@ jobs:
         run: |
           # Dart has no maintained registry ruleset: .semgrep/mobile-rules.yml carries the
           # Dart/AndroidManifest/Info.plist rules. Run as the runner user (no root-owned files).
+          # The image is public: pull it without the login stored on the runner. Docker Hub refused
+          # that login on 2026-12-16, so the scan never started.
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker-anonymous"
+          mkdir -p "$DOCKER_CONFIG"
+          for attempt in 1 2 3; do
+            docker pull --quiet "$SEMGREP_IMAGE" && break
+            if [ "$attempt" = 3 ]; then
+              echo "::error::the semgrep image could not be pulled: the scan did not run (this is not a finding)"; exit 1
+            fi
+            sleep 20
+          done
           docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
             -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" semgrep scan \
             --config p/secrets --config .semgrep/mobile-rules.yml \

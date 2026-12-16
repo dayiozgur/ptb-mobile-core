@@ -1,0 +1,8 @@
+# Reviewed false positives, one fingerprint per line: commit:file:rule:line
+# 2026-12-16: random UUIDs used as idempotency keys in unit tests. They open nothing and were never
+# issued by a service. The weekly scan reads every remote branch, so it also sees commits that are not on main.
+5f8e8058fe1663b6970e8b135672f5390df09e1a:test/core/errors/lock_and_field_refusals_test.dart:generic-api-key:191
+bafc0e03853faee4135e1b108c3738f52d7de5fd:test/core/errors/lock_and_field_refusals_test.dart:generic-api-key:191
+9d32b42ab272901478db20723bc50c9c425d33a9:example_crm/test/contacts_replay_test.dart:generic-api-key:50
+9d32b42ab272901478db20723bc50c9c425d33a9:test/core/connectivity/client_row_id_test.dart:generic-api-key:16
+4e95273ffecd6b339af9e3f0ce00d21fbf27eed1:test/core/connectivity/offline_request_id_test.dart:generic-api-key:20
