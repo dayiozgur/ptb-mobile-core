@@ -16,6 +16,7 @@ import '../../../core/utils/logger.dart';
 import '../../widgets/feedback/app_loading_indicator.dart';
 import '../../widgets/navigation/app_scaffold.dart';
 import '../microsoft/ms_problem_view.dart';
+import 'project_wizard_metadata.dart';
 
 /// **Mobile "New Project" wizard** — the mobile parity of the web project-creation wizard.
 /// Step 1: name + methodology (Scrum/Kanban, stored in metadata). Step 2: Microsoft Planner
@@ -113,12 +114,19 @@ class _ProjectWizardScreenState extends State<ProjectWizardScreen> {
 
       // 2) stamp subject + methodology (tenant-scoped RLS update)
       try {
+        // read the stored metadata first: the create call (and web/EFs) may have put keys there
+        final row = await _sb
+            .from('form_submissions')
+            .select('metadata')
+            .eq('id', projectId)
+            .maybeSingle();
         await _sb.from('form_submissions').update(<String, dynamic>{
           'subject': name,
-          'metadata': <String, dynamic>{
-            'methodology': _methodology,
-            'description': _desc.text.trim().isEmpty ? null : _desc.text.trim(),
-          },
+          'metadata': mergeProjectWizardMetadata(
+            row?['metadata'],
+            methodology: _methodology,
+            description: _desc.text,
+          ),
         }).eq('id', projectId);
       } catch (e) {
         Logger.error('[wizard] metadata patch failed', e);
