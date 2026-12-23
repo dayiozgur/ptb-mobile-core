@@ -65,10 +65,11 @@ void main() async {
   }
 
   await sl<BrandingService>().load(kPpmPlatformId);
-  final branding = sl<BrandingService>().current;
-  if (branding != null) {
-    sl<ThemeService>().applyBranding(branding);
-  }
+  // Marka rengi DB'den; NULL/okunamazsa uygulamanın kendi token'ı.
+  sl<ThemeService>().applyBranding(
+    sl<BrandingService>().current ?? BrandingConfig.empty,
+    fallbackPrimary: Environment.brandColor,
+  );
 
   // Bu app DeepLinkService kullanmıyor → shell rotalarını doğrudan kaydet.
   // webOrigin: mobil ekranı olmayan yolların "web'de aç" hedefi.

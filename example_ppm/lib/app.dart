@@ -15,6 +15,11 @@ class PPMApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     final themeService = sl<ThemeService>();
 
+    // Marka tek kaynaktan (platform_app_configs); NULL ise uygulama token'ı.
+    final branding = sl<BrandingService>().current;
+    final appName = branding?.brandName ?? Environment.appName;
+    final brandColor = branding?.primary ?? Environment.brandColor;
+
     return LocalizationBuilder(
       localizationService: sl<LocalizationService>(),
       builder: (context, locale) {
@@ -22,18 +27,18 @@ class PPMApp extends ConsumerWidget {
           themeService: themeService,
           builder: (context, settings) {
             return MaterialApp.router(
-              title: Environment.appName,
+              title: appName,
               debugShowCheckedModeBanner: false,
               theme: themeService.lightTheme,
               darkTheme: themeService.darkTheme,
               themeMode: themeService.flutterThemeMode,
               routerConfig: router,
               builder: (context, child) => BrandedSplash(
-                color: Environment.brandColor,
-                appName: Environment.appName,
+                color: brandColor,
+                appName: appName,
                 slogan: Environment.slogan,
                 child: BiometricLockGate(
-                  brandColor: Environment.brandColor,
+                  brandColor: brandColor,
                   child: child ?? const SizedBox.shrink(),
                 ),
               ),

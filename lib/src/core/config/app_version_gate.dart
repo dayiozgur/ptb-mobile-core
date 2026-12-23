@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../di/service_locator.dart';
 import '../localization/localization_service.dart';
 import '../utils/logger.dart';
+import 'release_channel.dart';
 
 /// Result of the minimum-supported-version check (CRA A-08).
 class AppVersionStatus {
@@ -23,15 +24,11 @@ class AppVersionStatus {
 
 /// **Minimum supported app version gate** (CRA A-08, code side).
 ///
-/// Reads the minimum from the platform's `platform_app_configs` row (key
-/// [configKey]). The read uses `select()` (all columns) on purpose: until the
-/// column exists the key is simply absent and the gate is a no-op — the app
-/// never breaks with 42703 on an unknown column.
-///
-/// TODO(backend): add `platform_app_configs.min_mobile_app_version text NULL`
-/// (semantic version, e.g. `1.4.0`; NULL = no minimum). Mobile already reads
-/// it; nothing else to change client-side. Store links can follow in
-/// `platform_app_configs.mobile_store_url` (optional, also read if present).
+/// Reads the minimum and the store URL from the platform's active `stable`
+/// `platform_app_configs` row (keys [configKey], [storeUrlKey]; published from
+/// the console). The read uses `select()` (all columns) on purpose: on a server
+/// without these columns the keys are simply absent and the gate is a no-op,
+/// never a 42703 on an unknown column.
 ///
 /// Fail-open: a network/RLS error never locks users out (logged as warning);
 /// the server remains authoritative for anything security-relevant.
@@ -92,6 +89,7 @@ class AppVersionGate {
           .from('platform_app_configs')
           .select()
           .eq('platform_id', platformId)
+          .eq('release_channel', kAppReleaseChannel)
           .eq('active', true)
           .limit(1)
           // Açılışı bekletmesin: çevrimdışı/yavaş ağda fail-open.
@@ -105,7 +103,10 @@ class AppVersionGate {
         Logger.warning(
             'AppVersionGate: $current < minimum ${status.minimum} → update required');
       }
-      return (status: status, storeUrl: url is String && url.isNotEmpty ? url : null);
+      return (
+        status: status,
+        storeUrl: url is String && url.trim().isNotEmpty ? url.trim() : null,
+      );
     } catch (e) {
       Logger.warning('AppVersionGate: check skipped (fail-open): $e');
       return (status: AppVersionStatus(current: current), storeUrl: null);
@@ -152,13 +153,18 @@ class AppUpdateRequiredApp extends StatelessWidget {
                     }),
                     textAlign: TextAlign.center,
                   ),
-                  if (onUpdate != null) ...[
-                    const SizedBox(height: 24),
+                  const SizedBox(height: 24),
+                  if (onUpdate != null)
                     FilledButton(
                       onPressed: onUpdate,
                       child: Text(_t('app.update_required.action')),
+                    )
+                  else
+                    // Mağaza adresi yayınlanmamış: kullanıcı yönlendirilir.
+                    Text(
+                      _t('app.update_required.open_store'),
+                      textAlign: TextAlign.center,
                     ),
-                  ],
                 ],
               ),
             ),
