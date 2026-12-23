@@ -14,6 +14,11 @@ class PMSApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     final themeService = sl<ThemeService>();
 
+    // Marka tek kaynaktan (platform_app_configs); NULL ise uygulama token'ı.
+    final branding = sl<BrandingService>().current;
+    final appName = branding?.brandName ?? Environment.appName;
+    final brandColor = branding?.primary ?? Environment.brandColor;
+
     // LocalizationBuilder: dil değişince (setLocale → localeStream) tüm ağaç
     // yeniden çizilir → translate() yeni locale'i canlı yansıtır.
     return LocalizationBuilder(
@@ -23,7 +28,7 @@ class PMSApp extends ConsumerWidget {
           themeService: themeService,
           builder: (context, settings) {
             return MaterialApp.router(
-              title: Environment.appName,
+              title: appName,
               debugShowCheckedModeBanner: false,
 
               // Theme from ThemeService (dynamic)
@@ -34,11 +39,11 @@ class PMSApp extends ConsumerWidget {
               // Router configuration
               routerConfig: router,
               builder: (context, child) => BrandedSplash(
-                color: Environment.brandColor,
-                appName: Environment.appName,
+                color: brandColor,
+                appName: appName,
                 slogan: Environment.slogan,
                 child: BiometricLockGate(
-                  brandColor: Environment.brandColor,
+                  brandColor: brandColor,
                   // Saha kullanımı: bağlantı koptuğunda üstte offline banner
                   // (veriler bayat olabilir; aksiyonlar sunucuya ulaşmaz).
                   child: OfflineIndicator(

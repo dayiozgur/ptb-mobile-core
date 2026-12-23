@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/release_channel.dart';
 import '../platform/platform_context.dart';
 import '../utils/logger.dart';
 import 'localization_service.dart';
@@ -127,6 +128,8 @@ class LanguageService {
           .from('platform_app_configs')
           .select('default_language')
           .eq('platform_id', _platformContext.activePlatformId)
+          .eq('release_channel', kAppReleaseChannel)
+          .eq('active', true)
           .maybeSingle();
       final value = row?['default_language'] as String?;
       if (value == null || value.isEmpty) return null;
@@ -153,6 +156,8 @@ class LanguageService {
           .from('platform_app_configs')
           .select('supported_languages')
           .eq('platform_id', platformId)
+          .eq('release_channel', kAppReleaseChannel)
+          .eq('active', true)
           .maybeSingle();
 
       final raw = row?['supported_languages'];

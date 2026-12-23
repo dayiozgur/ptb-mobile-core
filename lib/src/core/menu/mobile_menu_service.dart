@@ -17,7 +17,9 @@ import 'menu_route_guard.dart';
 ///
 /// Menü kaynağı YALNIZCA `platform_menu_items` tablosudur (menu_source='db').
 /// Web `ptb-db-menu.loader.ts` filtre semantiğini birebir yansıtır:
-///   1. platform_id + active=true ile yükle, sort_order'a göre sırala,
+///   1. platform_id + app_code='' ile TÜM satırları yükle (sort_order sıralı);
+///      kendisi ya da bir atası `active=false` olan satırları düşür (web
+///      `visibleMenuRows`; bkz. [visibleRows]),
 ///   2. coarse rol dışında kalan (roles gate) öğeleri düşür,
 ///   3. item_key / parent_item_key ile ağaç kur,
 ///   4. `requires_capability` yeteneği verilmeyen öğeleri düşür (web
@@ -67,8 +69,8 @@ class MobileMenuService {
   /// Menü ağacı stream'i (top-level öğeler, çocuklar `children` altında).
   Stream<List<MenuItem>> get menuStream => _menuController.stream;
 
-  // v2: `requires_capability` kolonu ham satırlarda (eski v1 cache yok sayılır).
-  String _cacheKey(String platformId) => 'menu_flat_v2_$platformId';
+  // v3: pasif satırlar da ham cache'te (eski v1/v2 cache yok sayılır).
+  String _cacheKey(String platformId) => 'menu_flat_v3_$platformId';
   // v2: platform_ids-scoped rows included (stale v1 caches ignored).
   String _entityCacheKey(String platformId) => 'menu_entity_v2_$platformId';
 
@@ -82,7 +84,12 @@ class MobileMenuService {
     required String? coarseRole,
     bool forceRefresh = false,
   }) async {
-    final flat = await _loadFlat(platformId, forceRefresh: forceRefresh);
+    final rows = await _loadRows(platformId, forceRefresh: forceRefresh);
+    final shown = visibleRows(rows);
+    final flat = shown.map(MenuItem.fromJson).toList();
+    // Kapatılan satırlar (kendisi ya da atası pasif).
+    final hiddenKeys = {for (final r in rows) r['item_key'] as String}
+      ..removeAll(flat.map((m) => m.itemKey));
 
     // 0) entity_type_configs (show_in_menu) → sentez menü öğeleri.
     //    Web menü sızdırmasını (`entity_type_configs`) mobilde yansıtır:
@@ -91,8 +98,10 @@ class MobileMenuService {
     //    `/entities/<code>` yolu olan) tipler tekrar sentezlenmez (dedup).
     final existingKeys = flat.map((m) => m.itemKey).toSet();
     final existingEntityCodes = <String>{};
-    for (final m in flat) {
-      final code = _entityCodeFromPath(m.path);
+    // Kapalı satırların kodları da sayılır: kapatılan entity menüsü
+    // sentezle geri gelmesin.
+    for (final row in rows) {
+      final code = _entityCodeFromPath(row['path'] as String?);
       if (code != null) existingEntityCodes.add(code.toLowerCase());
     }
     final entityRows =
@@ -101,6 +110,7 @@ class MobileMenuService {
       entityRows,
       existingKeys: existingKeys,
       existingEntityCodes: existingEntityCodes,
+      hiddenKeys: hiddenKeys,
     );
 
     // Merge ET — rol filtrelemesi + ağaç kurulumu entity öğelerine de uygulanır.
@@ -210,6 +220,7 @@ class MobileMenuService {
     List<Map<String, dynamic>> rows, {
     required Set<String> existingKeys,
     required Set<String> existingEntityCodes,
+    required Set<String> hiddenKeys,
   }) {
     // code bazında dedup — tenant satırı sistem satırını geçersiz kılar.
     final byCode = <String, EntityTypeConfig>{};
@@ -231,6 +242,8 @@ class MobileMenuService {
       if (existingEntityCodes.contains(cfg.code.toLowerCase())) continue;
 
       final parent = cfg.menuParent;
+      // Kapalı bir grubun altındaki entity öğesi de gizli (köke çıkmaz).
+      if (parent != null && hiddenKeys.contains(parent)) continue;
       final parentKey =
           (parent != null && parent.isNotEmpty && existingKeys.contains(parent))
               ? parent
@@ -298,8 +311,28 @@ class MobileMenuService {
     return null;
   }
 
-  /// Düz (filtrelenmemiş) menü satırlarını getir — cache-first.
-  Future<List<MenuItem>> _loadFlat(
+  /// Kendisi ya da `parent_item_key` zincirindeki herhangi bir atası
+  /// `active = false` olan satırları atar (web `PtbDbMenuLoader.visibleMenuRows`
+  /// ile aynı). Üst satırı hiç olmayan (yetim) satır kalır.
+  static List<Map<String, dynamic>> visibleRows(
+    List<Map<String, dynamic>> rows,
+  ) {
+    final byKey = {for (final r in rows) r['item_key'] as String: r};
+    bool visible(Map<String, dynamic> row) {
+      final seen = <String>{};
+      Map<String, dynamic>? r = row;
+      while (r != null && seen.add(r['item_key'] as String)) {
+        if (r['active'] == false) return false;
+        r = byKey[r['parent_item_key']];
+      }
+      return true;
+    }
+
+    return rows.where(visible).toList();
+  }
+
+  /// Ham (pasifler dahil, filtrelenmemiş) menü satırları — cache-first.
+  Future<List<Map<String, dynamic>>> _loadRows(
     String platformId, {
     bool forceRefresh = false,
   }) async {
@@ -310,7 +343,7 @@ class MobileMenuService {
         final cached = await _cacheManager.get<List<dynamic>>(key);
         if (cached != null) {
           return cached
-              .map((e) => MenuItem.fromJson(Map<String, dynamic>.from(e as Map)))
+              .map((e) => Map<String, dynamic>.from(e as Map))
               .toList();
         }
       } catch (e) {
@@ -324,7 +357,8 @@ class MobileMenuService {
           .from(_table)
           .select()
           .eq('platform_id', platformId)
-          .eq('active', true)
+          // Web ile aynı kapsam; `active` süzülmez (bkz. [visibleRows]).
+          .eq('app_code', '')
           .order('sort_order', ascending: true);
 
       final rows = (response as List)
@@ -334,7 +368,7 @@ class MobileMenuService {
       // Cache ham satırlar (rol-bağımsız) — role filtreleme her yüklemede.
       await _cacheManager.set(key, rows, ttl: _cacheTtl);
 
-      return rows.map(MenuItem.fromJson).toList();
+      return rows;
     } catch (e) {
       Logger.error('Failed to load platform menu ($platformId): $e');
       // Sessizce boş dönmüyoruz; çağıran boş menüyü ele alır ama hatayı loglar.

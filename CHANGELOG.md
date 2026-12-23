@@ -15,6 +15,16 @@ at marketing version `1.0.0`; their build number is raised per store upload
 released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
+### Changed (2026-12-23)
+- `platform_app_configs` reads (branding, default and supported languages,
+  minimum version) take only the active `stable` row (`kAppReleaseChannel`).
+- Menu: a row that is switched off, or has a switched-off ancestor, is hidden
+  with its subtree (as on the web), including entity items under that group;
+  reads are limited to `app_code = ''`.
+- Product name and primary colour of the splash, lock screen, app title and
+  theme come from the configuration row; the app's own token is the fallback
+  (`ThemeService.applyBranding(..., fallbackPrimary:)`).
+
 ### Security
 - **Publishable Supabase key only (2026-11-18).** The legacy `anon` JWT key
   was disabled on the project on 2026-11-17; every build that ships it gets

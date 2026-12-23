@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/release_channel.dart';
 import '../utils/logger.dart';
 import 'branding_config.dart';
 
@@ -53,6 +54,7 @@ class BrandingService {
           .from('platform_app_configs')
           .select()
           .eq('platform_id', platformId)
+          .eq('release_channel', kAppReleaseChannel)
           .eq('active', true)
           .maybeSingle();
 
