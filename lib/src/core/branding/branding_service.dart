@@ -63,14 +63,21 @@ class BrandingService {
           : BrandingConfig.fromJson(baseRow);
 
       if (tenantId != null) {
-        final overrideRow = await _supabase
+        // Bir tenant'ın birden çok satırı olabilir (app_code + kanal):
+        // `maybeSingle` yerine sıralı ilk satır. platform_id: başka ürünün
+        // markası bu uygulamaya uygulanmasın.
+        final overrideRows = await _supabase
             .from('tenant_app_configs')
             .select()
             .eq('tenant_id', tenantId)
-            .maybeSingle();
+            .eq('platform_id', platformId)
+            .eq('release_channel', kAppReleaseChannel)
+            .eq('active', true)
+            .order('id', ascending: true)
+            .limit(1);
 
-        if (overrideRow != null) {
-          config = config.merge(BrandingConfig.fromJson(overrideRow));
+        if (overrideRows.isNotEmpty) {
+          config = config.merge(BrandingConfig.fromJson(overrideRows.first));
         }
       }
 

@@ -153,13 +153,18 @@ class AppUpdateRequiredApp extends StatelessWidget {
                     }),
                     textAlign: TextAlign.center,
                   ),
-                  if (onUpdate != null) ...[
-                    const SizedBox(height: 24),
+                  const SizedBox(height: 24),
+                  if (onUpdate != null)
                     FilledButton(
                       onPressed: onUpdate,
                       child: Text(_t('app.update_required.action')),
+                    )
+                  else
+                    // Mağaza adresi yayınlanmamış: kullanıcı yönlendirilir.
+                    Text(
+                      _t('app.update_required.open_store'),
+                      textAlign: TextAlign.center,
                     ),
-                  ],
                 ],
               ),
             ),

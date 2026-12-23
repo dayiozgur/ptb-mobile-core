@@ -24,6 +24,10 @@ release.
 - Product name and primary colour of the splash, lock screen, app title and
   theme come from the configuration row; the app's own token is the fallback
   (`ThemeService.applyBranding(..., fallbackPrimary:)`).
+- Tenant branding override takes this platform's active `stable` row (first by
+  `id`); several rows no longer fail the branding load.
+- The update screen says to open the app store when no store URL is published
+  (new key `app.update_required.open_store`).
 
 ### Security
 - **Publishable Supabase key only (2026-11-18).** The legacy `anon` JWT key
