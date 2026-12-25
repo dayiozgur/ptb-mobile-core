@@ -2,12 +2,17 @@ import 'package:protoolbag_core/protoolbag_core.dart';
 
 import '../dashboard/pem_dashboard_service.dart';
 import '../shared/pem_backend.dart';
+import '../shared/pem_cost.dart';
 import '../shared/pem_models.dart';
 
 /// Saha enerji detayı verisi.
 class PemSiteDetail {
-  /// Son 30 günün günlük toplamları (veri olan günler, kronolojik).
+  /// Son 30 günün günlük toplamları (veri olan günler, kronolojik), of the
+  /// meters that make up the total of the site ([PemMeter.siteTotalIds]).
   final List<DailyConsumption> daily;
+
+  /// Cost of the same days, all utilities.
+  final PemCost cost;
 
   /// Sahadaki aktif sayaçlar.
   final List<PemMeter> meters;
@@ -17,14 +22,16 @@ class PemSiteDetail {
 
   const PemSiteDetail({
     required this.daily,
+    this.cost = const PemCost(),
     required this.meters,
     required this.loadProfile,
   });
 
-  double get totalKwh => daily.fold(0.0, (s, d) => s + d.kwh);
-  double get totalCost => daily.fold(0.0, (s, d) => s + d.cost);
-  double get peakKw => daily.fold(
-      0.0, (s, d) => (d.peakKw != null && d.peakKw! > s) ? d.peakKw! : s);
+  /// Null = nothing was measured in these days.
+  double? get totalKwh =>
+      daily.isEmpty ? null : daily.fold<double>(0, (s, d) => s + d.kwh);
+  double? get peakKw => daily.fold(
+      null, (s, d) => d.peakKw != null && (s == null || d.peakKw! > s) ? d.peakKw : s);
   bool get hasConsumption => daily.isNotEmpty;
 }
 
@@ -37,6 +44,9 @@ class PemSiteDetail {
 ///
 /// Detay: `energy_readings_rollup` (bucket='day', son 30 gün) gün başına
 /// toplanır; sayaçlar `energy_meters`; profil `fn_energy_load_profile`.
+/// Same rules as the web and the database: sub-meters are not added to their
+/// main meter, electricity not to water and gas, and a day is a calendar day
+/// of the tenant ([pemRollupDay]).
 class PemSitesService {
   PemSitesService({PemBackend? backend, DateTime Function()? clock})
       : _backend = backend ?? SupabasePemBackend(),
@@ -93,9 +103,16 @@ class PemSitesService {
     final w90 = PemWindow.lastDays(now, 90);
     final tenantId = _backend.tenantId;
 
+    // A day cut at local midnight starts up to 12 hours beside its calendar
+    // day: ask for one day more on both sides, keep the days of the window.
+    const day = Duration(days: 1);
+    final asked = PemWindow(w30.from.subtract(day), w30.to.add(day));
     final results = await Future.wait<Object?>([
       _backend.siteDailyRollup(
-          siteId: siteId, from: w30.fromIso, to: w30.toIso, tenantId: tenantId),
+          siteId: siteId,
+          from: asked.fromIso,
+          to: asked.toIso,
+          tenantId: tenantId),
       _safe(() => _backend.meters(siteId: siteId, tenantId: tenantId),
           'meters'),
       _safe(
@@ -104,11 +121,24 @@ class PemSitesService {
           'load profile'),
     ]);
 
+    final meters = (results[1] as List<Map<String, dynamic>>)
+        .map(PemMeter.fromRow)
+        .toList();
+    final counted = PemMeter.siteTotalIds(meters);
+    final rows = [
+      for (final r in results[0] as List<Map<String, dynamic>>)
+        if (_inWindow(pemRollupDay(r['bucket_start']), w30) &&
+            // The meters could not be read, or the row names none: it counts,
+            // as on the web.
+            (counted.isEmpty ||
+                r['meter_id'] == null ||
+                counted.contains(r['meter_id'].toString())))
+          r,
+    ];
     return PemSiteDetail(
-      daily: aggregateDaily(results[0] as List<Map<String, dynamic>>),
-      meters: (results[1] as List<Map<String, dynamic>>)
-          .map(PemMeter.fromRow)
-          .toList(),
+      daily: aggregateDaily(ofOneUtility(rows)),
+      cost: costOf(rows),
+      meters: meters,
       loadProfile: (results[2] as List<Map<String, dynamic>>)
           .map(LoadProfilePoint.fromRow)
           .toList()
@@ -126,6 +156,45 @@ class PemSitesService {
     }
   }
 
+  static bool _inWindow(DateTime? day, PemWindow w) =>
+      day != null && !day.isBefore(w.from) && !day.isAfter(w.to);
+
+  /// Electricity, else the only utility the site has: kWh of electricity, gas
+  /// and water are no sum. Several without electricity → no rows.
+  static List<Map<String, dynamic>> ofOneUtility(
+      List<Map<String, dynamic>> rows) {
+    String utility(Map<String, dynamic> r) {
+      final u = r['utility_type']?.toString() ?? '';
+      return u.isEmpty ? 'electricity' : u;
+    }
+
+    final all = rows.map(utility).toSet();
+    final shown = all.length == 1 ? all.single : 'electricity';
+    return [
+      for (final r in rows)
+        if (utility(r) == shown) r,
+    ];
+  }
+
+  /// Cost of [rows]; a meter that consumed without a cost is counted as
+  /// missing (the rule of `fn_pms_energy_by_dimension`).
+  static PemCost costOf(List<Map<String, dynamic>> rows) {
+    final meters = <String>{}, missing = <String>{};
+    for (final r in rows) {
+      final id = r['meter_id']?.toString();
+      if (id == null) continue;
+      meters.add(id);
+      if (_n(r['cost']) == null && (_n(r['consumption_kwh']) ?? 0) != 0) {
+        missing.add(id);
+      }
+    }
+    return PemCost.sum(
+      [for (final r in rows) (r['cost_currency'] as String?, _n(r['cost']))],
+      missing: missing.length,
+      meters: meters.length,
+    );
+  }
+
   /// Sayaç/utility başına günlük rollup satırlarını gün başına topla
   /// (kWh + maliyet toplamı; tepe = günün en yüksek sayaç tepesi).
   static List<DailyConsumption> aggregateDaily(
@@ -134,19 +203,18 @@ class PemSitesService {
     final cost = <DateTime, double>{};
     final peak = <DateTime, double>{};
     for (final r in rows) {
-      final at = DateTime.tryParse(r['bucket_start']?.toString() ?? '');
-      if (at == null) continue;
-      final u = at.toUtc();
-      final d = DateTime.utc(u.year, u.month, u.day);
+      final d = pemRollupDay(r['bucket_start']);
+      if (d == null) continue;
       kwh[d] = (kwh[d] ?? 0) + (_n(r['consumption_kwh']) ?? 0);
-      cost[d] = (cost[d] ?? 0) + (_n(r['cost']) ?? 0);
+      final c = _n(r['cost']);
+      if (c != null) cost[d] = (cost[d] ?? 0) + c;
       final pk = _n(r['peak_demand_kw']);
       if (pk != null && pk > (peak[d] ?? double.negativeInfinity)) peak[d] = pk;
     }
     final days = kwh.keys.toList()..sort();
     return [
       for (final d in days)
-        DailyConsumption(day: d, kwh: kwh[d]!, cost: cost[d] ?? 0, peakKw: peak[d]),
+        DailyConsumption(day: d, kwh: kwh[d]!, cost: cost[d], peakKw: peak[d]),
     ];
   }
 

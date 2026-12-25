@@ -66,7 +66,7 @@ void main() {
           {'tenant_id': 'tenant-1', 'organization_id': 'org-1'});
 
       expect(d.kpis.totalKwh, 200);
-      expect(d.kpis.totalCost, 20);
+      expect(d.kpis.cost.totals, {null: 20});
       expect(d.kpis.peakDemandKw, 20);
       expect(d.kpis.activeAlarms, 3);
       expect(d.series.map((p) => p.value).toList(), [80, 120]);
@@ -209,7 +209,9 @@ void main() {
       expect(d.loadProfile, isEmpty);
       final q = be.last('energy_readings_rollup.daily')!;
       expect(q.params['site_id'], 's1');
-      expect(q.params['from'], '2026-10-10T00:00:00.000Z');
+      // one day more on both sides: days cut at local midnight
+      expect(q.params['from'], '2026-10-09T00:00:00.000Z');
+      expect(q.params['to'], '2026-11-09T23:59:59.999Z');
       expect(be.last('fn_energy_load_profile')!.params['p_from'],
           '2026-08-11T00:00:00.000Z');
     });

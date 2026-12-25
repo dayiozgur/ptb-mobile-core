@@ -189,17 +189,17 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
     final tiles = [
       PemKpiTile(
         label: pemT('energy.cockpit.kpi_total_kwh', 'Total Consumption'),
-        value: pemKwh(k.totalKwh),
+        value: pemKwh(d.isEmpty ? null : k.totalKwh),
         icon: Icons.bolt,
       ),
       PemKpiTile(
         label: pemT('energy.cockpit.kpi_total_cost', 'Total cost'),
-        value: pemNum(k.totalCost, decimals: 2),
+        value: k.cost.label,
         icon: Icons.payments_outlined,
       ),
       PemKpiTile(
         label: pemT('energy.cockpit.kpi_peak', 'Peak demand'),
-        value: '${pemNum(k.peakDemandKw, decimals: 1)} kW',
+        value: pemKw(k.peakDemandKw),
         icon: Icons.show_chart,
       ),
       PemKpiTile(

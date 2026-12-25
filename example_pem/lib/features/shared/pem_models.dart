@@ -1,12 +1,25 @@
 import '../../pem_common.dart';
 
+/// Calendar day of a rollup row (web `rollupCalendarDay`): the UTC date of
+/// `bucket_start` + 12 hours. An imported day (00:00 UTC) and the day a device
+/// bridge cuts at local midnight (21:00 UTC the day before, for Istanbul) of
+/// the same calendar day both land on it.
+DateTime? pemRollupDay(Object? bucketStart) {
+  final at = DateTime.tryParse(bucketStart?.toString() ?? '')?.toUtc();
+  return at == null ? null : pemUtcDay(at.add(const Duration(hours: 12)));
+}
+
 /// Toplanmış tüketim noktası (bucket_start · utility) —
 /// `fn_energy_consumption_rollup` satırı.
 class ConsumptionTrendPoint {
+  /// First calendar day of the bucket ([pemRollupDay]).
   final DateTime bucketStart;
   final String utilityType;
   final double totalKwh;
-  final double totalCost;
+
+  /// Null = no cost, or costs in several currencies: never 0.
+  final double? totalCost;
+  final String? costCurrency;
   final double? avgPeakKw;
   final int readingCount;
 
@@ -14,19 +27,21 @@ class ConsumptionTrendPoint {
     required this.bucketStart,
     required this.utilityType,
     required this.totalKwh,
-    required this.totalCost,
+    this.totalCost,
+    this.costCurrency,
     this.avgPeakKw,
     this.readingCount = 0,
   });
 
   static ConsumptionTrendPoint? fromRow(Map<String, dynamic> r) {
-    final at = DateTime.tryParse(r['bucket_start']?.toString() ?? '');
-    if (at == null) return null;
+    final day = pemRollupDay(r['bucket_start']);
+    if (day == null) return null;
     return ConsumptionTrendPoint(
-      bucketStart: at.toUtc(),
+      bucketStart: day,
       utilityType: (r['utility_type'] as String?) ?? 'electricity',
       totalKwh: pemD(r['total_kwh']) ?? 0,
-      totalCost: pemD(r['total_cost']) ?? 0,
+      totalCost: pemD(r['total_cost']),
+      costCurrency: r['cost_currency'] as String?,
       avgPeakKw: pemD(r['avg_peak_kw']),
       readingCount: (pemD(r['reading_count']) ?? 0).round(),
     );
@@ -37,21 +52,35 @@ class ConsumptionTrendPoint {
 class EnergyDimensionSlice {
   final String label;
   final double totalKwh;
-  final double totalCost;
   final double pct;
+
+  /// Cost of the group; null = none, or in several currencies
+  /// ([PemCost.mixedCurrency]).
+  final double? totalCost;
+  final String? costCurrency;
+
+  /// Meters of the group, and those that consumed without a cost.
+  final int meterCount;
+  final int metersWithoutCost;
 
   const EnergyDimensionSlice({
     required this.label,
     required this.totalKwh,
-    required this.totalCost,
     required this.pct,
+    this.totalCost,
+    this.costCurrency,
+    this.meterCount = 0,
+    this.metersWithoutCost = 0,
   });
 
   factory EnergyDimensionSlice.fromRow(Map<String, dynamic> r) =>
       EnergyDimensionSlice(
         label: (r['label'] as String?) ?? '—',
         totalKwh: pemD(r['total_kwh']) ?? 0,
-        totalCost: pemD(r['total_cost']) ?? 0,
+        totalCost: pemD(r['total_cost']),
+        costCurrency: r['cost_currency'] as String?,
+        meterCount: (pemD(r['meter_count']) ?? 0).round(),
+        metersWithoutCost: (pemD(r['meters_without_cost']) ?? 0).round(),
         pct: pemD(r['pct']) ?? 0,
       );
 }
@@ -101,14 +130,16 @@ class PemSite {
         );
 }
 
-/// Bir sahanın günlük tüketimi (o günün tüm sayaç/utility'lerinin toplamı).
+/// One calendar day of a site.
 class DailyConsumption {
   final DateTime day;
   final double kwh;
-  final double cost;
+
+  /// Sum of the costs there are; null = no reading of the day has one.
+  final double? cost;
   final double? peakKw;
   const DailyConsumption(
-      {required this.day, required this.kwh, required this.cost, this.peakKw});
+      {required this.day, required this.kwh, this.cost, this.peakKw});
 }
 
 /// Sayaç (`energy_meters`).
@@ -125,6 +156,9 @@ class PemMeter {
   final String? lastValueAt;
   final bool isSiteMain;
 
+  /// The meter this one hangs below, if any.
+  final String? parentMeterId;
+
   const PemMeter({
     required this.id,
     this.siteId,
@@ -137,6 +171,7 @@ class PemMeter {
     this.lastValue,
     this.lastValueAt,
     this.isSiteMain = false,
+    this.parentMeterId,
   });
 
   factory PemMeter.fromRow(Map<String, dynamic> r) => PemMeter(
@@ -151,11 +186,32 @@ class PemMeter {
         lastValue: pemD(r['last_value']),
         lastValueAt: r['last_value_at']?.toString(),
         isSiteMain: r['is_site_main'] == true,
+        parentMeterId: r['parent_meter_id']?.toString(),
       );
 
   /// Telemetri (controller bağlı) mı yoksa manuel mi — web meter-management
   /// ile aynı kural: `controller_id` doluysa telemetri.
   bool get isTelemetry => (controllerId ?? '').isNotEmpty;
+
+  /// The meters that make up the total of a site (web `siteTotalMeterIds`,
+  /// database `fn_energy_site_total_meters`): per utility the main meter when
+  /// there is one, else the meters without a parent. A sub-meter counts again
+  /// what its parent has counted.
+  static Set<String> siteTotalIds(Iterable<PemMeter> active) {
+    final byUtility = <String, List<PemMeter>>{};
+    for (final m in active) {
+      if (m.id.isEmpty) continue;
+      final u = m.utilityType ?? '';
+      (byUtility[u.isEmpty ? 'electricity' : u] ??= []).add(m);
+    }
+    return {
+      for (final group in byUtility.values)
+        for (final m in group.any((x) => x.isSiteMain)
+            ? group.where((x) => x.isSiteMain)
+            : group.where((x) => (x.parentMeterId ?? '').isEmpty))
+          m.id,
+    };
+  }
 }
 
 /// Haftanın günü yük profili (`fn_energy_load_profile` satırı).

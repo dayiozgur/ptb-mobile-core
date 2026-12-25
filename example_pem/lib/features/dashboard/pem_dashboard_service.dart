@@ -2,6 +2,7 @@ import 'package:protoolbag_core/protoolbag_core.dart';
 
 import '../../pem_common.dart';
 import '../shared/pem_backend.dart';
+import '../shared/pem_cost.dart';
 import '../shared/pem_models.dart';
 
 /// Pano dönemi: son 30 gün (günlük kova) ya da yıl başından beri (aylık kova —
@@ -52,13 +53,15 @@ class PemWindow {
 /// Panonun dört manşet KPI'ı (web `CockpitKpis` paritesi).
 class PemKpis {
   final double totalKwh;
-  final double totalCost;
-  final double peakDemandKw;
+  final PemCost cost;
+
+  /// Null = no reading carries a demand.
+  final double? peakDemandKw;
   final int activeAlarms;
   const PemKpis({
     this.totalKwh = 0,
-    this.totalCost = 0,
-    this.peakDemandKw = 0,
+    this.cost = const PemCost(),
+    this.peakDemandKw,
     this.activeAlarms = 0,
   });
 }
@@ -71,7 +74,7 @@ class PemDashboardData {
   /// Dönem başına toplam kWh (tüm utility'ler) — trend grafiği.
   final List<PeriodValue> series;
 
-  /// Utility başına toplam kWh/maliyet + pay (trend satırlarından).
+  /// Utility başına toplam kWh + pay (trend satırlarından).
   final List<EnergyDimensionSlice> byUtility;
 
   /// En çok tüketen sahalar (`fn_pms_energy_by_dimension('site')`).
@@ -139,7 +142,7 @@ class PemDashboardService {
 
     return PemDashboardData(
       period: period,
-      kpis: computeKpis(trend, results[2] as int),
+      kpis: computeKpis(trend, results[2] as int, sites: sites),
       series: pivotByPeriod(trend),
       byUtility: byUtility(trend),
       topSites: sites,
@@ -168,17 +171,36 @@ class PemDashboardService {
   }
 
   /// Trend satırlarından manşet KPI'lar (web `computeKpis` ile aynı: Σ kWh,
-  /// Σ maliyet, en yüksek avg-peak).
-  static PemKpis computeKpis(List<ConsumptionTrendPoint> trend, int alarms) {
-    var kwh = 0.0, cost = 0.0, peak = 0.0;
+  /// para birimi başına Σ maliyet, en yüksek avg-peak). [sites] says how many
+  /// meters have no cost.
+  static PemKpis computeKpis(
+    List<ConsumptionTrendPoint> trend,
+    int alarms, {
+    List<EnergyDimensionSlice> sites = const [],
+  }) {
+    var kwh = 0.0;
+    double? peak;
     for (final p in trend) {
       kwh += p.totalKwh;
-      cost += p.totalCost;
       final pk = p.avgPeakKw;
-      if (pk != null && pk > peak) peak = pk;
+      if (pk != null && (peak == null || pk > peak)) peak = pk;
     }
+    final missing = sites.fold(0, (n, s) => n + s.metersWithoutCost);
+    final meters = sites.fold(0, (n, s) => n + s.meterCount);
     return PemKpis(
-        totalKwh: kwh, totalCost: cost, peakDemandKw: peak, activeAlarms: alarms);
+      totalKwh: kwh,
+      cost: PemCost.sum(
+        [for (final p in trend) (p.costCurrency, p.totalCost)],
+        // Every meter has a cost and a row has none: two currencies in it.
+        mixed: meters > 0 &&
+            missing == 0 &&
+            trend.any((p) => p.totalCost == null && p.totalKwh != 0),
+        missing: missing,
+        meters: meters,
+      ),
+      peakDemandKw: peak,
+      activeAlarms: alarms,
+    );
   }
 
   /// (bucket, utility) satırlarını dönem başına tek toplam kWh noktasına katla
@@ -192,15 +214,13 @@ class PemDashboardService {
     return [for (final k in keys) PeriodValue(k, byPeriod[k]!)];
   }
 
-  /// Utility başına Σ kWh / Σ maliyet + kWh payı (%), büyükten küçüğe.
+  /// Utility başına Σ kWh + kWh payı (%), büyükten küçüğe.
   static List<EnergyDimensionSlice> byUtility(
       List<ConsumptionTrendPoint> trend) {
     final kwh = <String, double>{};
-    final cost = <String, double>{};
     var total = 0.0;
     for (final p in trend) {
       kwh[p.utilityType] = (kwh[p.utilityType] ?? 0) + p.totalKwh;
-      cost[p.utilityType] = (cost[p.utilityType] ?? 0) + p.totalCost;
       total += p.totalKwh;
     }
     final out = [
@@ -208,7 +228,6 @@ class PemDashboardService {
         EnergyDimensionSlice(
           label: u,
           totalKwh: kwh[u]!,
-          totalCost: cost[u] ?? 0,
           pct: total > 0 ? kwh[u]! / total * 100 : 0,
         ),
     ]..sort((a, b) => b.totalKwh.compareTo(a.totalKwh));

@@ -62,6 +62,9 @@ String pemNum(num? v, {int decimals = 0}) {
 /// kWh değeri — birim sabit, sayı binlik ayraçlı (web `format() + ' kWh'`).
 String pemKwh(num? v) => v == null ? '—' : '${pemNum(v)} kWh';
 
+/// Demand with its unit; "—" when nothing was measured.
+String pemKw(num? v) => v == null ? '—' : '${pemNum(v, decimals: 1)} kW';
+
 /// `2026-11-05T11:00:00Z` → `05.11.2026 11:00` (UTC'den yerel saate).
 String pemDateTime(String? iso) {
   final d = iso == null ? null : DateTime.tryParse(iso);

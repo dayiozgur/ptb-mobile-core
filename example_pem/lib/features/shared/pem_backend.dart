@@ -18,7 +18,7 @@ abstract class PemBackend {
 
   /// `fn_energy_consumption_rollup(p_from, p_to, p_bucket, p_organization_id)`
   /// → (bucket_start, utility_type, total_kwh, total_cost, avg_peak_kw,
-  /// reading_count). SECURITY INVOKER; RLS kapsamı uygular.
+  /// reading_count, cost_currency). SECURITY INVOKER; RLS kapsamı uygular.
   Future<List<Map<String, dynamic>>> consumptionRollup({
     required String from,
     required String to,
@@ -27,7 +27,8 @@ abstract class PemBackend {
   });
 
   /// `fn_pms_energy_by_dimension(p_dim, p_from, p_to, p_bucket,
-  /// p_organization_id)` → (label, total_kwh, total_cost, pct).
+  /// p_organization_id)` → (label, total_kwh, total_cost, pct, cost_currency,
+  /// meter_count, meters_without_cost).
   Future<List<Map<String, dynamic>>> energyByDimension({
     required String dim,
     required String from,
@@ -205,7 +206,7 @@ class SupabasePemBackend implements PemBackend {
     var q = _sb
         .from('energy_readings_rollup')
         .select('meter_id,utility_type,bucket_start,consumption_kwh,'
-            'peak_demand_kw,cost,reading_count')
+            'peak_demand_kw,cost,cost_currency,reading_count')
         .eq('bucket', 'day')
         .eq('site_id', siteId)
         .gte('bucket_start', from)
@@ -221,7 +222,8 @@ class SupabasePemBackend implements PemBackend {
     var q = _sb
         .from('energy_meters')
         .select('id,site_id,controller_id,utility_type,meter_role,unit,'
-            'reading_kind,source,last_value,last_value_at,is_site_main')
+            'reading_kind,source,last_value,last_value_at,is_site_main,'
+            'parent_meter_id')
         .eq('active', true);
     if (siteId != null) q = q.eq('site_id', siteId);
     if (tenantId != null) q = q.eq('tenant_id', tenantId);

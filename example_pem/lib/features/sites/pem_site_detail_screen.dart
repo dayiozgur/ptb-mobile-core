@@ -101,12 +101,12 @@ class _PemSiteDetailScreenState extends State<PemSiteDetailScreen> {
               ),
               PemKpiTile(
                 label: pemT('energy.cockpit.kpi_total_cost', 'Total cost'),
-                value: pemNum(d.totalCost, decimals: 2),
+                value: d.cost.label,
                 icon: Icons.payments_outlined,
               ),
               PemKpiTile(
                 label: pemT('energy.cockpit.kpi_peak', 'Peak demand'),
-                value: '${pemNum(d.peakKw, decimals: 1)} kW',
+                value: pemKw(d.peakKw),
                 icon: Icons.show_chart,
               ),
               PemKpiTile(
