@@ -61,7 +61,9 @@ void main() {
       refused(said, code: 'P0001'),
       // the code, but numbers nobody can read
       refused(said, details: 'ERR_LEAVE_BALANCE', hint: 'soon'),
-      refused(said, details: 'ERR_LEAVE_BALANCE', hint: '{"left":"2"}'),
+      refused(said,
+          details: 'ERR_LEAVE_BALANCE',
+          hint: '{"left":"2","asked":4,"type":"Annual","year":2026}'),
       refused(said, details: 'ERR_LEAVE_BALANCE'),
     ]) {
       expect(LeaveRefusal.of(e, LeaveRefusalReader.own)!.text,
