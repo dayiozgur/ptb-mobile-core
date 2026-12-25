@@ -547,9 +547,12 @@ class LinkCardTile extends StatelessWidget {
       child: InkWell(
         onTap: (route == null || route.isEmpty || !ScreenResolver.hasScreen(route))
             ? null
-            : () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => ScreenResolver.resolve(
-                    MenuItem(itemKey: '', title: descriptor.title ?? '', path: route)))),
+            : () {
+                final screen = ScreenResolver.resolve(MenuItem(
+                    itemKey: '', title: descriptor.title ?? '', path: route));
+                Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => screen));
+              },
         child: Row(
           children: [
             Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.primary),

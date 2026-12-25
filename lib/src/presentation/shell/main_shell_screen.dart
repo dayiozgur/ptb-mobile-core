@@ -58,7 +58,15 @@ class _MainShellScreenState extends State<MainShellScreen> {
   StreamSubscription<int>? _unreadSub;
 
   List<MenuItem> _tree = [];
+
+  /// Page opened last from the drawer: its groups are unfolded the next time
+  /// the drawer opens (an opened page covers the shell and its drawer).
+  String? _lastOpenedKey;
   StreamSubscription<String>? _platformSub;
+  StreamSubscription<List<MenuItem>>? _menuSub;
+
+  /// Whose menu was asked for last.
+  RightsScope? _menuScope;
 
   // Çalışma alanı (drawer altı): aktif tenant/organizasyon + değiştirilebilir mi.
   String? _tenantName;
@@ -102,11 +110,20 @@ class _MainShellScreenState extends State<MainShellScreen> {
     super.initState();
     _loadRole();
     _initUnread();
+    // Modules, My Space and an opened link read the menu too: whoever reads it,
+    // the drawer shows the result.
+    _menuSub = sl<MobileMenuService>().menuStream.listen((tree) {
+      if (mounted) setState(() => _tree = tree);
+    });
+    _menuScope = sl<PermissionService>().scope;
     _loadMenu();
+    RouteAccess.refusedLocation.addListener(_showRefused);
+    _showRefused();
     _loadWorkspace();
     // Duyuru realtime bildirimi: yeni yayınlanan duyuruda yerel-bildirim tetikler.
     _startAnnouncementNotifier();
     _platformSub = sl<PlatformContext>().platformStream.listen((_) {
+      _lastOpenedKey = null;
       _loadMenu(forceRefresh: true);
     });
     _startEntitlement();
@@ -124,8 +141,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
       _loadWorkspace();
       _startAnnouncementNotifier();
       _entitlement?.refresh(force: true);
+      _reloadForScope();
     });
     _orgSub = organizationService.organizationStream.listen((_) {
+      _reloadForScope();
       if (mounted) {
         setState(
             () => _orgName = organizationService.currentOrganization?.name);
@@ -308,22 +327,34 @@ class _MainShellScreenState extends State<MainShellScreen> {
     });
   }
 
-  /// Dinamik sidebar için DB-menü ağacı (ekranı olan öğelere budanmış).
+  /// Dinamik sidebar için DB-menü ağacı (ekranı olan öğelere budanmış); sonuç
+  /// `menuStream` ile gelir.
   Future<void> _loadMenu({bool forceRefresh = false}) async {
     try {
-      final role = await sl<PermissionService>().getCoarseRole();
-      final platformId = sl<PlatformContext>().activePlatformId;
-      final tree = await sl<MobileMenuService>().loadMenu(
-        platformId: platformId,
-        coarseRole: role,
-        forceRefresh: forceRefresh,
-      );
-      // Route guard is applied inside MobileMenuService (fail-safe: an empty
-      // result stays empty — never fall back to the unguarded tree).
-      if (mounted) setState(() => _tree = tree);
+      await sl<MobileMenuService>().loadActive(forceRefresh: forceRefresh);
     } catch (_) {
       // Menü yüklenemezse sidebar boş kalır (shell çalışmaya devam eder).
     }
+  }
+
+  /// Role, codes and entity types belong to a tenant and an organisation.
+  void _reloadForScope() {
+    final scope = sl<PermissionService>().scope;
+    if (!mounted || scope == _menuScope) return;
+    _menuScope = scope;
+    _loadMenu(forceRefresh: true);
+    _loadRole();
+  }
+
+  /// The router turned an address away: say so.
+  void _showRefused() {
+    if (RouteAccess.refusedLocation.value == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final location = RouteAccess.takeRefused();
+      if (location != null) _push(InAppRoute.screenFor(location));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
@@ -335,6 +366,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
     }
     _unreadSub?.cancel();
     _platformSub?.cancel();
+    _menuSub?.cancel();
+    RouteAccess.refusedLocation.removeListener(_showRefused);
     _tenantSub?.cancel();
     _orgSub?.cancel();
     _entitlement?.accessStateListenable.removeListener(_onAccessChanged);
@@ -517,14 +550,16 @@ class _MainShellScreenState extends State<MainShellScreen> {
   // ============================================
 
   Widget _buildDrawer(Brightness brightness, {bool locked = false}) {
-    // Mobilde devre-dışı gruplar (ör. "Yönetim"/`admin` = konsol/builder işleri;
-    // web konsolunda yönetilir) sidebar'dan gizlenir. Lisans kilitliyken ürün
-    // menüsü gösterilmez (yalnız Hesabım + çalışma alanı).
-    final groups = locked
-        ? const <MenuItem>[]
-        : _tree
-            .where((it) => !_kMobileDisabledGroupKeys.contains(it.itemKey))
-            .toList();
+    // Lisans kilitliyken ürün menüsü gösterilmez (yalnız Hesabım + çalışma
+    // alanı). Mobilde gizli gruplar ve ekranı olmayanlar: [MenuWalk.drawable].
+    final entries = locked ? const <MenuItem>[] : MenuWalk.drawable(_tree);
+    final unfolded = <String>{
+      for (final page in MenuWalk.pages(entries))
+        if (page.item.itemKey == _lastOpenedKey) ...[
+          page.item.itemKey,
+          for (final g in page.groups) g.itemKey,
+        ],
+    };
 
     final tiles = <Widget>[
       // Modüller — tüm modül ızgarasına hızlı erişim (profil kartı kaldırıldı).
@@ -549,24 +584,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       const Divider(height: 1),
     ];
 
-    for (final item in groups) {
-      if (item.hasChildren) {
-        tiles.add(ExpansionTile(
-          leading: Icon(BootstrapIconMap.resolve(item.icon)),
-          title: Text(_t(item.title)),
-          childrenPadding: const EdgeInsets.only(left: 16),
-          children: [
-            if (item.hasPath && ScreenResolver.hasScreen(item.path))
-              _drawerLeaf(item),
-            ...item.children
-                .where((c) => c.hasPath && ScreenResolver.hasScreen(c.path))
-                .map(_drawerLeaf),
-          ],
-        ));
-      } else if (item.hasPath && ScreenResolver.hasScreen(item.path)) {
-        tiles.add(_drawerLeaf(item));
-      }
-    }
+    tiles.addAll([for (final item in entries) _drawerEntry(item, unfolded)]);
 
     return Drawer(
       child: SafeArea(
@@ -609,6 +627,26 @@ class _MainShellScreenState extends State<MainShellScreen> {
     );
   }
 
+  /// One menu entry, with everything below it. An entry with an address and
+  /// children unfolds; its own page is the first row inside.
+  Widget _drawerEntry(MenuItem item, Set<String> unfolded, {int level = 1}) {
+    if (!item.hasChildren) return _drawerLeaf(item);
+    return _DrawerGroup(
+      key: ValueKey(item.itemKey),
+      icon: BootstrapIconMap.resolve(item.icon),
+      title: _t(item.title),
+      initiallyExpanded: unfolded.contains(item.itemKey),
+      // The third level is the last one that moves to the right: a narrow
+      // phone needs the room for the names.
+      childrenIndent: level < 3 ? 16 : 0,
+      children: [
+        if (MenuWalk.isPage(item)) _drawerLeaf(item),
+        for (final child in item.children)
+          _drawerEntry(child, unfolded, level: level + 1),
+      ],
+    );
+  }
+
   Widget _drawerLeaf(MenuItem item) {
     return ListTile(
       leading: Icon(BootstrapIconMap.resolve(item.icon)),
@@ -617,6 +655,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       onTap: item.disabled
           ? null
           : () {
+              setState(() => _lastOpenedKey = item.itemKey);
               Navigator.of(context).pop(); // drawer'ı kapat
               _push(ScreenResolver.resolve(item));
             },
@@ -763,7 +802,42 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 }
 
-/// Mobilde gizlenen üst-seviye menü grupları (item_key). `admin` = "Yönetim"
-/// (konsol/builder işleri: sayfa/rapor/iş-akışı tasarımcısı, roller, entegrasyon,
-/// audit…) → web konsolunda yönetilir, mobilde gösterilmez.
-const Set<String> _kMobileDisabledGroupKeys = {'admin'};
+/// A group of the drawer that opens and closes, with groups inside it or not.
+class _DrawerGroup extends StatefulWidget {
+  final IconData icon;
+  final String title;
+  final bool initiallyExpanded;
+  final double childrenIndent;
+  final List<Widget> children;
+
+  const _DrawerGroup({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.initiallyExpanded,
+    required this.childrenIndent,
+    required this.children,
+  });
+
+  @override
+  State<_DrawerGroup> createState() => _DrawerGroupState();
+}
+
+class _DrawerGroupState extends State<_DrawerGroup> {
+  late bool _expanded = widget.initiallyExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpansionTile(
+      leading: Icon(widget.icon),
+      // ExpansionTile gives the state only as a hint (English while the app has
+      // no localized Material texts). The flag is the state itself: Android 16+
+      // reads it in the language of the device.
+      title: Semantics(expanded: _expanded, child: Text(widget.title)),
+      initiallyExpanded: widget.initiallyExpanded,
+      onExpansionChanged: (open) => setState(() => _expanded = open),
+      childrenPadding: EdgeInsets.only(left: widget.childrenIndent),
+      children: widget.children,
+    );
+  }
+}

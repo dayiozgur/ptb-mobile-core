@@ -237,8 +237,11 @@ export 'src/core/map/map_tile_source.dart';
 export 'src/core/map/map_service.dart';
 
 // Core - Menu (M1 — Windows-OS DB menu)
+export 'src/core/menu/menu_access.dart';
 export 'src/core/menu/menu_item.dart';
+export 'src/core/menu/menu_rights.dart';
 export 'src/core/menu/menu_route_guard.dart';
+export 'src/core/menu/menu_walk.dart';
 export 'src/core/menu/mobile_menu_service.dart';
 export 'src/core/menu/menu_capability.dart';
 export 'src/core/menu/menu_extras.dart';
@@ -408,6 +411,7 @@ export 'src/presentation/report_viewer/report_viewer_screen.dart';
 // ekranlarını `ScreenResolver.addResolver(...)` ile kaydeder.
 export 'src/presentation/shell/screen_resolver.dart';
 export 'src/presentation/shell/route_access.dart';
+export 'src/presentation/shell/route_gate.dart';
 export 'src/presentation/shell/main_shell_screen.dart';
 export 'src/presentation/shell/coming_soon_screen.dart';
 export 'src/presentation/shell/portal_landing_screen.dart';

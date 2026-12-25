@@ -138,17 +138,11 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     // Entity/form isabetleri → entity liste ekranı (v1: ilgili tipin listesi).
     final type = hit.entityType;
     if (hit.source == 'form' && type != null && type.isNotEmpty) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ScreenResolver.resolve(
-            MenuItem(
-              itemKey: '',
-              title: hit.title,
-              path: '/entities/$type',
-            ),
-          ),
-        ),
+      final screen = ScreenResolver.resolve(
+        MenuItem(itemKey: '', title: hit.title, path: '/entities/$type'),
       );
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
       return;
     }
 

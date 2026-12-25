@@ -72,10 +72,11 @@ void main() async {
   }
 
   await sl<BrandingService>().load(kPhrPlatformId);
-  final branding = sl<BrandingService>().current;
-  if (branding != null) {
-    sl<ThemeService>().applyBranding(branding);
-  }
+  // Marka rengi DB'den; NULL/okunamazsa uygulamanın kendi token'ı.
+  sl<ThemeService>().applyBranding(
+    sl<BrandingService>().current ?? BrandingConfig.empty,
+    fallbackPrimary: Environment.brandColor,
+  );
 
   // Push-bildirim deep-link: bir bildirime dokunulduğunda payload'daki
   // `route`/`screen` yoluna git. DI (sl) hazır olduğu için tap handler'ı

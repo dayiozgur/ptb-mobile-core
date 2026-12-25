@@ -15,6 +15,11 @@ class PHRApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     final themeService = sl<ThemeService>();
 
+    // Marka tek kaynaktan (platform_app_configs); NULL ise uygulama token'ı.
+    final branding = sl<BrandingService>().current;
+    final appName = branding?.brandName ?? Environment.appName;
+    final brandColor = branding?.primary ?? Environment.brandColor;
+
     // LocalizationBuilder: dil değişince (setLocale → localeStream) tüm ağaç
     // yeniden çizilir → translate() yeni locale'i canlı yansıtır.
     return LocalizationBuilder(
@@ -24,7 +29,7 @@ class PHRApp extends ConsumerWidget {
           themeService: themeService,
           builder: (context, settings) {
             return MaterialApp.router(
-              title: Environment.appName,
+              title: appName,
               debugShowCheckedModeBanner: false,
               theme: themeService.lightTheme,
               darkTheme: themeService.darkTheme,
@@ -37,11 +42,11 @@ class PHRApp extends ConsumerWidget {
               // installed for every app by CoreInitializer.
               builder: (context, child) => SecureScreenGuard(
                 child: BrandedSplash(
-                  color: Environment.brandColor,
-                  appName: Environment.appName,
+                  color: brandColor,
+                  appName: appName,
                   slogan: Environment.slogan,
                   child: BiometricLockGate(
-                    brandColor: Environment.brandColor,
+                    brandColor: brandColor,
                     child: child ?? const SizedBox.shrink(),
                   ),
                 ),

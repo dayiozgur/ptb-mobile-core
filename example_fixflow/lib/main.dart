@@ -67,10 +67,11 @@ void main() async {
 
   // DB-driven markalama: FIXFLOW platform tabanını yükle ve temaya uygula.
   await sl<BrandingService>().load(kFixflowPlatformId);
-  final branding = sl<BrandingService>().current;
-  if (branding != null) {
-    sl<ThemeService>().applyBranding(branding);
-  }
+  // Marka rengi DB'den; NULL/okunamazsa uygulamanın kendi token'ı.
+  sl<ThemeService>().applyBranding(
+    sl<BrandingService>().current ?? BrandingConfig.empty,
+    fallbackPrimary: Environment.brandColor,
+  );
 
   _wirePushDeepLinking();
 

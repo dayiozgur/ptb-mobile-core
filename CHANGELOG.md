@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Proposed version: **`protoolbag_core` 1.4.0** (minor: new public API; two
+Proposed version: **`protoolbag_core` 1.4.0** (minor: new public API; the
 source-incompatible signatures are listed under *Changed*). The six apps stay
 at marketing version `1.0.0`; their build number is raised per store upload
 (`./scripts/build-testflight.sh <app> <issuer> <build>` /
@@ -15,6 +15,50 @@ at marketing version `1.0.0`; their build number is raised per store upload
 released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
+### Changed (2026-12-25)
+- **The menu follows the person's permission codes, by the web's rule.** Role
+  and codes are read as on the web (`rbac_user_roles` -> `rbac_role_permissions`,
+  roles of the tenant's own included; `PermissionService.getRights`), and
+  `MenuRights` filters the menu tree: role tiers (a manager is a user too),
+  codes, and the administration areas where the code alone decides. Codes not
+  loaded = rows with a code stay hidden. Both repos are held to one table of
+  cases, `test/fixtures/menu-visibility-cases.json`.
+- An address gets the menu's answer wherever it comes from (link, push, search,
+  tile, router): `RouteAccess.allows`, `MenuAccess`. A refused one opens
+  "no access" (`NoAccessScreen`); one that cannot be decided yet waits or offers
+  a retry (`RouteGate`).
+- `PermissionService.hasPermission` / `hasAnyPermission` / `hasAllPermissions`
+  answer from the real codes; the guess from the role level is gone. A name
+  that is no code of `rbac_permissions` is refused for everybody.
+- `MobileMenuService.loadActive` = the menu of the signed-in person; it is read
+  again with tenant, organisation, platform and pull-to-refresh. `loadMenu`
+  takes the `codes` of the person (left out = rows with a code are hidden).
+  **Source-incompatible:** `MenuItem.isVisibleForRole` is gone (`MenuRights`).
+- Without network: the last known rows, role and codes of this person in this
+  tenant and organisation, never those of another one.
+- Menu of any depth: the drawer opens groups inside groups (the indent stops
+  after the third level) and unfolds the groups of the page opened last; the
+  modules page lists sub-groups under a smaller heading, and the children of an
+  entry that has an address too. New `MenuWalk` / `MenuPage`: the one walk
+  behind the drawer, the modules page and My Space.
+- The administration group (`admin`) is hidden at every level and in My Space,
+  also when the role filter removes the group row but not its rows (they came
+  up at the top level for ordinary users).
+- Menu names are not cut at large text: tiles grow, and get fewer columns.
+
+### Changed (2026-12-23)
+- `platform_app_configs` reads (branding, default and supported languages,
+  minimum version) take only the active `stable` row (`kAppReleaseChannel`).
+- Menu: a row that is switched off, or has a switched-off ancestor, is hidden
+  with its subtree (as on the web), including entity items under that group;
+  reads are limited to `app_code = ''`.
+- Product name and primary colour of the splash, lock screen, app title and
+  theme come from the configuration row; the app's own token is the fallback
+  (`ThemeService.applyBranding(..., fallbackPrimary:)`).
+- Tenant branding override takes this platform's active `stable` row (first by
+  `id`); several rows no longer fail the branding load.
+- The update screen says to open the app store when no store URL is published
+  (new key `app.update_required.open_store`).
 
 ### Epic, story, task and bug can be created on the phone again (2026-12-16)
 

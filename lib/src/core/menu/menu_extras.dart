@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import '../permission/permission_service.dart';
 import '../utils/logger.dart';
 import 'menu_item.dart';
+import 'menu_rights.dart';
 
 /// Answers the menu entries a module adds on top of the active platform's DB
 /// menu (`platform_menu_items`) — entries that belong to ANOTHER product and
@@ -63,12 +65,23 @@ class MenuExtras {
     return out;
   }
 
-  /// [tree] + the [extras] visible for [coarseRole], without duplicates
-  /// (same key, or the same path anywhere in the tree).
+  /// The [extras] this person may see: the rule of the menu ([MenuRights]),
+  /// and staff only: there a customer (portal) account and a role that is not
+  /// known count as a user, here they get nothing.
+  static List<MenuItem> allowed(List<MenuItem> extras, MenuRights rights) =>
+      _staff.contains(rights.coarseRole) ? rights.filter(extras) : const [];
+
+  static const _staff = [
+    CoarseRoles.admin,
+    CoarseRoles.manager,
+    CoarseRoles.user,
+  ];
+
+  /// [tree] + the [extras], without duplicates (same key, or the same path
+  /// anywhere in the tree).
   static List<MenuItem> merge(
     List<MenuItem> tree,
     List<MenuItem> extras,
-    String? coarseRole,
   ) {
     if (extras.isEmpty) return tree;
     final keys = <String>{};
@@ -85,7 +98,6 @@ class MenuExtras {
     walk(tree);
     final added = <MenuItem>[];
     for (final e in extras) {
-      if (!e.isVisibleForRole(coarseRole)) continue;
       final p = _normalize(e.path);
       if (keys.contains(e.itemKey) || (p.isNotEmpty && paths.contains(p))) {
         continue;

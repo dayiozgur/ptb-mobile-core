@@ -80,10 +80,11 @@ void main() async {
   }
 
   await sl<BrandingService>().load(PlatformContext.pmsPlatformId);
-  final branding = sl<BrandingService>().current;
-  if (branding != null) {
-    sl<ThemeService>().applyBranding(branding);
-  }
+  // Marka rengi DB'den; NULL/okunamazsa uygulamanın kendi token'ı.
+  sl<ThemeService>().applyBranding(
+    sl<BrandingService>().current ?? BrandingConfig.empty,
+    fallbackPrimary: Environment.brandColor,
+  );
 
   runApp(const ProviderScope(child: PMSApp()));
 

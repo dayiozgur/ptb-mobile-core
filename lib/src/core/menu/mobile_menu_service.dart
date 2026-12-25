@@ -6,21 +6,31 @@ import '../di/service_locator.dart';
 import '../entity/models/entity_type_config.dart';
 import '../localization/localization_service.dart';
 import '../../presentation/shell/screen_resolver.dart';
+import '../permission/permission_service.dart';
 import '../platform/builder_platform_filter.dart';
+import '../platform/platform_context.dart';
 import '../storage/cache_manager.dart';
+import '../storage/last_known.dart';
 import '../utils/logger.dart';
+import 'menu_access.dart';
 import 'menu_capability.dart';
 import 'menu_extras.dart';
 import 'menu_item.dart';
+import 'menu_rights.dart';
 import 'menu_route_guard.dart';
+
+/// Whose menu, of which platform.
+typedef _Asked = ({RightsScope? person, String platformId});
 
 /// Mobil menü servisi — DB-tabanlı platform menüsü (Windows-OS modeli).
 ///
 /// Menü kaynağı YALNIZCA `platform_menu_items` tablosudur (menu_source='db').
 /// Web `ptb-db-menu.loader.ts` filtre semantiğini birebir yansıtır:
-///   1. platform_id + active=true ile yükle, sort_order'a göre sırala,
-///   2. coarse rol dışında kalan (roles gate) öğeleri düşür,
-///   3. item_key / parent_item_key ile ağaç kur,
+///   1. platform_id + app_code='' ile TÜM satırları yükle (sort_order sıralı);
+///      kendisi ya da bir atası `active=false` olan satırları düşür (web
+///      `visibleMenuRows`; bkz. [visibleRows]),
+///   2. item_key / parent_item_key ile ağaç kur,
+///   3. rolün ve izin kodlarının vermediği öğeleri düşür ([MenuRights]),
 ///   4. `requires_capability` yeteneği verilmeyen öğeleri düşür (web
 ///      `filterByCapabilitiesRecursive`; bkz. [MenuCapabilities]),
 ///   5. modüllerin kaydettiği ek öğeleri ekle ([MenuExtras] — ör. yalnız
@@ -29,14 +39,13 @@ import 'menu_route_guard.dart';
 ///      gizlenir — menü web ile paylaşımlıdır, web'e eklenen satırlar mobilde
 ///      ölü girdi olmasın (bkz. [MenuRouteGuard]; fail-safe).
 ///
-/// Platform: çağıran AKTİF platformu ([PlatformContext.activePlatformId])
-/// vermek ZORUNDADIR — servis artık sabit bir PMS varsayılanı taşımaz.
+/// Uygulama [loadActive] kullanır: aktif platform + oturumdaki kişinin rolü ve
+/// kodları. Aynı yanıt bağlantı, push ve arama için de geçerlidir ([access]).
 ///
 /// Not: disabled öğeler AĞAÇTA KALIR (görünür ama tıklanamaz) — web davranışı.
-/// permission[] gating TODO (öğelerin ~tamamında null).
 class MobileMenuService {
   final SupabaseClient _supabase;
-  final CacheManager _cacheManager;
+  final LastKnown _lastKnown;
 
   static const String _table = 'platform_menu_items';
 
@@ -62,36 +71,145 @@ class MobileMenuService {
     required CacheManager cacheManager,
     Future<Set<String>> Function(Set<String> capabilities)? capabilityResolver,
     bool Function(String? path)? canRoute,
+    DateTime Function()? now,
   })  : _supabase = supabase,
-        _cacheManager = cacheManager,
+        _lastKnown = LastKnown(cacheManager, now: now),
         _capabilityResolver = capabilityResolver,
         _canRoute = canRoute ?? ScreenResolver.hasScreen;
 
   /// Menü ağacı stream'i (top-level öğeler, çocuklar `children` altında).
+  ///
+  /// [loadActive] sırasında kişi / kiracı / organizasyon / platform değiştiyse
+  /// önce boş liste gelir (eskisinin satırları ekranda kalmasın; [isLoading]
+  /// true), ardından yeni menü.
   Stream<List<MenuItem>> get menuStream => _menuController.stream;
 
-  // v2: `requires_capability` kolonu ham satırlarda (eski v1 cache yok sayılır).
-  String _cacheKey(String platformId) => 'menu_flat_v2_$platformId';
-  // v2: platform_ids-scoped rows included (stale v1 caches ignored).
-  String _entityCacheKey(String platformId) => 'menu_entity_v2_$platformId';
+  /// Is a [loadActive] on its way?
+  bool get isLoading => _running != null;
 
-  /// Platform menüsünü yükle, role göre filtrele, ağaç kur.
+  /// What the menu says about any address, for the signed-in person in the
+  /// active tenant, organisation and platform; null = not loaded for these.
+  MenuAccess? get access {
+    final loaded = _loaded;
+    return loaded != null && loaded.asked == _asked() ? loaded.access : null;
+  }
+
+  ({_Asked asked, MenuAccess access})? _loaded;
+  ({_Asked asked, bool forced, Future<List<MenuItem>> answer})? _running;
+
+  static _Asked _asked() => (
+        person: sl<PermissionService>().scope,
+        platformId: sl<PlatformContext>().activePlatformId,
+      );
+
+  /// The menu of the active platform as the signed-in person may see it. Role,
+  /// permission codes and rows are read together; [forceRefresh] asks the
+  /// server for each of them.
   ///
-  /// [platformId] = aktif platform (`PlatformContext.activePlatformId`).
-  /// [coarseRole] ROLE_ADMIN|MANAGER|USER|CUSTOMER.
+  /// Several screens ask at the same time: they share one load.
+  Future<List<MenuItem>> loadActive({bool forceRefresh = false}) {
+    final asked = _asked();
+    final running = _running;
+    if (running != null &&
+        running.asked == asked &&
+        (running.forced || !forceRefresh)) {
+      return running.answer;
+    }
+    final before = _loaded;
+    final answer = _loadActive(asked, forceRefresh);
+    _running = (asked: asked, forced: forceRefresh, answer: answer);
+    if (before != null && before.asked != asked) _menuController.add(const []);
+    return answer;
+  }
+
+  Future<List<MenuItem>> _loadActive(_Asked asked, bool forceRefresh) async {
+    // The caller registers this load before anything here runs.
+    await null;
+    ({List<MenuItem> tree, MenuAccess access})? built;
+    Object? failure;
+    StackTrace? trace;
+    try {
+      final rights =
+          sl<PermissionService>().getRights(forceRefresh: forceRefresh);
+      final rows = await _loadRows(asked.platformId, forceRefresh: forceRefresh);
+      final person = await rights;
+      built = await _build(
+        asked.platformId,
+        rows,
+        MenuRights(coarseRole: person.coarseRole, codes: person.codes),
+        tenantId: asked.person?.tenantId,
+        forceRefresh: forceRefresh,
+      );
+    } catch (e, st) {
+      failure = e;
+      trace = st;
+    }
+    // The person moved on meanwhile (tenant, organisation, platform, sign-in):
+    // this answer is for somebody else.
+    if (_asked() != asked) return loadActive(forceRefresh: forceRefresh);
+    // A later, forced load of the same menu publishes; this one only answers.
+    final running = _running;
+    final overtaken = running != null &&
+        running.asked == asked &&
+        running.forced &&
+        !forceRefresh;
+    if (!overtaken) _running = null;
+    if (built == null) {
+      if (!overtaken) _menuController.add(const []);
+      Error.throwWithStackTrace(failure!, trace!);
+    }
+    if (!overtaken) {
+      _loaded = (asked: asked, access: built.access);
+      _menuController.add(built.tree);
+    }
+    return built.tree;
+  }
+
+  // v4: read with the time of reading (older caches are not used).
+  String _cacheKey(String platformId) => 'menu_flat_v4_$platformId';
+  // v3: per tenant — a tenant has its own entity types.
+  String _entityCacheKey(String platformId, String? tenantId) =>
+      'menu_entity_v3_${platformId}_${tenantId ?? '_'}';
+
+  /// Platform menüsünü VERİLEN haklarla yükle: ağaç kur, role ve kodlara göre
+  /// filtrele. [codes] verilmezse kod isteyen satırlar gizli kalır.
+  ///
   /// Dönüş: top-level [MenuItem] listesi (sort_order sıralı, `children` dolu).
   Future<List<MenuItem>> loadMenu({
     required String platformId,
     required String? coarseRole,
+    Set<String>? codes,
     bool forceRefresh = false,
   }) async {
+    final built = await _build(
+      platformId,
+      await _loadRows(platformId, forceRefresh: forceRefresh),
+      MenuRights(coarseRole: coarseRole, codes: codes),
+      forceRefresh: forceRefresh,
+    );
+    _menuController.add(built.tree);
+    return built.tree;
+  }
+
+  Future<({List<MenuItem> tree, MenuAccess access})> _build(
+    String platformId,
+    List<Map<String, dynamic>> rows,
+    MenuRights rights, {
+    String? tenantId,
+    required bool forceRefresh,
+  }) async {
+    final shown = visibleRows(rows);
+    final flat = shown.map(MenuItem.fromJson).toList();
+    // Kapatılan satırlar (kendisi ya da atası pasif).
+    final hiddenKeys = {for (final r in rows) r['item_key'] as String}
+      ..removeAll(flat.map((m) => m.itemKey));
+
     // Entries of other products (e.g. the office approvals inbox) are asked
-    // for alongside the menu's own reads, so they never add a round trip.
+    // for alongside the entity rows, so they never add a round trip.
     final extrasF = MenuExtras.collect(
       platformId: platformId,
       forceRefresh: forceRefresh,
     );
-    final flat = await _loadFlat(platformId, forceRefresh: forceRefresh);
 
     // 0) entity_type_configs (show_in_menu) → sentez menü öğeleri.
     //    Web menü sızdırmasını (`entity_type_configs`) mobilde yansıtır:
@@ -100,38 +218,40 @@ class MobileMenuService {
     //    `/entities/<code>` yolu olan) tipler tekrar sentezlenmez (dedup).
     final existingKeys = flat.map((m) => m.itemKey).toSet();
     final existingEntityCodes = <String>{};
-    for (final m in flat) {
-      final code = _entityCodeFromPath(m.path);
+    // Kapalı satırların kodları da sayılır: kapatılan entity menüsü
+    // sentezle geri gelmesin.
+    for (final row in rows) {
+      final code = MenuAccess.entityCodeOf(row['path'] as String?);
       if (code != null) existingEntityCodes.add(code.toLowerCase());
     }
-    final entityRows =
-        await _loadEntityConfigRows(platformId, forceRefresh: forceRefresh);
+    final entityRows = await _loadEntityConfigRows(platformId, tenantId,
+        forceRefresh: forceRefresh);
     final entityItems = _buildEntityMenuItems(
       entityRows,
       existingKeys: existingKeys,
       existingEntityCodes: existingEntityCodes,
+      hiddenKeys: hiddenKeys,
     );
 
-    // Merge ET — rol filtrelemesi + ağaç kurulumu entity öğelerine de uygulanır.
-    final merged = <MenuItem>[...flat, ...entityItems];
+    // 1) ağaç kur (rol + kod kuralı entity öğelerine de uygulanır)
+    final all = _buildTree([...flat, ...entityItems]);
 
-    // 1) role göre filtrele
-    final visible =
-        merged.where((m) => m.isVisibleForRole(coarseRole)).toList();
+    // 2) rol ve izin kodları
+    final allowed = rights.filter(all);
 
-    // 2) ağaç kur
-    final built = _buildTree(visible);
+    // 3) yetenek filtresi (ağaç üzerinde: yolsuz grup başlığı çocuksuz kalınca
+    //    düşer).
+    final required = MenuCapabilities.collect(allowed);
+    final granted = required.isEmpty
+        ? allowed
+        : MenuCapabilities.filter(
+            allowed, await _grantedCapabilities(required));
 
-    // 3) yetenek filtresi (ağaç üzerinde — web ile aynı sıra: önce ağaç, sonra
-    //    filtre; böylece yolsuz grup başlığı çocuksuz kalınca düşer).
-    final required = MenuCapabilities.collect(built);
-    final filtered = required.isEmpty
-        ? built
-        : MenuCapabilities.filter(built, await _grantedCapabilities(required));
-
-    // 4) entries registered by modules ([MenuExtras]) — role-filtered, never
-    //    a duplicate of a DB item; a failed provider adds nothing.
-    final tree = MenuExtras.merge(filtered, await extrasF, coarseRole);
+    // 4) entries registered by modules ([MenuExtras]) — by the same rights,
+    //    never a duplicate of a DB item; a failed provider adds nothing.
+    final extras = await extrasF;
+    final allowedExtras = MenuExtras.allowed(extras, rights);
+    final tree = MenuExtras.merge(granted, allowedExtras);
 
     // 5) route guard — ekranı olmayan yollar (web'e özgü yeni satırlar) gizli.
     final guarded = MenuRouteGuard.prune(tree, _canRoute);
@@ -141,8 +261,16 @@ class MobileMenuService {
           '($platformId): ${guarded.hiddenPaths.join(', ')}');
     }
 
-    _menuController.add(guarded.tree);
-    return guarded.tree;
+    // [access] answers for the rights only: a missing connected app or a page
+    // without a screen on the phone has its own message on its own page.
+    return (
+      tree: guarded.tree,
+      access: MenuAccess(
+        rights: rights,
+        all: [...all, ...extras],
+        shown: [...allowed, ...allowedExtras],
+      ),
+    );
   }
 
   /// İstenen yeteneklerden verilenler. Hata → boş küme (öğeler gizli kalır;
@@ -172,40 +300,22 @@ class MobileMenuService {
   /// platformlar (PMS) etkilenmez; PHR kendi `hr_*` tiplerini ve
   /// `platform_ids` ile paylaşılan Ar-Ge tiplerini (PHR+PMP) alır.
   Future<List<Map<String, dynamic>>> _loadEntityConfigRows(
-    String platformId, {
+    String platformId,
+    String? tenantId, {
     bool forceRefresh = false,
   }) async {
-    final key = _entityCacheKey(platformId);
-
-    if (!forceRefresh) {
-      try {
-        final cached = await _cacheManager.get<List<dynamic>>(key);
-        if (cached != null) {
-          return cached
-              .map((e) => Map<String, dynamic>.from(e as Map))
-              .toList();
-        }
-      } catch (e) {
-        Logger.warning('Entity menu cache parse failed: $e');
-        await _cacheManager.delete(key);
-      }
-    }
-
     try {
-      final response = await _supabase
-          .from(_entityTable)
-          .select()
-          .or(BuilderPlatformFilter.scopedOnlyOrFilter(platformId))
-          .eq('active', true)
-          .eq('show_in_menu', true)
-          .order('menu_order', ascending: true);
-
-      final rows = (response as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
-
-      await _cacheManager.set(key, rows, ttl: _cacheTtl);
-      return rows;
+      return await _rows(
+        _entityCacheKey(platformId, tenantId),
+        () => _supabase
+            .from(_entityTable)
+            .select()
+            .or(BuilderPlatformFilter.scopedOnlyOrFilter(platformId))
+            .eq('active', true)
+            .eq('show_in_menu', true)
+            .order('menu_order', ascending: true),
+        forceRefresh: forceRefresh,
+      );
     } catch (e) {
       // Entity menü hatası ANA menüyü düşürmez — sessizce boş dön.
       Logger.warning('Failed to load entity menu items ($platformId): $e');
@@ -223,6 +333,7 @@ class MobileMenuService {
     List<Map<String, dynamic>> rows, {
     required Set<String> existingKeys,
     required Set<String> existingEntityCodes,
+    required Set<String> hiddenKeys,
   }) {
     // code bazında dedup — tenant satırı sistem satırını geçersiz kılar.
     final byCode = <String, EntityTypeConfig>{};
@@ -244,6 +355,8 @@ class MobileMenuService {
       if (existingEntityCodes.contains(cfg.code.toLowerCase())) continue;
 
       final parent = cfg.menuParent;
+      // Kapalı bir grubun altındaki entity öğesi de gizli (köke çıkmaz).
+      if (parent != null && hiddenKeys.contains(parent)) continue;
       final parentKey =
           (parent != null && parent.isNotEmpty && existingKeys.contains(parent))
               ? parent
@@ -289,65 +402,44 @@ class MobileMenuService {
     return cfg.name;
   }
 
-  /// Bir menü yolundan entity tipini çıkar — screen_resolver `_parseEntityType`
-  /// ile birebir (dedup için). `.../entities/<type>` veya `?type=<type>`.
-  static String? _entityCodeFromPath(String? path) {
-    if (path == null || path.isEmpty) return null;
-    final uri = Uri.tryParse(path);
-    final queryType = uri?.queryParameters['type'];
-    if (queryType != null && queryType.isNotEmpty) return queryType;
-
-    final noQuery = path.split('?').first;
-    const marker = '/entities/';
-    final idx = noQuery.toLowerCase().indexOf(marker);
-    if (idx >= 0) {
-      final rest = noQuery.substring(idx + marker.length);
-      final seg = rest.split('/').firstWhere(
-            (s) => s.isNotEmpty,
-            orElse: () => '',
-          );
-      if (seg.isNotEmpty) return seg;
+  /// Kendisi ya da `parent_item_key` zincirindeki herhangi bir atası
+  /// `active = false` olan satırları atar (web `PtbDbMenuLoader.visibleMenuRows`
+  /// ile aynı). Üst satırı hiç olmayan (yetim) satır kalır.
+  static List<Map<String, dynamic>> visibleRows(
+    List<Map<String, dynamic>> rows,
+  ) {
+    final byKey = {for (final r in rows) r['item_key'] as String: r};
+    bool visible(Map<String, dynamic> row) {
+      final seen = <String>{};
+      Map<String, dynamic>? r = row;
+      while (r != null && seen.add(r['item_key'] as String)) {
+        if (r['active'] == false) return false;
+        r = byKey[r['parent_item_key']];
+      }
+      return true;
     }
-    return null;
+
+    return rows.where(visible).toList();
   }
 
-  /// Düz (filtrelenmemiş) menü satırlarını getir — cache-first.
-  Future<List<MenuItem>> _loadFlat(
+  /// Ham (pasifler dahil, filtrelenmemiş) menü satırları — rol ve kiracıdan
+  /// bağımsız; filtre her yüklemede uygulanır.
+  Future<List<Map<String, dynamic>>> _loadRows(
     String platformId, {
     bool forceRefresh = false,
   }) async {
-    final key = _cacheKey(platformId);
-
-    if (!forceRefresh) {
-      try {
-        final cached = await _cacheManager.get<List<dynamic>>(key);
-        if (cached != null) {
-          return cached
-              .map((e) => MenuItem.fromJson(Map<String, dynamic>.from(e as Map)))
-              .toList();
-        }
-      } catch (e) {
-        Logger.warning('Menu cache parse failed: $e');
-        await _cacheManager.delete(key);
-      }
-    }
-
     try {
-      final response = await _supabase
-          .from(_table)
-          .select()
-          .eq('platform_id', platformId)
-          .eq('active', true)
-          .order('sort_order', ascending: true);
-
-      final rows = (response as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
-
-      // Cache ham satırlar (rol-bağımsız) — role filtreleme her yüklemede.
-      await _cacheManager.set(key, rows, ttl: _cacheTtl);
-
-      return rows.map(MenuItem.fromJson).toList();
+      return await _rows(
+        _cacheKey(platformId),
+        () => _supabase
+            .from(_table)
+            .select()
+            .eq('platform_id', platformId)
+            // Web ile aynı kapsam; `active` süzülmez (bkz. [visibleRows]).
+            .eq('app_code', '')
+            .order('sort_order', ascending: true),
+        forceRefresh: forceRefresh,
+      );
     } catch (e) {
       Logger.error('Failed to load platform menu ($platformId): $e');
       // Sessizce boş dönmüyoruz; çağıran boş menüyü ele alır ama hatayı loglar.
@@ -355,10 +447,39 @@ class MobileMenuService {
     }
   }
 
+  /// Rows kept on the device while they are fresh (30 min), else from the
+  /// server; the last known ones when the server cannot be asked.
+  Future<List<Map<String, dynamic>>> _rows(
+    String key,
+    Future<dynamic> Function() ask, {
+    required bool forceRefresh,
+  }) async {
+    List<Map<String, dynamic>> asRows(Object? value) => [
+          for (final row in value as List)
+            Map<String, dynamic>.from(row as Map),
+        ];
+    final known = await _lastKnown.read(key);
+    if (!forceRefresh &&
+        known != null &&
+        LastKnown.isFresh(known.age, _cacheTtl)) {
+      return asRows(known.value);
+    }
+    try {
+      final rows = asRows(await ask());
+      await _lastKnown.write(key, rows);
+      return rows;
+    } catch (e) {
+      if (known == null) rethrow;
+      Logger.warning('$key not renewed ($e); the last known rows are '
+          '${known.age.inMinutes} min old');
+      return asRows(known.value);
+    }
+  }
+
   /// item_key / parent_item_key eşleşmesiyle nested ağaç kur.
   ///
-  /// - Girdi sort_order sıralı varsayılır; her seviye sort_order'a göre re-sort.
-  /// - Yetim (parent'ı görünmeyen) öğeler top-level'a yükseltilir (kaybolmasın).
+  /// - Her seviye sort_order, eşitlikte item_key sırasında (web ile aynı).
+  /// - Yetim (parent satırı olmayan) öğeler top-level'a yükseltilir (kaybolmasın).
   List<MenuItem> _buildTree(List<MenuItem> flat) {
     final byKey = <String, MenuItem>{};
     final childrenOf = <String, List<MenuItem>>{};
@@ -380,13 +501,18 @@ class MobileMenuService {
       }
     }
 
+    // `remove`: a key gets its children once — a double row that is its own
+    // parent must not attach for ever.
     List<MenuItem> attach(List<MenuItem> items) {
       final result = items.map((item) {
-        final kids = childrenOf[item.itemKey];
+        final kids = childrenOf.remove(item.itemKey);
         if (kids == null || kids.isEmpty) return item;
         return item.copyWith(children: attach(kids));
       }).toList();
-      result.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      result.sort((a, b) {
+        final byOrder = a.sortOrder.compareTo(b.sortOrder);
+        return byOrder != 0 ? byOrder : a.itemKey.compareTo(b.itemKey);
+      });
       return result;
     }
 
@@ -395,8 +521,9 @@ class MobileMenuService {
 
   /// Bir platformun menü cache'ini geçersiz kıl (rol değişimi / re-login sonrası).
   Future<void> invalidateCache(String platformId) async {
-    await _cacheManager.delete(_cacheKey(platformId));
-    await _cacheManager.delete(_entityCacheKey(platformId));
+    await _lastKnown.forget(_cacheKey(platformId));
+    await _lastKnown.forget(_entityCacheKey(
+        platformId, sl<PermissionService>().scope?.tenantId));
   }
 
   // ── Admin: Menü Düzenleyici (reorder) ──────────────────────────────────────

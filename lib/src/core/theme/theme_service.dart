@@ -277,8 +277,11 @@ class ThemeService {
   /// yansıtır. Bu, kullanıcının kişisel tercihi DEĞİLDİR; bu yüzden diske
   /// KAYDEDİLMEZ (yalnız bellekteki `_settings` güncellenir + stream'e yayınlanır).
   /// Böylece kullanıcının seçtiği özel renk, storage'da korunur.
-  void applyBranding(BrandingConfig branding) {
-    final primary = branding.primary;
+  ///
+  /// [fallbackPrimary] = uygulamanın kendi marka token'ı; DB rengi NULL ya da
+  /// okunamıyorsa o kullanılır.
+  void applyBranding(BrandingConfig branding, {Color? fallbackPrimary}) {
+    final primary = branding.primary ?? fallbackPrimary;
     if (primary == null) return;
 
     // Doğrudan AppColors kullanan widget'lar da (191 adet) renklensin diye
