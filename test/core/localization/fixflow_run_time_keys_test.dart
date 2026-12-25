@@ -36,6 +36,13 @@ void main() {
     expect(fixflowAmount(minutes: 45), '45 Min.');
   });
 
+  test('a kind of maintenance is named in the language of the person', () {
+    registerFake<LocalizationService>(buildFakeLocalization(
+        overrides: {'fixflow.maintenance_type.preventive': 'Vorbeugend'}));
+    addTearDown(sl.reset);
+    expect(fixflowMaintenanceType('Preventive'), 'Vorbeugend');
+  });
+
   test('a kind of maintenance nobody has named is made readable', () {
     expect(fixflowMaintenanceType('deep_clean'), 'Deep clean');
     expect(fixflowMaintenanceType('Preventive'), 'Preventive');

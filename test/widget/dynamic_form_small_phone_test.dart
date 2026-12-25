@@ -109,6 +109,13 @@ void main() {
     });
   }
 
+  testWidgets('the button to save is at least 48 high', (tester) async {
+    // The guideline leaves out what touches the edge of the screen.
+    await show(tester, 'text', text: 1);
+    expect(tester.getSize(find.widgetWithText(AppButton, 'Save')).height,
+        greaterThanOrEqualTo(48));
+  });
+
   testWidgets('the label of a field grows with the text', (tester) async {
     double height() => tester
         .getSize(find.text('Name plate', findRichText: true).first)
