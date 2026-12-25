@@ -242,9 +242,12 @@ class DynButtonWidget extends StatelessWidget {
     }
     if (!t.startsWith('/') || t.startsWith('//')) return;
     if (ScreenResolver.canOpen(t)) {
-      Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => ScreenResolver.resolve(
-              MenuItem(itemKey: '', title: label ?? '', path: t))));
+      // Resolved once: the route builder runs again whenever the app is drawn
+      // again, and must not swap the open page for another answer.
+      final screen = ScreenResolver.resolve(
+          MenuItem(itemKey: '', title: label ?? '', path: t));
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
       return;
     }
     final web = InAppRoute.webUrlFor(t);

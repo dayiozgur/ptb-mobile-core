@@ -22,13 +22,10 @@ class _MyHrScreenState extends State<MyHrScreen> {
   final _ctrl = AsyncViewController();
 
   void _navTo(String path) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ScreenResolver.resolve(
-          MenuItem(itemKey: '', title: '', path: path),
-        ),
-      ),
-    );
+    // Resolved once: a redraw of the app must not swap the open page.
+    final screen =
+        ScreenResolver.resolve(MenuItem(itemKey: '', title: '', path: path));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
   @override
