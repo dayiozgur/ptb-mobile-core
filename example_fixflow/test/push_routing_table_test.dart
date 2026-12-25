@@ -20,6 +20,8 @@ void main() {
     expect(route({'action_url':'/fixflow/tickets/$id'}), '/fixflow/tickets/$id');
     expect(route({'type':'ACTION_REQUIRED'}), '/fixflow/approvals');
     expect(route({'type':'sla'}), '/fixflow/sla');
+    expect(route({'entity_type': 'maintenance', 'entity_id': id}),
+        '/fixflow/maintenance/$id');
   });
 
   test('every table route resolves to a screen the app can open', () {

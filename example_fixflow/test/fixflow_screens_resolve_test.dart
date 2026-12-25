@@ -59,6 +59,22 @@ void main() {
     expect(ScreenResolver.hasScreen('/fixflow/tickets/new'), isFalse);
   });
 
+  test('a maintenance, its plans and the knowledge base open their pages', () {
+    const id = '7d3c1b52-2f4e-4c55-9a51-0d6c9a1f2e10';
+    final job = ScreenResolver.resolve(item('/fixflow/maintenance/$id'));
+    expect((job as FixflowJobScreen).id, id);
+    expect(job.entityType, FixflowConstants.maintenanceEntity);
+    expect(ScreenResolver.resolve(item('/fixflow/my-plan')),
+        isA<FixflowMyPlanScreen>());
+    expect(ScreenResolver.resolve(item('/fixflow/maintenance/plans')),
+        isA<FixflowMaintenancePlansScreen>());
+    expect(ScreenResolver.resolve(item('/fixflow/kb')), isA<FixflowKbScreen>());
+    // Pages of the web that only make or change something stay there.
+    expect(ScreenResolver.hasScreen('/fixflow/maintenance/create'), isFalse);
+    expect(ScreenResolver.hasScreen('/fixflow/maintenance/plans/new'), isFalse);
+    expect(ScreenResolver.hasScreen('/fixflow/kb/new'), isFalse);
+  });
+
   test('kayıt idempotent', () {
     registerFixflowAppScreens();
     registerFixflowAppScreens();
