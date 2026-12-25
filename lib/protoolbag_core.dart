@@ -142,6 +142,7 @@ export 'src/core/connectivity/client_row_id.dart';
 export 'src/core/connectivity/client_request_attempt.dart';
 export 'src/core/connectivity/supabase_replay_dispatcher.dart';
 export 'src/presentation/shell/offline_pending_indicator.dart';
+export 'src/presentation/shell/refused_writes.dart';
 
 // Core - Reporting (Analytics)
 export 'src/core/reporting/reporting_model.dart';

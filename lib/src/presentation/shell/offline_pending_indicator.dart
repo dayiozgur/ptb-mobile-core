@@ -162,24 +162,25 @@ class _PendingSheetState extends State<_PendingSheet> {
   Widget _tile(BuildContext context, PendingOperation op) {
     final theme = Theme.of(context);
     final gaveUp = op.retryCount >= OfflineSyncService.maxRetries;
-    final label = op.data['label']?.toString();
-    final title = _t('offline.queue.kind.${op.entityType}', _kind(op));
+    final state = gaveUp
+        ? _t('offline.queue.gave_up',
+            'Could not be sent after several attempts.')
+        : op.retryCount > 0
+            ? _t('offline.queue.retrying',
+                'Will be tried again (attempt {{count}}).',
+                params: {'count': op.retryCount + 1})
+            : _t('offline.queue.waiting', 'Waiting for a connection.');
     return ListTile(
       key: Key('offline_pending_${op.id}'),
       leading: Icon(
         gaveUp ? Icons.sync_problem : Icons.schedule_send_outlined,
         color: gaveUp ? theme.colorScheme.error : theme.colorScheme.outline,
       ),
-      title: Text(label == null || label.isEmpty ? title : '$title · $label'),
+      title: Text(offlineWriteName(op)),
       subtitle: Text(
-        gaveUp
-            ? _t('offline.queue.gave_up',
-                'Could not be sent after several attempts.')
-            : op.retryCount > 0
-                ? _t('offline.queue.retrying',
-                    'Will be tried again (attempt {{count}}).',
-                    params: {'count': op.retryCount + 1})
-                : _t('offline.queue.waiting', 'Waiting for a connection.'),
+        op.typed == null ? state : '${op.typed}\n$state',
+        maxLines: 4,
+        overflow: TextOverflow.ellipsis,
       ),
       trailing: gaveUp
           ? Row(
@@ -208,23 +209,29 @@ class _PendingSheetState extends State<_PendingSheet> {
           : null,
     );
   }
-
-  /// English name of what waits, by operation type (a keyword
-  /// `offline.queue.kind.<type>` wins).
-  static String _kind(PendingOperation op) {
-    switch (op.entityType) {
-      case 'fixflow.status_transition':
-        return 'Status change';
-    }
-    switch (op.type) {
-      case PendingOperationType.create:
-      case PendingOperationType.tableInsert:
-        return 'New entry';
-      case PendingOperationType.update:
-      case PendingOperationType.genericRpc:
-        return 'Change';
-      case PendingOperationType.delete:
-        return 'Deletion';
-    }
-  }
 }
+
+/// What waits, in words: its kind, and the record it belongs to.
+String offlineWriteName(PendingOperation op) {
+  final kind = _t('offline.queue.kind.${op.entityType}', _kind(op));
+  final label = op.data['label']?.toString() ?? '';
+  return label.isEmpty ? kind : '$kind · $label';
+}
+
+/// English name by operation type (a keyword `offline.queue.kind.<type>` wins).
+String _kind(PendingOperation op) => switch (op.entityType) {
+      'fixflow.status_transition' => 'Status change',
+      'fixflow.worklog' => 'Work log',
+      'fixflow.wo_line' => 'Part or labour',
+      'fixflow.photo' => 'Photo',
+      'comment_create' => 'Comment',
+      _ => switch (op.type) {
+          PendingOperationType.create ||
+          PendingOperationType.tableInsert =>
+            'New entry',
+          PendingOperationType.update ||
+          PendingOperationType.genericRpc =>
+            'Change',
+          PendingOperationType.delete => 'Deletion',
+        },
+    };

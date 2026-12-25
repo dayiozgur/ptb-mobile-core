@@ -1395,6 +1395,13 @@ class AppLocalizations {
     'fixflow.mobile.plan.empty_message': 'Size atanmış açık iş emri ya da bakım yok.',
     'fixflow.mobile.plan.refresh_failed': 'Plan yenilenemedi. Gördüğünüz, önceki yanıttır.',
     'fixflow.mobile.kind_maintenance': 'Bakım',
+    'offline.refused.title': 'Sunucu kabul etmedi',
+    'offline.refused.copy': 'Yazdığımı kopyala',
+    'common.copied': 'Kopyalandı',
+    'offline.queue.kind.fixflow.worklog': 'Çalışma kaydı',
+    'offline.queue.kind.fixflow.wo_line': 'Parça ya da işçilik',
+    'offline.queue.kind.fixflow.photo': 'Fotoğraf',
+    'offline.queue.kind.comment_create': 'Yorum',
   };
 
   // ============================================
@@ -2768,6 +2775,13 @@ class AppLocalizations {
     'fixflow.mobile.plan.empty_message': 'No open ticket or maintenance is assigned to you.',
     'fixflow.mobile.plan.refresh_failed': 'The plan could not be refreshed. What you see is the answer from before.',
     'fixflow.mobile.kind_maintenance': 'Maintenance',
+    'offline.refused.title': 'Not accepted by the server',
+    'offline.refused.copy': 'Copy what I typed',
+    'common.copied': 'Copied',
+    'offline.queue.kind.fixflow.worklog': 'Work log',
+    'offline.queue.kind.fixflow.wo_line': 'Part or labour',
+    'offline.queue.kind.fixflow.photo': 'Photo',
+    'offline.queue.kind.comment_create': 'Comment',
   };
 
   // ============================================
@@ -4144,5 +4158,12 @@ class AppLocalizations {
     'fixflow.mobile.plan.empty_message': 'Ihnen ist kein offenes Ticket und keine offene Wartung zugewiesen.',
     'fixflow.mobile.plan.refresh_failed': 'Der Plan konnte nicht aktualisiert werden. Sie sehen die vorherige Antwort.',
     'fixflow.mobile.kind_maintenance': 'Wartung',
+    'offline.refused.title': 'Vom Server nicht angenommen',
+    'offline.refused.copy': 'Meinen Text kopieren',
+    'common.copied': 'Kopiert',
+    'offline.queue.kind.fixflow.worklog': 'Arbeitszeit',
+    'offline.queue.kind.fixflow.wo_line': 'Teil oder Arbeit',
+    'offline.queue.kind.fixflow.photo': 'Foto',
+    'offline.queue.kind.comment_create': 'Kommentar',
   };
 }
