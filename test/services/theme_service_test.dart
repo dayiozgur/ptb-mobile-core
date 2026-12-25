@@ -243,4 +243,30 @@ void main() {
       expect(settings.mode, AppThemeMode.system);
     });
   });
+
+  group('brand of the platform', () {
+    const own = Color(0xFF0D6EFD);
+    tearDown(AppColors.resetBrand);
+
+    test('a colour in the database wins', () {
+      themeService.applyBranding(const BrandingConfig(primaryColor: '#198754'),
+          fallbackPrimary: own);
+      expect(themeService.settings.customPrimaryColor, const Color(0xFF198754));
+      expect(AppColors.primary, const Color(0xFF198754));
+    });
+
+    test("without one: the app's own colour, also as the accent", () {
+      themeService.applyBranding(BrandingConfig.empty, fallbackPrimary: own);
+      expect(themeService.settings.customPrimaryColor, own);
+      expect(themeService.settings.customAccentColor, own);
+      expect(AppColors.primary, own);
+    });
+
+    test('without either: nothing changes', () {
+      final before = AppColors.primary;
+      themeService.applyBranding(BrandingConfig.empty);
+      expect(themeService.settings.customPrimaryColor, isNull);
+      expect(AppColors.primary, before);
+    });
+  });
 }
