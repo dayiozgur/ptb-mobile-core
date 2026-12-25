@@ -100,6 +100,7 @@ void main() {
   }) async {
     await tester.pumpWidget(
       MaterialApp(
+      theme: AppTheme.light,
         home: Scaffold(
           body: SingleChildScrollView(
             child: FixflowWorkOrderLinesSection(
@@ -637,6 +638,7 @@ void main() {
     Future<void> show(WidgetTester tester,
         {bool saved = true, bool mine = true}) async {
       await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
         home: Scaffold(
           body: SingleChildScrollView(
             child: FixflowWorkOrderLinesSection(

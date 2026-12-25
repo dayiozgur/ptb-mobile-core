@@ -341,9 +341,10 @@ class _FixflowWorkOrderLinesSectionState
       await showRefusedNow(context, _writeError(e),
           typed: [
             input.description,
-            input.workedMinutes != null
-                ? '${input.workedMinutes} min'
-                : '${input.quantity} ${input.unitCode}',
+            fixflowAmount(
+                minutes: input.workedMinutes,
+                quantity: input.quantity,
+                unitCode: input.unitCode),
           ].join('\n'));
       try {
         await _reloadSnapshot();
@@ -381,7 +382,7 @@ class _FixflowWorkOrderLinesSectionState
 
   static String _amount(FixflowWorkOrderLine l) => l.quantityIsDerived
       ? fixflowMinutes(l.workedMinutes ?? 0)
-      : '${NumberFormat('#,##0.####').format(l.quantity)} ${l.unitCode}';
+      : fixflowAmount(quantity: l.quantity, unitCode: l.unitCode);
 
   Future<void> _delete(FixflowWorkOrderLine line) async {
     if (_busy || _blockedOffline()) return;

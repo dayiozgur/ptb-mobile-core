@@ -400,8 +400,10 @@ class _FixflowJobScreenState extends State<FixflowJobScreen> {
         description: entry.text,
         code: job.code,
       ),
-      typed: ['${entry.minutes} min', if (entry.text.isNotEmpty) entry.text]
-          .join('\n'),
+      typed: [
+        fixflowAmount(minutes: entry.minutes),
+        if (entry.text.isNotEmpty) entry.text,
+      ].join('\n'),
       stored: ffT('fixflow.mobile.worklog_saved', 'Work logged.'),
       refused: (e) => ffT(
           'fixflow.mobile.worklog_failed', 'Work could not be logged: {error}',
@@ -738,7 +740,7 @@ class _FixflowJobScreenState extends State<FixflowJobScreen> {
       FixflowFact(ffT('fixflow.mobile.category', 'Category'), t?.categoryName),
       if (d.maintenance?.maintenanceType case final type?)
         FixflowFact(ffT('fixflow.mobile.maintenance_type', 'Type'),
-            ffT('fixflow.maintenance_type.$type', type)),
+            fixflowMaintenanceType(type)),
       if (d.maintenance?.planId case final plan?)
         Align(
           alignment: AlignmentDirectional.centerStart,

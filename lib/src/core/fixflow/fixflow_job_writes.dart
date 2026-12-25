@@ -1,11 +1,14 @@
 import 'dart:typed_data';
 
+import 'package:intl/intl.dart';
+
 import '../connectivity/held_writes.dart';
 import '../connectivity/offline_sync_service.dart';
 import '../di/service_locator.dart';
 import '../entity/entity_data_service.dart';
 import '../errors/access_errors.dart';
 import '../errors/entitlement_errors.dart';
+import '../localization/translate_or.dart';
 import '../time/app_clock.dart';
 import 'fixflow_services.dart';
 import 'fixflow_ticket_service.dart';
@@ -17,6 +20,14 @@ const String kFixflowWorklogOpType = 'fixflow.worklog';
 const String kFixflowLineOpType = 'fixflow.wo_line';
 const String kFixflowPhotoOpType = 'fixflow.photo';
 const String kFixflowFormOpType = 'fixflow.form';
+
+/// What was used, in the words of the person: `45 min`, `2 Piece` (units as the
+/// web's line grid names them).
+String fixflowAmount({int? minutes, num quantity = 0, String unitCode = ''}) =>
+    minutes != null
+        ? '$minutes ${tOr('fixflow.mobile.unit_minute_short', 'min')}'
+        : '${NumberFormat('#,##0.####').format(quantity)} '
+            '${tOr('catalog.unit.$unitCode', unitCode)}';
 
 /// What a technician writes about a job (a ticket or a maintenance): labour,
 /// parts, photos, the checklist. Each is stored now or, without a connection, kept on the
@@ -80,7 +91,10 @@ class FixflowJobWrites {
             .substring(0, 10),
         if (text.isNotEmpty) 'description': text,
       },
-      typed: ['$minutes min', if (text.isNotEmpty) text].join('\n'),
+      typed: [
+        fixflowAmount(minutes: minutes),
+        if (text.isNotEmpty) text,
+      ].join('\n'),
     );
   }
 
@@ -105,9 +119,10 @@ class FixflowJobWrites {
         },
         typed: [
           line.description,
-          line.workedMinutes != null
-              ? '${line.workedMinutes} min'
-              : '${line.quantity} ${line.unitCode}',
+          fixflowAmount(
+              minutes: line.workedMinutes,
+              quantity: line.quantity,
+              unitCode: line.unitCode),
         ].join('\n'),
       );
 

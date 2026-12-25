@@ -85,6 +85,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
       home: MediaQuery(
         data: MediaQueryData(size: size, textScaler: TextScaler.linear(text)),
         child: FixflowMyPlanScreen(clock: () => now),
@@ -204,7 +205,7 @@ void main() {
     when(() => service.load()).thenAnswer((_) async => plan([job('a')]));
     FixflowServices.override(
         tickets: _MockTickets(), workRequests: _MockRequests());
-    await tester.pumpWidget(const MaterialApp(home: FixflowDashboardScreen()));
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.light, home: const FixflowDashboardScreen()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('My plan'));
     await tester.pumpAndSettle();

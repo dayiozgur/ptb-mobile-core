@@ -59,11 +59,6 @@ class _FixflowMaintenanceListScreenState
     }
   }
 
-  String _typeLabel(String? type) {
-    if (type == null || type.isEmpty) return '';
-    return ffT('fixflow.maintenance_type.$type', type);
-  }
-
   @override
   Widget build(BuildContext context) {
     final now = (widget.clock ?? DateTime.now)();
@@ -153,7 +148,7 @@ class _FixflowMaintenanceListScreenState
               subtitle: Text(
                 [
                   m.displayCode,
-                  _typeLabel(m.maintenanceType),
+                  fixflowMaintenanceType(m.maintenanceType),
                   if (when != null) fixflowDate(when),
                 ].where((s) => s.isNotEmpty).join(' · '),
                 style: late

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/connectivity/connectivity_service.dart';
 import '../../core/connectivity/offline_sync_service.dart';
 import '../../core/di/service_locator.dart';
+import '../../core/entity/entity_status_labels.dart';
 import '../../core/fixflow/fixflow_models.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/priority/priority_model.dart';
@@ -36,6 +37,16 @@ String fixflowPriorityLabel(String? code, String? name) {
   final t = ffRaw(key);
   if (t.isNotEmpty && t != key) return t;
   return name ?? code ?? '';
+}
+
+/// Kind of a maintenance in words; the column is free text, so a code nobody
+/// has named is only made readable (web `maintenanceTypeLabel`).
+String fixflowMaintenanceType(String? type) {
+  final code = (type ?? '').trim();
+  return code.isEmpty
+      ? ''
+      : ffT('fixflow.maintenance_type.${code.toLowerCase()}',
+          EntityStatusLabels.humanize(code));
 }
 
 /// `dd.MM.yyyy` in the zone of the workspace (a calendar day as it is).

@@ -59,7 +59,7 @@ void main() {
   });
 
   Future<void> show(WidgetTester tester, Widget page) async {
-    await tester.pumpWidget(MaterialApp(home: page));
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.light, home: page));
     await tester.pumpAndSettle();
   }
 
@@ -373,6 +373,7 @@ void main() {
         FixflowKbArticleScreen(articleId: 'a1', clock: clock),
       ]) {
         await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
           key: UniqueKey(),
           home: MediaQuery.withClampedTextScaling(
               minScaleFactor: scale, maxScaleFactor: scale, child: page),

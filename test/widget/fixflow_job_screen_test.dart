@@ -150,6 +150,7 @@ void main() {
 
   Future<void> show(WidgetTester tester, {FixflowPhotoPicker? picker}) async {
     await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
       home: FixflowJobScreen(
           entityType: maintenance, id: 'm1', photoPicker: picker),
     ));
@@ -584,6 +585,7 @@ void main() {
       when(() => sheets.canManage()).thenAnswer((_) async => true);
       waiting = [held(kFixflowWorklogOpType, 'b', typed: '20 min')];
       await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
         home: MediaQuery.withClampedTextScaling(
           minScaleFactor: scale,
           maxScaleFactor: scale,
