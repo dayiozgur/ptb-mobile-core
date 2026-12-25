@@ -467,11 +467,17 @@ export 'src/presentation/fixflow/fixflow_common.dart';
 export 'src/presentation/fixflow/fixflow_dashboard_screen.dart';
 export 'src/presentation/fixflow/fixflow_my_plan_screen.dart';
 export 'src/presentation/widgets/feedback/saved_answer_banner.dart';
+export 'src/presentation/widgets/feedback/answer_view.dart';
 export 'src/presentation/fixflow/fixflow_ticket_list_screen.dart';
+export 'src/presentation/fixflow/fixflow_checklist_screen.dart';
+export 'src/presentation/fixflow/fixflow_job_dialogs.dart';
+export 'src/presentation/fixflow/fixflow_job_screen.dart';
 export 'src/presentation/fixflow/fixflow_ticket_detail_screen.dart';
 export 'src/presentation/fixflow/fixflow_work_order_lines_section.dart';
 export 'src/presentation/fixflow/fixflow_work_request_screens.dart';
 export 'src/presentation/fixflow/fixflow_maintenance_list_screen.dart';
+export 'src/presentation/fixflow/fixflow_maintenance_plan_screens.dart';
+export 'src/presentation/fixflow/fixflow_kb_screens.dart';
 export 'src/presentation/fixflow/fixflow_screens.dart';
 // Protoolbag Ofis — approvals inbox (agents' proposals, results to review,
 // hand-overs); the app binds `/office/approvals` + `/office/review` and the

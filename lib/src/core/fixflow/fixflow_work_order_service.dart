@@ -293,24 +293,26 @@ class FixflowWorkOrderService {
 
   /// Changes the amount of a line: [value] is the quantity, or the MINUTES
   /// of a labour line with worked minutes (the database derives the hours).
-  /// A refused write (locked sheet, not the author) comes back as no row →
-  /// rejects.
+  /// Only while the line still says what [line] says: an amount somebody else
+  /// changed meanwhile is not overwritten. That, and a refused write (locked
+  /// sheet, not the author), comes back as no row → rejects.
   Future<FixflowWorkOrderLine> updateQuantity(
     FixflowWorkOrderLine line,
     double value,
   ) async {
-    final patch = line.quantityIsDerived
-        ? {'worked_minutes': value.round()}
-        : {'quantity': value};
+    final (column, before, after) = line.quantityIsDerived
+        ? ('worked_minutes', line.workedMinutes as num, value.round() as num)
+        : ('quantity', line.quantity as num, value as num);
     final res = await _supabase
         .from('fixflow_work_order_lines')
-        .update(patch)
+        .update({column: after})
         .eq('id', line.id)
+        .eq(column, before)
         .select('*');
     final rows = res as List;
     final saved = rows.isEmpty ? null : FixflowWorkOrderLine.tryParse(rows[0]);
     if (saved == null) {
-      throw StateError('work order line not found or not permitted');
+      throw StateError('work order line changed meanwhile, or not permitted');
     }
     return saved;
   }

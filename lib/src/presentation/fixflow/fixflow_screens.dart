@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../core/fixflow/fixflow_models.dart';
 import '../../core/menu/menu_item.dart';
 import '../shell/screen_resolver.dart';
 import '../shell/workflow/approvals_inbox_screen.dart';
 import 'fixflow_dashboard_screen.dart';
+import 'fixflow_job_screen.dart';
+import 'fixflow_kb_screens.dart';
 import 'fixflow_maintenance_list_screen.dart';
+import 'fixflow_maintenance_plan_screens.dart';
 import 'fixflow_my_plan_screen.dart';
 import 'fixflow_ticket_detail_screen.dart';
 import 'fixflow_ticket_list_screen.dart';
@@ -37,6 +41,10 @@ Widget? fixflowResolve(MenuItem item) {
       return const FixflowWorkRequestCreateScreen();
     case '/fixflow/maintenance':
       return const FixflowMaintenanceListScreen();
+    case '/fixflow/maintenance/plans':
+      return const FixflowMaintenancePlansScreen();
+    case '/fixflow/kb':
+      return const FixflowKbScreen();
     case '/fixflow/sla':
       return const FixflowTicketListScreen(slaMode: true);
     case '/fixflow/approvals':
@@ -44,16 +52,33 @@ Widget? fixflowResolve(MenuItem item) {
       return const ApprovalsInboxScreen();
   }
 
-  // Bildirim deep-link'i: /fixflow/tickets/<id|code> (EF action_url).
-  const prefix = '/fixflow/tickets/';
-  if (p.startsWith(prefix)) {
-    final rest = path.split('?').first.substring(prefix.length);
-    final id = rest.split('/').firstWhere((s) => s.isNotEmpty, orElse: () => '');
-    if (id.isNotEmpty && id.toLowerCase() != 'new') {
-      return FixflowTicketDetailScreen(ticketId: id);
-    }
+  // A notification or a link to one record.
+  if (_idAfter('/fixflow/tickets/', path) case final id?) {
+    return FixflowTicketDetailScreen(ticketId: id);
+  }
+  if (_idAfter('/fixflow/maintenance/plans/', path) case final id?) {
+    return FixflowMaintenancePlanScreen(planId: id);
+  }
+  if (_idAfter('/fixflow/kb/', path) case final id?) {
+    return FixflowKbArticleScreen(articleId: id);
+  }
+  if (_idAfter('/fixflow/maintenance/', path) case final id?) {
+    return FixflowJobScreen(
+        entityType: FixflowConstants.maintenanceEntity, id: id);
   }
   return null;
+}
+
+/// The id (or code) in [path] behind [prefix]; null = none, or one of the
+/// web's own pages there (`create`, `plans`, ...).
+String? _idAfter(String prefix, String path) {
+  final p = path.split('?').first;
+  if (!p.toLowerCase().startsWith(prefix)) return null;
+  final id = p
+      .substring(prefix.length)
+      .split('/')
+      .firstWhere((s) => s.isNotEmpty, orElse: () => '');
+  return const {'', 'new', 'create', 'plans'}.contains(id.toLowerCase()) ? null : id;
 }
 
 bool _registered = false;

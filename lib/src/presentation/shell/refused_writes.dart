@@ -34,6 +34,40 @@ Future<void> showRefusedWrites(
   }
 }
 
+/// The server refused what was just entered: the reason, and what was typed,
+/// still there to copy. Without a text one line at the bottom is enough.
+Future<void> showRefusedNow(BuildContext context, String message,
+    {String? typed}) async {
+  if ((typed ?? '').trim().isEmpty) {
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(message)));
+    return;
+  }
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(message),
+          const SizedBox(height: 8),
+          _TypedText(typed!.trim(), copyKey: const Key('refused_now_copy')),
+        ],
+      ),
+      actions: [
+        TextButton(
+          key: const Key('refused_now_close'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(tOr('common.close', 'Close')),
+        ),
+      ],
+    ),
+  );
+}
+
 class _RefusedWritesDialog extends StatelessWidget {
   const _RefusedWritesDialog(this.refused);
 
@@ -69,38 +103,51 @@ class _Refused extends StatelessWidget {
   final RejectedOperation refused;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final typed = refused.typed!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(offlineWriteName(refused.operation),
-            style: theme.textTheme.titleSmall),
-        const SizedBox(height: 4),
-        Text(refused.message),
-        const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(8),
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(offlineWriteName(refused.operation),
+              style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 4),
+          Text(refused.message),
+          const SizedBox(height: 8),
+          _TypedText(refused.typed!,
+              copyKey: ValueKey('refused_copy_${refused.operation.id}')),
+        ],
+      );
+}
+
+/// What a person typed, with a button that copies it.
+class _TypedText extends StatelessWidget {
+  const _TypedText(this.text, {required this.copyKey});
+
+  final String text;
+  final Key copyKey;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: SelectableText(text),
           ),
-          child: SelectableText(typed),
-        ),
-        TextButton.icon(
-          key: ValueKey('refused_copy_${refused.operation.id}'),
-          icon: const Icon(Icons.copy_outlined),
-          label: Text(tOr('offline.refused.copy', 'Copy what I typed')),
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: typed));
-            if (!context.mounted) return;
-            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                SnackBar(content: Text(tOr('common.copied', 'Copied'))));
-          },
-        ),
-      ],
-    );
-  }
+          TextButton.icon(
+            key: copyKey,
+            icon: const Icon(Icons.copy_outlined),
+            label: Text(tOr('offline.refused.copy', 'Copy what I typed')),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: text));
+              if (!context.mounted) return;
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                  SnackBar(content: Text(tOr('common.copied', 'Copied'))));
+            },
+          ),
+        ],
+      );
 }

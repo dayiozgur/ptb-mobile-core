@@ -3,11 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/connectivity/offline_sync_service.dart';
+import '../../core/fixflow/fixflow_job_writes.dart';
+import '../../core/fixflow/fixflow_models.dart';
 import '../../core/fixflow/fixflow_services.dart';
 import '../../core/fixflow/fixflow_work_order_models.dart';
 import '../../core/fixflow/fixflow_work_order_service.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/time/app_clock.dart';
+import '../shell/refused_writes.dart';
 import 'fixflow_common.dart';
+import 'fixflow_job_dialogs.dart';
 
 /// Money text: `1,234.50 TRY` (the sheet currency; amounts come from the DB).
 String fixflowMoney(double amount, String currency) =>
@@ -78,8 +84,8 @@ String _invalidMessage(String code) {
   }
 }
 
-/// **Parts & labour** section of the ticket detail — the mobile side of the
-/// web work-order tab. Lists the lines of the ticket's sheet, adds a line
+/// **Parts & labour** of a job (a ticket or a maintenance) — the mobile side of
+/// the web work-order tab. Lists the lines of the job's sheet, adds a line
 /// (catalogue search with the price-list price, or free text), changes the
 /// quantity, deletes, and shows the totals the database computed.
 ///
@@ -87,20 +93,38 @@ String _invalidMessage(String code) {
 /// - read-only when the sheet is not `open` (ready / invoiced / not billable);
 /// - add: `fixflow.workorder.manage` or the ticket assignee;
 /// - change / delete: manage or the author of the line;
+/// - prices and totals only for somebody who may set them
+///   (`fixflow.workorder.manage`; there is no right of its own for reading a
+///   sale price); a technician enters what was used and for how long;
 /// - cost totals only appear when the cost view returns a row
 ///   (`fixflow.cost.view`).
 ///
-/// Writes are direct table writes like worklogs / photos: not queued, and
-/// refused with the offline message when the device is offline. While the
-/// work-order tables are not applied (expand-before-apply) the section
-/// renders nothing.
+/// A new line is kept on the phone without a connection ([FixflowJobWrites]);
+/// changing or deleting a stored one, and the catalogue, need one. While the
+/// work-order tables are not applied (expand-before-apply) the section renders
+/// nothing.
 class FixflowWorkOrderLinesSection extends StatefulWidget {
-  /// The ticket the sheet hangs on.
+  /// The job the sheet hangs on, and its kind.
   final String ticketId;
+  final String entityType;
 
   /// `tickets.assigned_to` — the assignee may add lines without the
   /// manage permission (row rule `fixflow_wo_lines_ins`).
   final String? assignedTo;
+
+  /// The job is mine (a maintenance belongs to a staff member, not to a
+  /// profile).
+  final bool isMine;
+
+  /// The job as people call it (`TKT-0007`), for the list of what waits.
+  final String? code;
+
+  /// The page shows an old answer: the sheet cannot be read now.
+  final bool saved;
+
+  /// Lines of this phone that are not sent yet, and who hears of a new one.
+  final List<PendingOperation> waiting;
+  final VoidCallback? onHeld;
 
   /// Device offline check (default: the shared FixFlow connectivity check).
   final bool Function()? isOffline;
@@ -108,7 +132,13 @@ class FixflowWorkOrderLinesSection extends StatefulWidget {
   const FixflowWorkOrderLinesSection({
     super.key,
     required this.ticketId,
+    this.entityType = FixflowConstants.ticketEntity,
     this.assignedTo,
+    this.isMine = false,
+    this.code,
+    this.saved = false,
+    this.waiting = const [],
+    this.onHeld,
     this.isOffline,
   });
 
@@ -128,7 +158,7 @@ class _FixflowWorkOrderLinesSectionState
 
   FixflowWorkOrderService get _svc => FixflowServices.workOrders;
 
-  bool get _offline => (widget.isOffline ?? fixflowIsOffline)();
+  bool get _offline => widget.saved || (widget.isOffline ?? fixflowIsOffline)();
 
   @override
   void initState() {
@@ -139,18 +169,29 @@ class _FixflowWorkOrderLinesSectionState
   @override
   void didUpdateWidget(FixflowWorkOrderLinesSection old) {
     super.didUpdateWidget(old);
-    if (old.ticketId != widget.ticketId) _load();
+    // Another job, the connection is back, or a waiting line was sent.
+    if (old.ticketId != widget.ticketId ||
+        old.saved != widget.saved ||
+        widget.waiting.length < old.waiting.length) {
+      _load();
+    }
   }
 
   Future<void> _load() async {
+    if (widget.saved) {
+      setState(() => _loading = false);
+      return;
+    }
     setState(() {
-      _loading = true;
+      _loading = _snap == null;
       _error = null;
     });
     try {
       final svc = _svc;
       final results = await Future.wait<Object?>([
-        svc.load(widget.ticketId),
+        widget.entityType == FixflowConstants.ticketEntity
+            ? svc.load(widget.ticketId)
+            : svc.load(widget.ticketId, entityType: widget.entityType),
         svc.canManage(),
       ]);
       if (!mounted) return;
@@ -181,22 +222,24 @@ class _FixflowWorkOrderLinesSectionState
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  /// Direct writes need a connection (same rule as worklogs / photos).
-  bool _blockedOffline() {
-    if (_offline) {
+  /// Changing or deleting a stored line needs a connection; a new one only a
+  /// place to wait.
+  bool _blockedOffline({bool adding = false}) {
+    if (_offline && !(adding && FixflowServices.writes.canHold)) {
       _snack(fixflowOfflineWriteMessage());
       return true;
     }
     return false;
   }
 
-  bool get _isAssignee {
-    final uid = _svc.userId;
-    return uid != null && widget.assignedTo == uid;
-  }
+  bool get _isAssignee =>
+      widget.isMine ||
+      widget.assignedTo != null && widget.assignedTo == _svc.userId;
 
+  /// Without a connection the state of the sheet may be unknown; the server
+  /// decides when the line gets there.
   bool get _canAdd => FixflowWorkOrderRules.canAdd(
-        sheetOpen: _snap?.order.isOpen ?? false,
+        sheetOpen: _snap?.order.isOpen ?? _offline,
         canManage: _canManage,
         isAssignee: _isAssignee,
       );
@@ -225,18 +268,20 @@ class _FixflowWorkOrderLinesSectionState
     );
   }
 
-  Future<void> _run(Future<void> Function() work, String doneMsg) async {
+  /// [why] looks at the sheet as it is now for the reason of a refusal.
+  Future<void> _run(Future<void> Function() work, String doneMsg,
+      {String? Function()? why}) async {
     setState(() => _busy = true);
     try {
       await work();
       await _reloadSnapshot();
       _snack(doneMsg);
     } catch (e) {
-      _snack(_writeError(e));
       // The sheet may have been locked meanwhile: show the real state.
       try {
         await _reloadSnapshot();
       } catch (_) {}
+      _snack(why?.call() ?? _writeError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -246,7 +291,10 @@ class _FixflowWorkOrderLinesSectionState
     if (_busy || _blockedOffline()) return;
     setState(() => _busy = true);
     try {
-      final order = await _svc.openSheet(widget.ticketId);
+      final order = widget.entityType == FixflowConstants.ticketEntity
+          ? await _svc.openSheet(widget.ticketId)
+          : await _svc.openSheet(widget.ticketId,
+              entityType: widget.entityType);
       if (!mounted) return;
       setState(() => _snap = FixflowWorkOrderSnapshot(order: order));
     } catch (e) {
@@ -257,21 +305,52 @@ class _FixflowWorkOrderLinesSectionState
   }
 
   Future<void> _add() async {
+    if (_busy || _blockedOffline(adding: true)) return;
     final snap = _snap;
-    if (snap == null || _busy || _blockedOffline()) return;
     final input = await showDialog<FixflowWorkOrderLineInput>(
       context: context,
+      barrierDismissible: false, // a tap beside it must not lose the entry
       builder: (_) => _AddLineDialog(
         service: _svc,
-        currency: snap.order.currency,
-        sortOrder: snap.lines.length,
+        currency: snap?.order.currency,
+        sortOrder: (snap?.lines.length ?? 0) + widget.waiting.length,
+        showPrices: _canManage,
+        offline: _offline,
       ),
     );
-    if (input == null) return;
-    await _run(
-      () => _svc.addLine(snap.order.id, input),
-      ffT('fixflow.mobile.wo_line_added', 'Line added.'),
-    );
+    if (input == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final held = await FixflowServices.writes.addLine(
+        entityType: widget.entityType,
+        id: widget.ticketId,
+        line: input,
+        workOrderId: snap?.order.id,
+        code: widget.code,
+      );
+      if (held) {
+        _snack(ffT('fixflow.mobile.entry_kept',
+            'Kept on this phone. It is sent when there is a connection.'));
+        widget.onHeld?.call();
+      } else {
+        _snack(ffT('fixflow.mobile.wo_line_added', 'Line added.'));
+        await _reloadSnapshot();
+      }
+    } catch (e) {
+      if (!mounted) return;
+      await showRefusedNow(context, _writeError(e),
+          typed: [
+            input.description,
+            input.workedMinutes != null
+                ? '${input.workedMinutes} min'
+                : '${input.quantity} ${input.unitCode}',
+          ].join('\n'));
+      try {
+        await _reloadSnapshot();
+      } catch (_) {}
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _editQuantity(FixflowWorkOrderLine line) async {
@@ -289,8 +368,20 @@ class _FixflowWorkOrderLinesSectionState
     await _run(
       () => _svc.updateQuantity(line, value),
       ffT('fixflow.mobile.wo_line_updated', 'Line updated.'),
+      why: () {
+        final now = _snap?.lines.where((l) => l.id == line.id).firstOrNull;
+        return now == null || _amount(now) == _amount(line)
+            ? null
+            : ffT('fixflow.mobile.wo_amount_moved',
+                'Somebody else changed this amount meanwhile: {amount}. Nothing was overwritten.',
+                params: {'amount': _amount(now)});
+      },
     );
   }
+
+  static String _amount(FixflowWorkOrderLine l) => l.quantityIsDerived
+      ? fixflowMinutes(l.workedMinutes ?? 0)
+      : '${NumberFormat('#,##0.####').format(l.quantity)} ${l.unitCode}';
 
   Future<void> _delete(FixflowWorkOrderLine line) async {
     if (_busy || _blockedOffline()) return;
@@ -328,15 +419,16 @@ class _FixflowWorkOrderLinesSectionState
   @override
   Widget build(BuildContext context) {
     if (_hidden) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final title = ffT('fixflow.mobile.wo_lines', 'Parts & labour');
-
-    Widget header({Widget? trailing}) => Row(
-          children: [
-            Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
-            if (trailing != null) trailing,
-          ],
+    Widget header({Widget? trailing}) =>
+        FixflowSectionHeader(ffT('fixflow.mobile.wo_lines', 'Parts & labour'),
+            action: trailing);
+    Widget addButton() => TextButton.icon(
+          key: const Key('fixflow_wo_add_line'),
+          onPressed: _busy ? null : _add,
+          icon: const Icon(Icons.add),
+          label: Text(ffT('fixflow.mobile.wo_add_line', 'Add line')),
         );
+    final waiting = [for (final op in widget.waiting) FixflowWaitingRow(op)];
 
     if (_loading) {
       return Padding(
@@ -371,6 +463,17 @@ class _FixflowWorkOrderLinesSectionState
     }
 
     final snap = _snap;
+    if (snap == null && _offline) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header(trailing: _canAdd ? addButton() : null),
+          FixflowNote(ffT('fixflow.mobile.needs_connection',
+              'This is shown when there is a connection.')),
+          ...waiting,
+        ],
+      );
+    }
     if (snap == null) {
       final canOpen = _canManage || _isAssignee;
       return Column(
@@ -388,12 +491,14 @@ class _FixflowWorkOrderLinesSectionState
                   )
                 : null,
           ),
-          _muted(
-            ffT(
-              'fixflow.mobile.wo_not_started',
-              'No parts or labour recorded yet.',
+          if (waiting.isEmpty)
+            _muted(
+              ffT(
+                'fixflow.mobile.wo_not_started',
+                'No parts or labour recorded yet.',
+              ),
             ),
-          ),
+          ...waiting,
         ],
       );
     }
@@ -403,14 +508,7 @@ class _FixflowWorkOrderLinesSectionState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         header(
-          trailing: _canAdd
-              ? TextButton.icon(
-                  key: const Key('fixflow_wo_add_line'),
-                  onPressed: _busy ? null : _add,
-                  icon: const Icon(Icons.add),
-                  label: Text(ffT('fixflow.mobile.wo_add_line', 'Add line')),
-                )
-              : null,
+          trailing: _canAdd ? addButton() : null,
         ),
         if (!order.isOpen)
           _muted(
@@ -429,10 +527,11 @@ class _FixflowWorkOrderLinesSectionState
             ),
             key: const Key('fixflow_wo_view_only'),
           ),
-        if (snap.lines.isEmpty)
+        if (snap.lines.isEmpty && waiting.isEmpty)
           _muted(ffT('fixflow.mobile.wo_empty', 'No lines yet.'))
         else
           ...snap.lines.map((l) => _lineTile(l, order.currency)),
+        ...waiting,
         if (snap.totals != null) _totals(snap.totals!),
         if (snap.cost != null) _cost(snap.cost!),
       ],
@@ -440,50 +539,44 @@ class _FixflowWorkOrderLinesSectionState
   }
 
   Widget _lineTile(FixflowWorkOrderLine l, String currency) {
-    final theme = Theme.of(context);
-    final canChange = _canChange(l);
-    final qty = l.quantityIsDerived
-        ? fixflowMinutes(l.workedMinutes ?? 0)
-        : '${NumberFormat('#,##0.####').format(l.quantity)} ${l.unitCode}';
-    final detail = [
-      _typeLabel(l.lineType),
-      '$qty × ${fixflowMoney(l.unitPrice, currency)}',
-      if (l.taxRatePercent > 0)
-        '${NumberFormat('#,##.##').format(l.taxRatePercent)}%',
-      if (!l.billable) ffT('fixflow.mobile.wo_not_billable', 'Not billable'),
-    ].join(' · ');
+    final qty = _amount(l);
     return ListTile(
       key: Key('fixflow_wo_line_${l.id}'),
-      dense: true,
       contentPadding: EdgeInsets.zero,
       leading: Icon(
         l.isLabour ? Icons.engineering_outlined : Icons.build_outlined,
       ),
       title: Text(l.description),
-      subtitle: Text(detail),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            fixflowMoney(l.lineTotal, currency),
-            style: theme.textTheme.bodyMedium,
-          ),
-          if (canChange) ...[
-            IconButton(
-              key: Key('fixflow_wo_edit_${l.id}'),
-              tooltip: ffT('fixflow.mobile.wo_edit_qty', 'Change quantity'),
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: _busy ? null : () => _editQuantity(l),
+      subtitle: Text([
+        _typeLabel(l.lineType),
+        _canManage
+            ? '$qty × ${fixflowMoney(l.unitPrice, currency)}'
+                ' = ${fixflowMoney(l.lineTotal, currency)}'
+            : qty,
+        if (l.performedOn case final day?) fixflowDate(DateTime.tryParse(day)),
+        if (_canManage && l.taxRatePercent > 0)
+          '${NumberFormat('#,##.##').format(l.taxRatePercent)}%',
+        if (!l.billable) ffT('fixflow.mobile.wo_not_billable', 'Not billable'),
+      ].join(' · ')),
+      trailing: !_canChange(l)
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: Key('fixflow_wo_edit_${l.id}'),
+                  tooltip: ffT('fixflow.mobile.wo_edit_qty', 'Change quantity'),
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: _busy ? null : () => _editQuantity(l),
+                ),
+                IconButton(
+                  key: Key('fixflow_wo_delete_${l.id}'),
+                  tooltip: ffT('fixflow.mobile.wo_delete', 'Delete line'),
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: _busy ? null : () => _delete(l),
+                ),
+              ],
             ),
-            IconButton(
-              key: Key('fixflow_wo_delete_${l.id}'),
-              tooltip: ffT('fixflow.mobile.wo_delete', 'Delete line'),
-              icon: const Icon(Icons.delete_outline),
-              onPressed: _busy ? null : () => _delete(l),
-            ),
-          ],
-        ],
-      ),
     );
   }
 
@@ -508,24 +601,27 @@ class _FixflowWorkOrderLinesSectionState
       padding: const EdgeInsets.only(top: AppSpacing.sm),
       child: Column(
         children: [
-          _row(
-            ffT('fixflow.mobile.wo_total_parts', 'Parts (net)'),
-            fixflowMoney(t.partsNet, t.currency),
-          ),
-          _row(
-            ffT('fixflow.mobile.wo_total_labour', 'Labour (net)'),
-            fixflowMoney(t.labourNet, t.currency),
-          ),
+          if (_canManage) ...[
+            _row(
+              ffT('fixflow.mobile.wo_total_parts', 'Parts (net)'),
+              fixflowMoney(t.partsNet, t.currency),
+            ),
+            _row(
+              ffT('fixflow.mobile.wo_total_labour', 'Labour (net)'),
+              fixflowMoney(t.labourNet, t.currency),
+            ),
+          ],
           _row(
             ffT('fixflow.mobile.wo_total_minutes', 'Labour time'),
             fixflowMinutes(t.labourMinutes),
           ),
-          _row(
-            ffT('fixflow.mobile.wo_total_grand', 'Total (incl. tax)'),
-            fixflowMoney(t.grandTotal, t.currency),
-            bold: true,
-            key: const Key('fixflow_wo_grand_total'),
-          ),
+          if (_canManage)
+            _row(
+              ffT('fixflow.mobile.wo_total_grand', 'Total (incl. tax)'),
+              fixflowMoney(t.grandTotal, t.currency),
+              bold: true,
+              key: const Key('fixflow_wo_grand_total'),
+            ),
         ],
       ),
     );
@@ -643,13 +739,22 @@ class _QuantityDialogState extends State<_QuantityDialog> {
 /// unit from the price list) or free text, quantity (minutes for labour).
 class _AddLineDialog extends StatefulWidget {
   final FixflowWorkOrderService service;
-  final String currency;
+
+  /// Null = the sheet is not known (no connection).
+  final String? currency;
   final int sortOrder;
+
+  /// The person may see and set prices. Without it the price of a catalogue
+  /// item is put in by the price list, the price of a free text by the office.
+  final bool showPrices;
+  final bool offline;
 
   const _AddLineDialog({
     required this.service,
     required this.currency,
     required this.sortOrder,
+    required this.showPrices,
+    required this.offline,
   });
 
   @override
@@ -664,6 +769,7 @@ class _AddLineDialogState extends State<_AddLineDialog> {
   final _tax = TextEditingController(text: '0');
 
   String _type = FixflowLineType.part;
+  DateTime _day = AppClock.todayDate();
   FixflowCatalogItem? _item;
   FixflowResolvedPrice? _resolved;
   bool _noPrice = false;
@@ -725,6 +831,8 @@ class _AddLineDialogState extends State<_AddLineDialog> {
   }
 
   Future<void> _pick(FixflowCatalogItem item) async {
+    final currency = widget.currency;
+    if (currency == null) return;
     setState(() {
       _item = item;
       _type = item.lineType;
@@ -736,7 +844,7 @@ class _AddLineDialogState extends State<_AddLineDialog> {
     final qty = _quantityForPrice();
     final price = await widget.service.resolvePrice(
       item.id,
-      currency: widget.currency,
+      currency: currency,
       quantity: qty,
     );
     if (!mounted || _item?.id != item.id) return;
@@ -745,7 +853,7 @@ class _AddLineDialogState extends State<_AddLineDialog> {
       // Price list first; labour falls back to the list price like the web;
       // otherwise the person types the price.
       final unit = price?.unitPrice ??
-          (_labour && item.currency == widget.currency ? item.listPrice : null);
+          (_labour && item.currency == currency ? item.listPrice : null);
       _noPrice = unit == null;
       _price.text = unit == null ? '' : NumberFormat('0.####').format(unit);
       _tax.text = NumberFormat('0.##').format(price?.taxRatePercent ?? 0);
@@ -782,6 +890,7 @@ class _AddLineDialogState extends State<_AddLineDialog> {
     final FixflowWorkOrderLineInput input;
     if (_labour) {
       input = FixflowWorkOrderLineInput.labour(
+        performedOn: DateFormat('yyyy-MM-dd').format(_day),
         description: description.trim(),
         minutes: minutes!,
         hourlyRate: price,
@@ -836,28 +945,32 @@ class _AddLineDialogState extends State<_AddLineDialog> {
                 },
               ),
               const SizedBox(height: AppSpacing.sm),
-              TextField(
-                key: const Key('fixflow_wo_search'),
-                controller: _search,
-                onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  labelText: ffT(
-                    'fixflow.mobile.wo_search',
-                    'Search the catalogue',
+              if (widget.offline)
+                _hint(ffT('fixflow.mobile.wo_catalogue_offline',
+                    'The catalogue needs a connection. Write what was used.'))
+              else
+                TextField(
+                  key: const Key('fixflow_wo_search'),
+                  controller: _search,
+                  onChanged: _onSearchChanged,
+                  decoration: InputDecoration(
+                    labelText: ffT(
+                      'fixflow.mobile.wo_search',
+                      'Search the catalogue',
+                    ),
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searching
+                        ? const Padding(
+                            padding: EdgeInsets.all(AppSpacing.sm),
+                            child: SizedBox(
+                              width: AppSpacing.md,
+                              height: AppSpacing.md,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        : null,
                   ),
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _searching
-                      ? const Padding(
-                          padding: EdgeInsets.all(AppSpacing.sm),
-                          child: SizedBox(
-                            width: AppSpacing.md,
-                            height: AppSpacing.md,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        )
-                      : null,
                 ),
-              ),
               if (_searchFailed)
                 _hint(
                   ffT(
@@ -894,7 +1007,13 @@ class _AddLineDialogState extends State<_AddLineDialog> {
                     onDeleted: _clearItem,
                   ),
                 ),
-              if (_noPrice)
+              if (!widget.showPrices)
+                _hint(
+                  ffT('fixflow.mobile.wo_price_by_office',
+                      'You enter what was used and for how long; the office takes care of the price.'),
+                  key: const Key('fixflow_wo_price_by_office'),
+                )
+              else if (_noPrice)
                 _hint(
                   ffT(
                     'fixflow.mobile.wo_no_price',
@@ -923,30 +1042,40 @@ class _AddLineDialogState extends State<_AddLineDialog> {
                       : ffT('fixflow.mobile.wo_quantity', 'Quantity'),
                 ),
               ),
-              TextField(
-                key: const Key('fixflow_wo_price'),
-                controller: _price,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+              if (_labour)
+                FixflowDayField(
+                  key: const Key('fixflow_wo_day'),
+                  day: _day,
+                  onChanged: (d) => setState(() => _day = d),
                 ),
-                decoration: InputDecoration(
-                  labelText: _labour
-                      ? ffT(
-                          'fixflow.mobile.wo_hourly_rate', 'Hourly rate (net)')
-                      : ffT('fixflow.mobile.wo_unit_price', 'Unit price (net)'),
-                  suffixText: widget.currency,
+              if (widget.showPrices) ...[
+                TextField(
+                  key: const Key('fixflow_wo_price'),
+                  controller: _price,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: _labour
+                        ? ffT('fixflow.mobile.wo_hourly_rate',
+                            'Hourly rate (net)')
+                        : ffT(
+                            'fixflow.mobile.wo_unit_price', 'Unit price (net)'),
+                    suffixText: widget.currency,
+                  ),
                 ),
-              ),
-              TextField(
-                key: const Key('fixflow_wo_tax'),
-                controller: _tax,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+                TextField(
+                  key: const Key('fixflow_wo_tax'),
+                  controller: _tax,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText:
+                        ffT('fixflow.mobile.wo_tax_rate', 'Tax rate (%)'),
+                  ),
                 ),
-                decoration: InputDecoration(
-                  labelText: ffT('fixflow.mobile.wo_tax_rate', 'Tax rate (%)'),
-                ),
-              ),
+              ],
               if (_err != null)
                 Padding(
                   key: const Key('fixflow_wo_error'),

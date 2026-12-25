@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _MockWo extends Mock implements FixflowWorkOrderService {}
 
+class _MockWrites extends Mock implements FixflowJobWrites {}
+
 class _FakeLine extends Fake implements FixflowWorkOrderLine {}
 
 class _FakeInput extends Fake implements FixflowWorkOrderLineInput {}
@@ -482,5 +484,237 @@ void main() {
     await tester.tap(find.byKey(const Key('fixflow_wo_retry')));
     await tester.pumpAndSettle();
     expect(find.text('Filter'), findsOneWidget);
+  });
+
+  group('a technician', () {
+    /// Opens the form of a new line.
+    Future<void> open(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('fixflow_wo_add_line')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('sees what was used, not what it costs', (tester) async {
+      stubLoad(snap(), manage: false);
+      await pump(tester, assignedTo: 'me');
+      expect(find.text('Filter'), findsOneWidget);
+      expect(find.textContaining('TRY'), findsNothing);
+      expect(find.textContaining('20%'), findsNothing);
+      expect(find.text('Labour time'), findsOneWidget);
+      await open(tester);
+      expect(find.byKey(const Key('fixflow_wo_price')), findsNothing);
+      expect(find.byKey(const Key('fixflow_wo_tax')), findsNothing);
+      expect(
+          find.byKey(const Key('fixflow_wo_price_by_office')), findsOneWidget);
+    });
+
+    testWidgets('picks a catalogue item: its price goes along unseen',
+        (tester) async {
+      stubLoad(snap(), manage: false);
+      when(() => wo.searchItems(any())).thenAnswer((_) async => const [
+            FixflowCatalogItem(
+                id: 'i1',
+                code: 'F-1',
+                name: 'Oil filter',
+                itemType: 'part',
+                listPrice: 99,
+                currency: 'TRY'),
+          ]);
+      when(() => wo.resolvePrice(any(),
+              currency: any(named: 'currency'),
+              quantity: any(named: 'quantity')))
+          .thenAnswer((_) async => const FixflowResolvedPrice(
+              currency: 'TRY',
+              source: 'price_list',
+              unitPrice: 42,
+              taxRatePercent: 20,
+              unitCode: 'piece',
+              unitUnece: 'C62'));
+      when(() => wo.addLine(any(), any()))
+          .thenAnswer((_) async => line('l3', 'Oil filter'));
+      await pump(tester, assignedTo: 'me');
+      await open(tester);
+      await tester.enterText(find.byKey(const Key('fixflow_wo_search')), 'oil');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('fixflow_wo_result_i1')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('42'), findsNothing);
+      await tester.tap(find.byKey(const Key('fixflow_wo_save')));
+      await tester.pumpAndSettle();
+      final input = verify(() => wo.addLine('w1', captureAny())).captured.single
+          as FixflowWorkOrderLineInput;
+      expect(input.unitPrice, 42);
+      expect(input.taxRatePercent, 20);
+    });
+
+    testWidgets('labour: the day of the work, today unless another is chosen',
+        (tester) async {
+      stubLoad(snap(), manage: false);
+      when(() => wo.addLine(any(), any()))
+          .thenAnswer((_) async => line('l3', 'Fix', type: 'labour'));
+      await pump(tester, assignedTo: 'me');
+      Future<String?> add({bool yesterday = false}) async {
+        await open(tester);
+        await tester.tap(find.byKey(const Key('fixflow_wo_type')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Labour').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const Key('fixflow_wo_desc')), 'Fix');
+        await tester.enterText(find.byKey(const Key('fixflow_wo_qty')), '30');
+        if (yesterday) {
+          final field = tester
+              .widget<FixflowDayField>(find.byKey(const Key('fixflow_wo_day')));
+          field.onChanged(DateTime(2026, 12, 3));
+          await tester.pump();
+          expect(find.text('03.12.2026'), findsOneWidget);
+        }
+        await tester.tap(find.byKey(const Key('fixflow_wo_save')));
+        await tester.pumpAndSettle();
+        return (verify(() => wo.addLine('w1', captureAny())).captured.single
+                as FixflowWorkOrderLineInput)
+            .performedOn;
+      }
+
+      expect(await add(), AppClock.todayYmd());
+      expect(await add(yesterday: true), '2026-12-03');
+    });
+
+    testWidgets('an amount somebody else changed meanwhile is told, with it',
+        (tester) async {
+      stubLoad(snap());
+      when(() => wo.updateQuantity(any(), any()))
+          .thenThrow(StateError('changed'));
+      await pump(tester);
+      when(() => wo.snapshot(any())).thenAnswer((_) async =>
+          snap(lines: [line('l1', 'Filter', createdBy: 'me', qty: 7)]));
+      await tester.tap(find.byKey(const Key('fixflow_wo_edit_l1')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byKey(const Key('fixflow_wo_qty_field')), '3');
+      await tester.tap(find.byKey(const Key('fixflow_wo_qty_save')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('changed this amount meanwhile: 7'),
+          findsOneWidget);
+    });
+
+    testWidgets('what the server refuses is still there to copy',
+        (tester) async {
+      stubLoad(snap(), manage: false);
+      when(() => wo.addLine(any(), any())).thenThrow(const PostgrestException(
+          message: 'new row violates row-level security', code: '42501'));
+      await pump(tester, assignedTo: 'me');
+      await open(tester);
+      await tester.enterText(
+          find.byKey(const Key('fixflow_wo_desc')), '[AI-TEST] belt B-17');
+      await tester.tap(find.byKey(const Key('fixflow_wo_save')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('The sheet is locked'), findsOneWidget);
+      expect(find.textContaining('[AI-TEST] belt B-17'), findsOneWidget);
+      expect(find.byKey(const Key('refused_now_copy')), findsOneWidget);
+    });
+  });
+
+  group('without a connection', () {
+    late _MockWrites writes;
+    late List<PendingOperation> waiting;
+    var held = 0;
+
+    setUp(() {
+      held = 0;
+      waiting = [];
+      writes = _MockWrites();
+      when(() => writes.canHold).thenReturn(true);
+      when(() => writes.addLine(
+            entityType: any(named: 'entityType'),
+            id: any(named: 'id'),
+            line: any(named: 'line'),
+            workOrderId: any(named: 'workOrderId'),
+            code: any(named: 'code'),
+          )).thenAnswer((_) async => true);
+      FixflowServices.override(writes: writes);
+    });
+
+    Future<void> show(WidgetTester tester,
+        {bool saved = true, bool mine = true}) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: FixflowWorkOrderLinesSection(
+              ticketId: 'm1',
+              entityType: 'maintenance',
+              isMine: mine,
+              code: 'MNT-1',
+              saved: saved,
+              waiting: waiting,
+              onHeld: () => held++,
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a part can be entered and waits; nothing says "none"',
+        (tester) async {
+      await show(tester);
+      expect(find.textContaining('No parts or labour'), findsNothing);
+      expect(find.text('This is shown when there is a connection.'),
+          findsOneWidget);
+      await tester.tap(find.byKey(const Key('fixflow_wo_add_line')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('fixflow_wo_search')), findsNothing);
+      expect(find.textContaining('The catalogue needs a connection'),
+          findsOneWidget);
+      await tester.enterText(
+          find.byKey(const Key('fixflow_wo_desc')), '[AI-TEST] fuse');
+      await tester.tap(find.byKey(const Key('fixflow_wo_save')));
+      await tester.pumpAndSettle();
+      final line = verify(() => writes.addLine(
+            entityType: 'maintenance',
+            id: 'm1',
+            line: captureAny(named: 'line'),
+            workOrderId: null,
+            code: 'MNT-1',
+          )).captured.single as FixflowWorkOrderLineInput;
+      expect(line.description, '[AI-TEST] fuse');
+      expect(held, 1);
+      expect(find.textContaining('Kept on this phone. It is sent'),
+          findsOneWidget);
+      verifyNever(() => wo.load(any(), entityType: any(named: 'entityType')));
+    });
+
+    testWidgets('somebody who does not do the job is offered nothing',
+        (tester) async {
+      await show(tester, mine: false);
+      expect(find.byKey(const Key('fixflow_wo_add_line')), findsNothing);
+    });
+
+    testWidgets('a waiting line is shown, and the sheet is read when it is sent',
+        (tester) async {
+      when(() => wo.load(any(), entityType: any(named: 'entityType')))
+          .thenAnswer((_) async => snap());
+      when(() => wo.canManage()).thenAnswer((_) async => false);
+      when(() => wo.userId).thenReturn('me');
+      waiting = [
+        PendingOperation(
+          id: 'op1',
+          type: PendingOperationType.create,
+          entityType: kFixflowLineOpType,
+          entityId: 'm1',
+          data: const {},
+          typed: '[AI-TEST] fuse',
+          createdAt: DateTime.utc(2026, 12, 3, 9),
+        ),
+      ];
+      await show(tester);
+      expect(find.text('[AI-TEST] fuse'), findsOneWidget);
+      await show(tester, saved: false);
+      verify(() => wo.load('m1', entityType: 'maintenance')).called(1);
+      expect(find.text('Filter'), findsOneWidget);
+      waiting = [];
+      await show(tester, saved: false);
+      verify(() => wo.load('m1', entityType: 'maintenance')).called(1);
+      expect(find.text('[AI-TEST] fuse'), findsNothing);
+    });
   });
 }

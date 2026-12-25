@@ -189,6 +189,7 @@ class _CommentsThreadState extends State<CommentsThread> {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 IconButton.filled(
+                  tooltip: _t('comments.send', 'Send comment'),
                   onPressed: _sending ? null : _send,
                   icon: _sending
                       ? const SizedBox(

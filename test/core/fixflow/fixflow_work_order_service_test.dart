@@ -248,12 +248,16 @@ void main() {
       expect(callsNamed(h, 'fixflow_work_order_lines', 'update').single.first,
           {'quantity': 4.0});
       expect(hasEq(h, 'fixflow_work_order_lines', 'id', 'l1'), isTrue);
+      expect(
+          hasEq(h, 'fixflow_work_order_lines', 'quantity', part.quantity), isTrue);
 
       final labourRow = {...lineRow, 'line_type': 'labour', 'worked_minutes': 60};
       h.stubFrom('fixflow_work_order_lines', result: [labourRow]);
       await svc.updateQuantity(FixflowWorkOrderLine.tryParse(labourRow)!, 75);
       expect(callsNamed(h, 'fixflow_work_order_lines', 'update').single.first,
           {'worked_minutes': 75});
+      // Only while the line still says what the person saw.
+      expect(hasEq(h, 'fixflow_work_order_lines', 'worked_minutes', 60), isTrue);
     });
 
     test('a refused update / delete (no row) rejects', () async {

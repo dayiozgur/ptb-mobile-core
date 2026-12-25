@@ -12,7 +12,7 @@ import '../../core/time/app_clock.dart';
 import '../widgets/feedback/app_empty_state.dart';
 import '../widgets/feedback/saved_answer_banner.dart';
 import 'fixflow_common.dart';
-import 'fixflow_ticket_detail_screen.dart';
+import 'fixflow_job_screen.dart';
 
 /// **My plan** (`/fixflow/my-plan`): the open tickets and maintenances of the
 /// signed-in person in the order of the day ([FixflowPlan.groupsAt]). Each row
@@ -98,7 +98,8 @@ class _FixflowMyPlanScreenState extends State<FixflowMyPlanScreen> {
 
   Future<void> _open(FixflowJob job) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => FixflowTicketDetailScreen(ticketId: job.id)));
+        builder: (_) =>
+            FixflowJobScreen(entityType: job.entityType, id: job.id)));
     await _load(quiet: true);
   }
 
@@ -180,9 +181,7 @@ class _FixflowMyPlanScreenState extends State<FixflowMyPlanScreen> {
                               sla: plan.slaOf(job, now),
                               catalog: _statuses[job.entityType] ??
                                   FixflowStatusCatalog.empty,
-                              onTap: job.isMaintenance
-                                  ? null
-                                  : () => _open(job),
+                              onTap: () => _open(job),
                             ),
                           ),
                       ],
