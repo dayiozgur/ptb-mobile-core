@@ -61,6 +61,7 @@ class _MySpaceScreenState extends State<MySpaceScreen> {
   List<MenuItem> _items = const [];
 
   StreamSubscription<String>? _platformSub;
+  StreamSubscription<List<MenuItem>>? _menuSub;
 
   @override
   void initState() {
@@ -69,12 +70,17 @@ class _MySpaceScreenState extends State<MySpaceScreen> {
     _platformSub = sl<PlatformContext>().platformStream.listen((_) {
       _load(forceRefresh: true);
     });
+    // Read again elsewhere (other tenant, refresh of the modules page).
+    _menuSub = sl<MobileMenuService>().menuStream.listen((tree) {
+      if (mounted) setState(() => _items = _selectSelfServiceItems(tree));
+    });
     _load();
   }
 
   @override
   void dispose() {
     _platformSub?.cancel();
+    _menuSub?.cancel();
     super.dispose();
   }
 
@@ -104,13 +110,8 @@ class _MySpaceScreenState extends State<MySpaceScreen> {
     // 2) DB-menü → self-servis öğe seçimi.
     List<MenuItem> tree;
     try {
-      final role = await sl<PermissionService>().getCoarseRole();
-      final platformId = sl<PlatformContext>().activePlatformId;
-      tree = await sl<MobileMenuService>().loadMenu(
-        platformId: platformId,
-        coarseRole: role,
-        forceRefresh: forceRefresh,
-      );
+      tree = await sl<MobileMenuService>()
+          .loadActive(forceRefresh: forceRefresh);
     } catch (_) {
       tree = const [];
     }
@@ -161,9 +162,9 @@ class _MySpaceScreenState extends State<MySpaceScreen> {
   }
 
   void _open(MenuItem item) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ScreenResolver.resolve(item)),
-    );
+    final screen = ScreenResolver.resolve(item);
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
   @override

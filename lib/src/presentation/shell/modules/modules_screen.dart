@@ -29,6 +29,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
   bool _loading = true;
 
   StreamSubscription<String>? _platformSub;
+  StreamSubscription<List<MenuItem>>? _menuSub;
 
   @override
   void initState() {
@@ -36,36 +37,36 @@ class _ModulesScreenState extends State<ModulesScreen> {
     _platformSub = sl<PlatformContext>().platformStream.listen((_) {
       _loadMenu(forceRefresh: true);
     });
+    _menuSub = sl<MobileMenuService>().menuStream.listen(_show);
     _loadMenu();
   }
 
   @override
   void dispose() {
     _platformSub?.cancel();
+    _menuSub?.cancel();
     super.dispose();
   }
 
   String _t(String key) => sl<LocalizationService>().translate(key);
 
+  Future<void> _refresh() => _loadMenu(forceRefresh: true);
+
   Future<void> _loadMenu({bool forceRefresh = false}) async {
     if (mounted) setState(() => _loading = true);
-    List<MenuItem> tree;
     try {
-      final role = await sl<PermissionService>().getCoarseRole();
-      final platformId = sl<PlatformContext>().activePlatformId;
-      tree = await sl<MobileMenuService>().loadMenu(
-        platformId: platformId,
-        coarseRole: role,
-        forceRefresh: forceRefresh,
-      );
+      _show(await sl<MobileMenuService>()
+          .loadActive(forceRefresh: forceRefresh));
     } catch (_) {
-      tree = const [];
+      _show(const []);
     }
-    final groups = _collectGroups(tree);
+  }
+
+  void _show(List<MenuItem> tree) {
     if (!mounted) return;
     setState(() {
-      _groups = groups;
-      _loading = false;
+      _groups = _collectGroups(tree);
+      _loading = sl<MobileMenuService>().isLoading;
     });
   }
 
@@ -103,9 +104,9 @@ class _ModulesScreenState extends State<ModulesScreen> {
 
   void _openModule(MenuItem item) {
     if (!item.hasPath || !ScreenResolver.hasScreen(item.path)) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ScreenResolver.resolve(item)),
-    );
+    final screen = ScreenResolver.resolve(item);
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
   // ============================================
@@ -120,11 +121,11 @@ class _ModulesScreenState extends State<ModulesScreen> {
       showBackButton: false,
       actions: widget.embedded
           ? null
-          : [AppIconButton(icon: Icons.refresh, onPressed: _loadMenu)],
+          : [AppIconButton(icon: Icons.refresh, onPressed: _refresh)],
       child: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: _loadMenu,
+              onRefresh: _refresh,
               child: _groups.isEmpty
                   ? _emptyState()
                   : SingleChildScrollView(

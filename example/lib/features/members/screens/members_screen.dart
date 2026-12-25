@@ -68,7 +68,7 @@ class _MembersScreenState extends State<MembersScreen>
         permissionService.hasPermission(
           userId: userId,
           tenantId: tenantId,
-          permission: 'users.create',
+          permission: 'admin.users',
         ),
       ]);
 

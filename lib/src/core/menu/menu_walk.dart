@@ -23,8 +23,8 @@ class MenuWalk {
   /// Is [item] a disabled group, or a row below one, at any level?
   ///
   /// `item_key` is a path (`admin/admin-roles`). The keys are asked, not only
-  /// the place in the tree: when the role filter takes the group row itself,
-  /// `MobileMenuService` moves its rows to the top level.
+  /// the place in the tree: a row whose group row is missing in the table sits
+  /// at the top level.
   static bool isMobileDisabled(MenuItem item) => [
         ...item.itemKey.split('/'),
         ...?item.parentItemKey?.split('/'),

@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Proposed version: **`protoolbag_core` 1.4.0** (minor: new public API; two
+Proposed version: **`protoolbag_core` 1.4.0** (minor: new public API; the
 source-incompatible signatures are listed under *Changed*). The six apps stay
 at marketing version `1.0.0`; their build number is raised per store upload
 (`./scripts/build-testflight.sh <app> <issuer> <build>` /
@@ -16,6 +16,26 @@ released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
 ### Changed (2026-12-25)
+- **The menu follows the person's permission codes, by the web's rule.** Role
+  and codes are read as on the web (`rbac_user_roles` -> `rbac_role_permissions`,
+  roles of the tenant's own included; `PermissionService.getRights`), and
+  `MenuRights` filters the menu tree: role tiers (a manager is a user too),
+  codes, and the administration areas where the code alone decides. Codes not
+  loaded = rows with a code stay hidden. Both repos are held to one table of
+  cases, `test/fixtures/menu-visibility-cases.json`.
+- An address gets the menu's answer wherever it comes from (link, push, search,
+  tile, router): `RouteAccess.allows`, `MenuAccess`. A refused one opens
+  "no access" (`NoAccessScreen`); one that cannot be decided yet waits or offers
+  a retry (`RouteGate`).
+- `PermissionService.hasPermission` / `hasAnyPermission` / `hasAllPermissions`
+  answer from the real codes; the guess from the role level is gone. A name
+  that is no code of `rbac_permissions` is refused for everybody.
+- `MobileMenuService.loadActive` = the menu of the signed-in person; it is read
+  again with tenant, organisation, platform and pull-to-refresh. `loadMenu`
+  takes the `codes` of the person (left out = rows with a code are hidden).
+  **Source-incompatible:** `MenuItem.isVisibleForRole` is gone (`MenuRights`).
+- Without network: the last known rows, role and codes of this person in this
+  tenant and organisation, never those of another one.
 - Menu of any depth: the drawer opens groups inside groups (the indent stops
   after the third level) and unfolds the groups of the page opened last; the
   modules page lists sub-groups under a smaller heading, and the children of an

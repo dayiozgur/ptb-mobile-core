@@ -137,7 +137,8 @@ class InAppRoute {
   static bool isShellRoute(String route) =>
       route.startsWith('/') && _shellRoutes.contains(route.split('?').first);
 
-  /// Shell dışı bir yolun ekranı (domain → nötr çekirdek → ComingSoon).
+  /// Shell dışı bir yolun ekranı (domain → nötr çekirdek → ComingSoon); menünün
+  /// bu kişiye göstermediği yol "erişim yok" sayfasıdır.
   static Widget screenFor(String route) =>
       ScreenResolver.resolve(MenuItem(itemKey: '', title: '', path: route));
 
@@ -177,7 +178,9 @@ class InAppRoute {
       Logger.warning('[in-app-route] no navigator for: $route');
       return false;
     }
-    nav.push(MaterialPageRoute<void>(builder: (_) => screenFor(route)));
+    // Once: a rebuild must not ask for the right again under an open page.
+    final screen = screenFor(route);
+    nav.push(MaterialPageRoute<void>(builder: (_) => screen));
     return true;
   }
 
@@ -197,8 +200,8 @@ class InAppRoute {
       Logger.warning('[in-app-route] no navigator for web-only: $route');
       return false;
     }
-    nav.push(MaterialPageRoute<void>(
-        builder: (_) => ScreenResolver.webOnlyScreen(route)));
+    final screen = ScreenResolver.webOnlyScreen(route);
+    nav.push(MaterialPageRoute<void>(builder: (_) => screen));
     return true;
   }
 }
