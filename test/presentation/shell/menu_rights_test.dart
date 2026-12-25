@@ -339,6 +339,26 @@ void main() {
       }
     });
 
+    testWidgets('a page that is open stays when the right goes', (tester) async {
+      final shell = start();
+      await pumpApp(tester, const Scaffold());
+      InAppRoute.open('/t/deals', navigatorKey: navigator);
+      await tester.pumpAndSettle();
+      expect(find.text('page /t/deals'), findsOneWidget);
+      shell.serve(codes: {});
+      await sl<MobileMenuService>().loadActive(forceRefresh: true);
+      expect(RouteAccess.allows('/t/deals'), isFalse);
+      // Built again under the user's hands, as a theme or a rotation does.
+      tester.element(find.byType(RouteGate)).markNeedsBuild();
+      await tester.pumpAndSettle();
+      expect(find.text('page /t/deals'), findsOneWidget);
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      InAppRoute.open('/t/deals', navigatorKey: navigator);
+      await tester.pumpAndSettle();
+      expect(noAccess, findsOneWidget);
+    });
+
     testWidgets('without network: could not load, then retry', (tester) async {
       final shell = start()..goOffline();
       await pumpApp(tester, const Scaffold());
@@ -387,6 +407,17 @@ void main() {
       await openDrawer(tester);
       await unfold(tester);
       expect(shownIn(inDrawer), {'Home', 'Live values', 'Sites'});
+    });
+
+    testWidgets('read by somebody else, the open modules page follows',
+        (tester) async {
+      final shell = start();
+      await pumpApp(tester, const ModulesScreen());
+      expect(shownIn(find.text), {'Home', 'Deals'});
+      shell.serve(role: 'ROLE_MANAGER', codes: {'iot.view'});
+      await sl<MobileMenuService>().loadActive(forceRefresh: true);
+      await tester.pumpAndSettle();
+      expect(shownIn(find.text), {'Home', 'Live values', 'Sites'});
     });
 
     for (final (what, change) in <(String, void Function(MenuShell))>[
