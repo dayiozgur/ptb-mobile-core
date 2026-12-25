@@ -80,7 +80,7 @@ typedef PersonRights = ({String? coarseRole, Set<String>? codes});
 /// Örnek:
 /// ```dart
 /// final role = await permissionService.getCoarseRole();      // self
-/// final may = await permissionService.hasPermission(permission: 'iot.view');
+/// final may = await permissionService.hasPermission(permission: 'monitoring.view');
 /// ```
 class PermissionService {
   final SupabaseClient _supabase;
