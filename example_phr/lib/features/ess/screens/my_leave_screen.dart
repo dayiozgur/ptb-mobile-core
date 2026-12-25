@@ -198,8 +198,9 @@ class _BalanceCard extends StatelessWidget {
     final entitled = balance.entitled;
     final remaining = balance.remaining;
     final used = balance.used;
-    final ratio =
-        entitled > 0 ? (remaining / entitled).clamp(0.0, 1.0).toDouble() : 0.0;
+    final ratio = remaining != null && entitled > 0
+        ? (remaining / entitled).clamp(0.0, 1.0).toDouble()
+        : 0.0;
     final name =
         balance.leaveTypeName ?? essT('hr.leave.leave_type', 'Leave type');
 
@@ -233,21 +234,32 @@ class _BalanceCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  _fmtNum(remaining),
-                  style:
-                      AppTypography.title1.copyWith(color: AppColors.primary),
-                ),
-                const SizedBox(width: 4),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    '/ ${_fmtNum(entitled)} ${essT('hr.leave.days', 'gün')}',
-                    style: AppTypography.footnote
-                        .copyWith(color: AppColors.secondaryLabel(context)),
+                if (remaining == null)
+                  Expanded(
+                    child: Text(
+                      essT('leave.adjust.no_balance',
+                          'This leave type asks for no balance.'),
+                      style: AppTypography.footnote
+                          .copyWith(color: AppColors.secondaryLabel(context)),
+                    ),
+                  )
+                else ...[
+                  Text(
+                    _fmtNum(remaining),
+                    style:
+                        AppTypography.title1.copyWith(color: AppColors.primary),
                   ),
-                ),
-                const Spacer(),
+                  const SizedBox(width: 4),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      '/ ${_fmtNum(entitled)} ${essT('hr.leave.days', 'gün')}',
+                      style: AppTypography.footnote
+                          .copyWith(color: AppColors.secondaryLabel(context)),
+                    ),
+                  ),
+                  const Spacer(),
+                ],
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
@@ -258,16 +270,18 @@ class _BalanceCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: ratio,
-                minHeight: 6,
-                backgroundColor: AppColors.separator(context),
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+            if (remaining != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: ratio,
+                  minHeight: 6,
+                  backgroundColor: AppColors.separator(context),
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                ),
               ),
-            ),
+            ],
             if (balance.pending > 0) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
@@ -290,6 +304,15 @@ class _RequestCard extends StatelessWidget {
   final LeaveRequestRow request;
 
   const _RequestCard({required this.request});
+
+  /// What the approver sees, too; a point this app does not know stays away.
+  String? get _openPoint => switch (request.openPoint) {
+        'before_right' =>
+          essT('leave.right.before_title', 'Before the right begins'),
+        'no_start_date' =>
+          essT('leave.right.no_start_title', 'The start date is missing'),
+        _ => null,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -342,6 +365,15 @@ class _RequestCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (_openPoint case final String point) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                point,
+                style: AppTypography.caption1.copyWith(
+                    color: AppColors.primaryLabel(context),
+                    fontWeight: FontWeight.w600),
+              ),
+            ],
             if (request.note != null && request.note!.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(

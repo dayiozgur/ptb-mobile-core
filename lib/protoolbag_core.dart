@@ -281,6 +281,7 @@ export 'src/core/form/lookup_service.dart';
 
 // Core - HR (ESS): leave / payroll / attendance (PDKS) / onboarding
 export 'src/core/hr/hr_ess_service.dart';
+export 'src/core/hr/leave_refusal.dart';
 export 'src/core/hr/models/leave_balance.dart';
 export 'src/core/hr/models/leave_request_row.dart';
 export 'src/core/hr/models/payslip.dart';

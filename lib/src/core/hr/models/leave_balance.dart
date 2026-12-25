@@ -11,7 +11,10 @@ class LeaveBalance {
   final num accrued;
   final num used;
   final num pending;
-  final num remaining;
+
+  /// Days left, or null: the type asks for no balance (sick leave, unpaid
+  /// leave), so nothing is "left" and nothing is used up.
+  final num? remaining;
 
   const LeaveBalance({
     this.leaveTypeId,
@@ -35,7 +38,10 @@ class LeaveBalance {
       accrued: (json['accrued'] as num?) ?? 0,
       used: (json['used'] as num?) ?? 0,
       pending: (json['pending'] as num?) ?? 0,
-      remaining: (json['remaining'] as num?) ?? 0,
+      // `needs_balance`: 20261225300001; a server without it asks for one.
+      remaining: json['needs_balance'] == false
+          ? null
+          : (json['remaining'] as num?) ?? 0,
     );
   }
 }

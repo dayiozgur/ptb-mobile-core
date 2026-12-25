@@ -18,6 +18,10 @@ class LeaveRequestRow {
   final DateTime? decidedAt;
   final DateTime? createdAt;
 
+  /// What the approver must know, written by the server only:
+  /// `before_right` | `no_start_date` (null: nothing, or an older server).
+  final String? openPoint;
+
   const LeaveRequestRow({
     required this.id,
     this.staffId,
@@ -33,6 +37,7 @@ class LeaveRequestRow {
     this.decisionNote,
     this.decidedAt,
     this.createdAt,
+    this.openPoint,
   });
 
   factory LeaveRequestRow.fromJson(
@@ -62,6 +67,7 @@ class LeaveRequestRow {
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'] as String)
           : null,
+      openPoint: json['open_point'] as String?,
     );
   }
 }

@@ -118,7 +118,9 @@ void main() {
 
   group('decideLeave (leave_requests update)', () {
     test('approve writes status=approved (no decision_note when null)', () async {
-      h.stubFrom('leave_requests', result: null);
+      h.stubFrom('leave_requests', result: [
+        {'id': 'lr-1'}
+      ]);
 
       await service.decideLeave(leaveRequestId: 'lr-1', approve: true);
 
@@ -131,7 +133,9 @@ void main() {
     });
 
     test('reject writes status=rejected + decision_note', () async {
-      h.stubFrom('leave_requests', result: null);
+      h.stubFrom('leave_requests', result: [
+        {'id': 'lr-1'}
+      ]);
 
       await service.decideLeave(
         leaveRequestId: 'lr-1',
@@ -153,6 +157,29 @@ void main() {
         () => service.decideLeave(leaveRequestId: 'lr-1', approve: true),
         throwsA(isA<Exception>()),
       );
+    });
+  });
+
+  test('decideLeave: no row changed is no decision', () async {
+    h.stubFrom('leave_requests', result: <Map<String, dynamic>>[]);
+    await expectLater(service.decideLeave(leaveRequestId: 'lr-1', approve: true),
+        throwsA(isA<StateError>()));
+  });
+
+  group('leave types that ask for no balance', () {
+    Map<String, dynamic> row(String name, Map<String, dynamic> more) =>
+        {'leave_type_name': name, 'entitled': 10, 'used': 2, ...more};
+
+    test('nothing left is not zero left', () {
+      num? left(Map<String, dynamic> more) =>
+          LeaveBalance.fromJson(row('x', more)).remaining;
+      // the server of today: no column
+      expect(left({'remaining': 8}), 8);
+      expect(left({}), 0);
+      expect(left({'remaining': 8, 'needs_balance': true}), 8);
+      // 20261225300004 sends null, 300001 alone a zero that means nothing
+      expect(left({'remaining': null, 'needs_balance': false}), isNull);
+      expect(left({'remaining': 0, 'needs_balance': false}), isNull);
     });
   });
 

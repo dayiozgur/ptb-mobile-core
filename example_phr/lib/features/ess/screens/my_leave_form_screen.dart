@@ -6,8 +6,9 @@ import '../ess_common.dart';
 /// Basit "yeni izin talebi" formu.
 ///
 /// İzin türü (leave_types tablosundan; çözülemezse [balances]'tan türetilir),
-/// başlangıç/bitiş tarihi ve isteğe bağlı not alır; `leave_requests`'e
-/// `status='pending'` ile ekler. Başarılı olursa `Navigator.pop(true)`.
+/// başlangıç/bitiş tarihi ve isteğe bağlı not alır; talebi
+/// [HrEssService.createLeaveRequest] yazar (bağlantı yoksa kuyruğa).
+/// Başarılı olursa `Navigator.pop(true)`.
 class MyLeaveFormScreen extends StatefulWidget {
   /// İzin türü seçenekleri için yedek kaynak (bakiye ekranından gelir).
   final List<LeaveBalance> balances;
@@ -115,28 +116,31 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
 
     setState(() => _submitting = true);
     try {
-      final staffId = await hrEssService.currentStaffId();
-      final tenantId = sl<TenantService>().currentTenantId;
-      final uid = supabase.auth.currentUser?.id;
-      if (staffId == null) {
-        throw Exception(essT('hr.leave.no_staff', 'Staff record not found'));
+      if (await hrEssService.currentStaffId() == null) {
+        if (mounted) {
+          setState(() => _submitting = false);
+          _snack(essT('hr.leave.no_staff', 'Staff record not found'));
+        }
+        return;
       }
 
       final note = _noteController.text.trim();
-      await supabase.from('leave_requests').insert({
-        'staff_id': staffId,
-        if (tenantId != null) 'tenant_id': tenantId,
-        'leave_type_id': _leaveTypeId,
-        'start_date': _fmtDate(_startDate!),
-        'end_date': _fmtDate(_endDate!),
-        'status': 'pending',
-        'day_count': _dayCount(),
-        if (note.isNotEmpty) 'note': note,
-        if (uid != null) 'created_by': uid,
-      });
+      final created = await hrEssService.createLeaveRequest(
+        leaveTypeId: _leaveTypeId!,
+        startDate: _startDate!,
+        endDate: _endDate!,
+        note: note.isEmpty ? null : note,
+      );
 
       if (mounted) {
-        _snack(essT('hr.leave.created', 'Leave request created'),
+        _snack(
+            created['queued'] == true
+                ? essT(
+                    'offline.queue.hint',
+                    'Saved on this device while offline. Sent automatically '
+                        'when the connection is back; the server may still '
+                        'refuse a change.')
+                : essT('hr.leave.created', 'Leave request created'),
             success: true);
         Navigator.of(context).pop(true);
       }
@@ -144,16 +148,13 @@ class _MyLeaveFormScreenState extends State<MyLeaveFormScreen> {
       Logger.error('Failed to create leave request', e);
       if (mounted) {
         setState(() => _submitting = false);
-        _snack(
-            '${essT('hr.leave.create_failed', 'İzin talebi oluşturulamadı')}: $e');
+        // Why, when the server said it with a code; never its raw text.
+        _snack(LeaveRefusal.of(e, LeaveRefusalReader.own)?.text ??
+            AccessErrors.actionMessage(e,
+                fallback: essT('hr.leave.create_failed',
+                    'İzin talebi oluşturulamadı')));
       }
     }
-  }
-
-  String _fmtDate(DateTime d) {
-    final m = d.month.toString().padLeft(2, '0');
-    final day = d.day.toString().padLeft(2, '0');
-    return '${d.year}-$m-$day';
   }
 
   void _snack(String message, {bool success = false}) {

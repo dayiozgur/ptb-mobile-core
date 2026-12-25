@@ -169,9 +169,11 @@ class _LeaveBalanceTileState extends State<LeaveBalanceTile> {
                   () => _future = sl<HrEssService>().leaveBalance()));
         }
         final rows = snap.data ?? const <LeaveBalance>[];
-        final entitled = rows.fold<num>(0, (a, r) => a + r.entitled);
-        final remaining = rows.fold<num>(0, (a, r) => a + r.remaining);
-        final used = rows.fold<num>(0, (a, r) => a + r.used);
+        // Types that ask for no balance (sick leave) have no days left.
+        final counted = rows.where((r) => r.remaining != null);
+        final entitled = counted.fold<num>(0, (a, r) => a + r.entitled);
+        final remaining = counted.fold<num>(0, (a, r) => a + r.remaining!);
+        final used = counted.fold<num>(0, (a, r) => a + r.used);
         final pct = entitled > 0 ? (used / entitled).clamp(0.0, 1.0) : 0.0;
         return DynWidgetCard(
           title: title,

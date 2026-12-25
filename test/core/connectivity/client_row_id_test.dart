@@ -283,6 +283,23 @@ void main() {
       );
     });
 
+    test('leave: too few days left → refused with the numbers, not retried',
+        () async {
+      h.stubFrom('leave_requests',
+          error: const PostgrestException(
+              message: 'leave_requests: insufficient leave balance',
+              code: '23514',
+              details: 'ERR_LEAVE_BALANCE',
+              hint: '{"left":1,"asked":4,"type":"Annual","year":2026}'));
+      await expectLater(
+        service.replayCreateLeave(queued(kLeaveRequestCreateOpType, leave)),
+        throwsA(isA<OfflineWriteRejected>()
+            .having((e) => e.reason, 'reason', OperationRejection.invalid)
+            .having((e) => e.messageKey, 'key', 'leave.refusal.balance.own')
+            .having((e) => e.params['left'], 'left', '1')),
+      );
+    });
+
     test('leave: an ordinary error is thrown (retry)', () async {
       h.stubFrom('leave_requests',
           error: const PostgrestException(message: 'timeout', code: '57014'));

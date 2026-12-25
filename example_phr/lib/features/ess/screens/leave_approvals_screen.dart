@@ -19,7 +19,10 @@ class LeaveApprovalsScreen extends StatefulWidget {
 
 class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
   final _ctrl = AsyncViewController();
-  final Set<int> _busy = {};
+
+  /// Ids of the requests that are being decided (not places in the list: the
+  /// next request moves up into the place of the decided one).
+  final Set<String> _busy = {};
 
   /// Satırdaki karar anahtarı (`leave_requests.id`) — yoksa null.
   String? _leaveRequestId(Map<String, dynamic> row) {
@@ -28,8 +31,7 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
     return null;
   }
 
-  Future<void> _decide(
-      int index, Map<String, dynamic> row, bool approve) async {
+  Future<void> _decide(Map<String, dynamic> row, bool approve) async {
     final leaveRequestId = _leaveRequestId(row);
     if (leaveRequestId == null) return;
 
@@ -39,7 +41,7 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
       if (note == null) return; // iptal
     }
 
-    setState(() => _busy.add(index));
+    setState(() => _busy.add(leaveRequestId));
     try {
       await hrEssService.decideLeave(
         leaveRequestId: leaveRequestId,
@@ -60,13 +62,15 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
     } catch (e) {
       Logger.error('Failed to decide leave approval', e);
       if (mounted) {
-        setState(() => _busy.remove(index));
+        setState(() => _busy.remove(leaveRequestId));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            // Refused for this role → translated "no permission"; never the raw
-            // exception text.
-            content: Text(AccessErrors.actionMessage(e,
-                fallback: essT('hr.leave.decide_failed', 'Action failed'))),
+            // Too few days left / not the approver / refused for this role, as
+            // a translated text; never the raw exception.
+            content: Text(LeaveRefusal.of(e, LeaveRefusalReader.approver)
+                    ?.text ??
+                AccessErrors.actionMessage(e,
+                    fallback: essT('hr.leave.decide_failed', 'Action failed'))),
             backgroundColor: AppColors.error,
           ),
         );
@@ -137,9 +141,9 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
       itemBuilder: (_, i) => _ApprovalCard(
         row: rows[i],
         actionable: _leaveRequestId(rows[i]) != null,
-        busy: _busy.contains(i),
-        onApprove: () => _decide(i, rows[i], true),
-        onReject: () => _decide(i, rows[i], false),
+        busy: _busy.contains(_leaveRequestId(rows[i])),
+        onApprove: () => _decide(rows[i], true),
+        onReject: () => _decide(rows[i], false),
       ),
     );
   }

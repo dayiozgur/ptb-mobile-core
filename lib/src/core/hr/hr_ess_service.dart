@@ -9,6 +9,7 @@ import '../map/map_service.dart';
 import '../tenant/tenant_service.dart';
 import '../time/app_clock.dart';
 import '../utils/logger.dart';
+import 'leave_refusal.dart';
 import 'models/attendance_record_row.dart';
 import 'models/employee_goal.dart';
 import 'models/leave_balance.dart';
@@ -292,9 +293,22 @@ class HrEssService {
     // The client names the row (leave_requests.id = the queue's request id):
     // an attempt whose answer was lost is not stored a second time.
     final row = ClientRowId.withId(Map<String, dynamic>.from(op.data), op);
-    await ClientRowId.insertOnce(() async {
-      await _insertLeaveRequest(row);
-    }, what: 'leave request (${op.id})');
+    try {
+      await ClientRowId.insertOnce(() async {
+        await _insertLeaveRequest(row);
+      }, what: 'leave request (${op.id})');
+    } on PostgrestException catch (e) {
+      // Too few days left, or the days are taken: the same on every try.
+      final refusal = LeaveRefusal.of(e, LeaveRefusalReader.own);
+      if (refusal == null) rethrow;
+      throw OfflineWriteRejected(
+        OperationRejection.invalid,
+        messageKey: refusal.key,
+        fallback: refusal.fallback,
+        params: refusal.params,
+        detail: '${e.code} ${e.details ?? ''}',
+      );
+    }
     return true;
   }
 
@@ -381,10 +395,15 @@ class HrEssService {
       // ezmez (web ile aynı davranış).
       if (note != null) patch['decision_note'] = note;
 
-      await _supabase
+      final changed = await _supabase
           .from('leave_requests')
           .update(patch)
-          .eq('id', leaveRequestId);
+          .eq('id', leaveRequestId)
+          .select('id');
+      // A row the policies hide is skipped without an error.
+      if (changed.isEmpty) {
+        throw StateError('leave request $leaveRequestId was not changed');
+      }
     } catch (e) {
       Logger.error('Error deciding leave approval: $e');
       rethrow;

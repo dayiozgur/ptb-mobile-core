@@ -68,6 +68,7 @@ class _MyHrScreenState extends State<MyHrScreen> {
           subtitle: essT('hr.my_hr.leave_balance_chart_sub',
               'Entitled / used / remaining by leave type'),
           rpc: 'fn_leave_balance_summary',
+          transform: leaveChartRows,
           chartKind: 'bar_chart',
           visualConfig: const {
             'labelField': 'leave_type_name',
@@ -259,6 +260,15 @@ class _StatTile extends StatelessWidget {
     );
   }
 }
+
+/// Rows of the balance chart: a type that asks for no balance (sick leave) has
+/// no days left, so it has no bars (it would read as "used up").
+@visibleForTesting
+List<Map<String, dynamic>> leaveChartRows(dynamic raw) => [
+      if (raw is List)
+        for (final row in raw.whereType<Map>())
+          if (row['needs_balance'] != false) Map<String, dynamic>.from(row),
+    ];
 
 /// Hızlı-erişim kartı tanımı.
 class _QuickLink {

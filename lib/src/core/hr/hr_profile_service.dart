@@ -200,7 +200,7 @@ class HrProfileService {
     try {
       final balances = await hrEssService.leaveBalance();
       for (final b in balances) {
-        leaveRemaining += b.remaining;
+        leaveRemaining += b.remaining ?? 0;
       }
     } catch (e) {
       Logger.error('HrSummary: leaveBalance failed: $e');
