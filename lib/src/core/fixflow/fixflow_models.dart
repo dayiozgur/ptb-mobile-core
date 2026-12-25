@@ -341,12 +341,23 @@ class FixflowMaintenance {
   final String? maintenanceType;
   final String? assignedStaffId;
   final String? siteId;
+
+  /// Not a column: read from `sites` beside the row.
+  final String? siteName;
   final DateTime? scheduledDate;
   /// `maintenances.scheduled_end` (additive 2026-12-14; null when unset).
   final DateTime? scheduledEnd;
   final DateTime? dueDate;
   final DateTime? completedDate;
+  final DateTime? createdAt;
   final int? estimatedDurationHours;
+
+  /// The form that is filled in for this job (`metadata.checklist_template_id`,
+  /// set by the maintenance plan).
+  final String? checklistTemplateId;
+
+  /// The plan that made this job.
+  final String? planId;
 
   const FixflowMaintenance({
     required this.id,
@@ -358,11 +369,15 @@ class FixflowMaintenance {
     this.maintenanceType,
     this.assignedStaffId,
     this.siteId,
+    this.siteName,
     this.scheduledDate,
     this.scheduledEnd,
     this.dueDate,
     this.completedDate,
+    this.createdAt,
     this.estimatedDurationHours,
+    this.checklistTemplateId,
+    this.planId,
   });
 
   String get displayCode =>
@@ -379,10 +394,15 @@ class FixflowMaintenance {
         maintenanceType: _str(j['maintenance_type']),
         assignedStaffId: _str(j['assigned_staff_id']),
         siteId: _str(j['site_id']),
+        siteName: _str(_map(j['sites'])?['name']),
         scheduledDate: _date(j['scheduled_date']),
         scheduledEnd: _date(j['scheduled_end']),
         dueDate: _date(j['due_date']),
         completedDate: _date(j['completed_date']),
+        createdAt: _date(j['created_at']),
+        checklistTemplateId:
+            _str(_map(j['metadata'])?['checklist_template_id']),
+        planId: _str(j['pm_plan_id']),
         estimatedDurationHours: (j['estimated_duration_hours'] as num?)
             ?.toInt(),
       );

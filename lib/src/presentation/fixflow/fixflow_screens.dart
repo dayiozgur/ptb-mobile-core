@@ -5,6 +5,7 @@ import '../shell/screen_resolver.dart';
 import '../shell/workflow/approvals_inbox_screen.dart';
 import 'fixflow_dashboard_screen.dart';
 import 'fixflow_maintenance_list_screen.dart';
+import 'fixflow_my_plan_screen.dart';
 import 'fixflow_ticket_detail_screen.dart';
 import 'fixflow_ticket_list_screen.dart';
 import 'fixflow_work_request_screens.dart';
@@ -24,6 +25,9 @@ Widget? fixflowResolve(MenuItem item) {
     case '/fixflow':
     case '/fixflow/dashboard':
       return const FixflowDashboardScreen();
+    case '/fixflow/my-plan':
+      // The phone's own page: the web has no row for it in the menu.
+      return const FixflowMyPlanScreen();
     case '/fixflow/tickets':
     case '/fixflow/my-tickets':
       return const FixflowTicketListScreen();

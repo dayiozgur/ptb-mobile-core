@@ -5,6 +5,7 @@ import '../../core/fixflow/fixflow_services.dart';
 import '../shell/workflow/approvals_inbox_screen.dart';
 import 'fixflow_common.dart';
 import 'fixflow_maintenance_list_screen.dart';
+import 'fixflow_my_plan_screen.dart';
 import 'fixflow_ticket_list_screen.dart';
 import 'fixflow_work_request_screens.dart';
 
@@ -77,6 +78,12 @@ class _FixflowDashboardScreenState extends State<FixflowDashboardScreen> {
     final c = _counts;
     final tiles = <_Tile>[
       _Tile(
+        Icons.today_outlined,
+        ffT('fixflow.mobile.plan.title', 'My plan'),
+        null,
+        () => _push(const FixflowMyPlanScreen()),
+      ),
+      _Tile(
         Icons.assignment_ind_outlined,
         ffT('fixflow.mobile.kpi_my_open', 'My open tickets'),
         c.myOpenTickets,
@@ -119,7 +126,11 @@ class _FixflowDashboardScreenState extends State<FixflowDashboardScreen> {
       appBar: AppBar(
         title: Text(ffT('fixflow.mobile.dashboard_title', 'FixFlow')),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: ffT('common.refresh', 'Refresh'),
+            onPressed: _load,
+          ),
         ],
       ),
       body: RefreshIndicator(

@@ -1382,6 +1382,19 @@ class AppLocalizations {
     'common.no_description': 'Açıklama sağlanmamış',
     'common.provider': 'Sağlayıcı',
     'common.category': 'Kategori',
+    'offline.saved_answer': 'Bağlantı yok. Bu telefona {age} kaydedildi ({time}); o zamandan beri değişmiş olabilir.',
+    'fixflow.mobile.plan.title': 'Planım',
+    'fixflow.mobile.plan.running': 'Devam eden',
+    'fixflow.mobile.plan.late': 'Geciken',
+    'fixflow.mobile.plan.today': 'Bugün',
+    'fixflow.mobile.plan.later': 'Sonraki',
+    'fixflow.mobile.plan.was_due': 'Son tarihi geçti: {time}',
+    'fixflow.mobile.plan.due': 'Son tarih: {time}',
+    'fixflow.mobile.plan.no_date': 'Tarih planlanmamış',
+    'fixflow.mobile.plan.empty_title': 'Açık iş yok',
+    'fixflow.mobile.plan.empty_message': 'Size atanmış açık iş emri ya da bakım yok.',
+    'fixflow.mobile.plan.refresh_failed': 'Plan yenilenemedi. Gördüğünüz, önceki yanıttır.',
+    'fixflow.mobile.kind_maintenance': 'Bakım',
   };
 
   // ============================================
@@ -2742,6 +2755,19 @@ class AppLocalizations {
     'common.no_description': 'No description provided',
     'common.provider': 'Provider',
     'common.category': 'Category',
+    'offline.saved_answer': 'No connection. Saved on this phone {age} ({time}); it may have changed since.',
+    'fixflow.mobile.plan.title': 'My plan',
+    'fixflow.mobile.plan.running': 'In progress',
+    'fixflow.mobile.plan.late': 'Late',
+    'fixflow.mobile.plan.today': 'Today',
+    'fixflow.mobile.plan.later': 'Next',
+    'fixflow.mobile.plan.was_due': 'Was due {time}',
+    'fixflow.mobile.plan.due': 'Due {time}',
+    'fixflow.mobile.plan.no_date': 'No date planned',
+    'fixflow.mobile.plan.empty_title': 'No open jobs',
+    'fixflow.mobile.plan.empty_message': 'No open ticket or maintenance is assigned to you.',
+    'fixflow.mobile.plan.refresh_failed': 'The plan could not be refreshed. What you see is the answer from before.',
+    'fixflow.mobile.kind_maintenance': 'Maintenance',
   };
 
   // ============================================
@@ -4105,5 +4131,18 @@ class AppLocalizations {
     'common.no_description': 'Keine Beschreibung vorhanden',
     'common.provider': 'Anbieter',
     'common.category': 'Kategorie',
+    'offline.saved_answer': 'Keine Verbindung. {age} auf diesem Telefon gespeichert ({time}); es kann sich seitdem geändert haben.',
+    'fixflow.mobile.plan.title': 'Mein Plan',
+    'fixflow.mobile.plan.running': 'In Arbeit',
+    'fixflow.mobile.plan.late': 'Verspätet',
+    'fixflow.mobile.plan.today': 'Heute',
+    'fixflow.mobile.plan.later': 'Danach',
+    'fixflow.mobile.plan.was_due': 'War fällig: {time}',
+    'fixflow.mobile.plan.due': 'Fällig: {time}',
+    'fixflow.mobile.plan.no_date': 'Kein Datum geplant',
+    'fixflow.mobile.plan.empty_title': 'Keine offenen Aufträge',
+    'fixflow.mobile.plan.empty_message': 'Ihnen ist kein offenes Ticket und keine offene Wartung zugewiesen.',
+    'fixflow.mobile.plan.refresh_failed': 'Der Plan konnte nicht aktualisiert werden. Sie sehen die vorherige Antwort.',
+    'fixflow.mobile.kind_maintenance': 'Wartung',
   };
 }

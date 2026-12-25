@@ -153,6 +153,7 @@ export 'src/core/scan/ocr_models.dart';
 export 'src/core/scan/receipt_parser.dart';
 export 'src/core/utils/url_actions.dart';
 export 'src/core/sla/sla_clock.dart';
+export 'src/core/connectivity/connection_error.dart';
 export 'src/core/realtime/realtime_refresher.dart';
 export 'src/core/reporting/report_service.dart';
 export 'src/core/reporting/page_service.dart';
@@ -446,6 +447,8 @@ export 'src/presentation/shell/workflow/approvals_inbox_screen.dart';
 // FixFlow (teknisyen modülü) — servisler + ekranlar; app `registerFixflowScreens()`
 // ile `/fixflow/*` menü yollarını ScreenResolver'a bağlar.
 export 'src/core/fixflow/fixflow_models.dart';
+export 'src/core/fixflow/fixflow_job.dart';
+export 'src/core/fixflow/fixflow_plan_service.dart';
 export 'src/core/fixflow/fixflow_session.dart';
 export 'src/core/fixflow/fixflow_status_service.dart';
 export 'src/core/fixflow/fixflow_ticket_service.dart';
@@ -455,6 +458,8 @@ export 'src/core/fixflow/fixflow_work_order_service.dart';
 export 'src/core/fixflow/fixflow_services.dart';
 export 'src/presentation/fixflow/fixflow_common.dart';
 export 'src/presentation/fixflow/fixflow_dashboard_screen.dart';
+export 'src/presentation/fixflow/fixflow_my_plan_screen.dart';
+export 'src/presentation/widgets/feedback/saved_answer_banner.dart';
 export 'src/presentation/fixflow/fixflow_ticket_list_screen.dart';
 export 'src/presentation/fixflow/fixflow_ticket_detail_screen.dart';
 export 'src/presentation/fixflow/fixflow_work_order_lines_section.dart';
