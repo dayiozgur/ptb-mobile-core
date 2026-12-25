@@ -86,6 +86,11 @@ class PemDashboardData {
   /// En çok tüketen sahalar (`fn_pms_energy_by_dimension('site')`).
   final List<EnergyDimensionSlice> topSites;
 
+  /// The amounts of [topSites] are electricity. A server without
+  /// `fn_energy_site_total_basis` (before 20261225390002) adds every utility,
+  /// so the page must not name one.
+  final bool topSitesAreElectricity;
+
   /// En yeni sayaç verisi (null = hiç veri yok / okunamadı).
   final String? latestReadingAt;
 
@@ -95,6 +100,7 @@ class PemDashboardData {
     required this.series,
     required this.byUtility,
     required this.topSites,
+    this.topSitesAreElectricity = false,
     this.latestReadingAt,
   });
 
@@ -156,13 +162,16 @@ class PemDashboardService {
         .toList()
       ..sort((a, b) => b.totalKwh.compareTo(a.totalKwh));
 
+    final basis = results[4] as List<SiteTotalBasis>?;
+
     return PemDashboardData(
       period: period,
       kpis: computeKpis(trend, results[2] as int,
-          sites: sites, basis: results[4] as List<SiteTotalBasis>?),
+          sites: sites, basis: basis),
       series: pivotByPeriod(trend),
       byUtility: byUtility(every),
       topSites: sites,
+      topSitesAreElectricity: basis != null,
       latestReadingAt: results[3] as String?,
     );
   }

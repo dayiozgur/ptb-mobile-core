@@ -147,7 +147,7 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
             PemSection(
               title:
                   '${pemT('energy.cockpit.top_consumers_title', 'Top Consumers')}'
-                  ' · $_electricity',
+                  '${d.topSitesAreElectricity ? ' · $_electricity' : ''}',
               child: d.topSites.isEmpty
                   ? PemInlineEmpty(
                       message: pemT('energy.cockpit.no_consumers',
