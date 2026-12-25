@@ -228,6 +228,7 @@ export 'src/core/map/map_service.dart';
 // Core - Menu (M1 — Windows-OS DB menu)
 export 'src/core/menu/menu_item.dart';
 export 'src/core/menu/menu_route_guard.dart';
+export 'src/core/menu/menu_walk.dart';
 export 'src/core/menu/mobile_menu_service.dart';
 export 'src/core/menu/menu_capability.dart';
 export 'src/core/menu/bootstrap_icon_map.dart';

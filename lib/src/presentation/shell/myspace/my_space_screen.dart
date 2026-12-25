@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
+import '../menu_tile_grid.dart';
+
 /// "My Space" — kullanıcının KİŞİSEL / self-servis merkezi (sabit alt-nav sekmesi).
 ///
 /// Web karşılığı `my-space` (personal ESS landing). Aktif kullanıcının kendi
@@ -126,23 +128,17 @@ class _MySpaceScreenState extends State<MySpaceScreen> {
 
   /// Menü ağacından kişisel/self-servis öğeleri seç (bkz. sınıf dokümanı).
   List<MenuItem> _selectSelfServiceItems(List<MenuItem> tree) {
-    // (a) self-servis GRUBU altındaki çözülebilen öğeler.
-    final grouped = <MenuItem>[];
-    void scanGroups(List<MenuItem> items) {
-      for (final it in items) {
-        if (_matchesGroupKeyword(it)) {
-          grouped.addAll(_collectResolvable(it));
-        }
-        if (it.hasChildren) scanGroups(it.children);
-      }
-    }
+    final pages = MenuWalk.pages(tree).where((p) => !p.item.disabled).toList();
+    final all = [for (final p in pages) p.item];
 
-    scanGroups(tree);
-    final byGroup = _dedupe(grouped);
+    // (a) self-servis GRUBU altındaki (ya da kendisi eşleşen) sayfalar.
+    final byGroup = [
+      for (final p in pages)
+        if ([...p.groups, p.item].any(_matchesGroupKeyword)) p.item,
+    ];
     if (byGroup.isNotEmpty) return byGroup;
 
-    // (b) fallback: yolu ipuçlarından birini içeren çözülebilen yapraklar.
-    final all = _dedupe(_collectResolvable(_wrap(tree)));
+    // (b) fallback: yolu ipuçlarından birini içeren sayfalar.
     final byPath = all.where((it) {
       final p = (it.path ?? '').toLowerCase();
       return _pathHints.any((h) => p.contains(h));
@@ -153,10 +149,6 @@ class _MySpaceScreenState extends State<MySpaceScreen> {
     return all;
   }
 
-  /// Bir düğümü ve alt ağacını sarmalayan sanal kök (tek çağrıda hepsini gez).
-  MenuItem _wrap(List<MenuItem> children) =>
-      MenuItem(itemKey: '__root__', title: '', children: children);
-
   /// [item] itemKey ya da başlığı self-servis anahtarlarından birini içeriyor mu?
   bool _matchesGroupKeyword(MenuItem item) {
     final key = item.itemKey.toLowerCase();
@@ -166,30 +158,6 @@ class _MySpaceScreenState extends State<MySpaceScreen> {
     return _groupKeywords.any(
       (k) => key.contains(k) || title.contains(k) || translated.contains(k),
     );
-  }
-
-  /// [item] alt ağacındaki, mobil ekrana ÇÖZÜLEBİLEN öğeleri topla
-  /// (kendisi de yola sahip ve çözülebilirse dahil).
-  List<MenuItem> _collectResolvable(MenuItem item) {
-    final out = <MenuItem>[];
-    if (item.hasPath && !item.disabled && ScreenResolver.hasScreen(item.path)) {
-      out.add(item);
-    }
-    for (final child in item.children) {
-      out.addAll(_collectResolvable(child));
-    }
-    return out;
-  }
-
-  /// itemKey + path'e göre tekilleştir (sırayı koru).
-  List<MenuItem> _dedupe(List<MenuItem> items) {
-    final seen = <String>{};
-    final out = <MenuItem>[];
-    for (final it in items) {
-      final id = '${it.itemKey}|${it.path}';
-      if (seen.add(id)) out.add(it);
-    }
-    return out;
   }
 
   void _open(MenuItem item) {
@@ -270,22 +238,17 @@ class _MySpaceScreenState extends State<MySpaceScreen> {
     );
   }
 
-  /// Self-servis öğe grid'i. GridView shrinkWrap + NeverScrollable — scroll view
-  /// içinde sınırsız-yükseklik Flex hatasından kaçınır.
+  /// Self-servis öğe grid'i.
   Widget _buildItemsGrid(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppSectionHeader(title: _t('myspace.personal')),
         const SizedBox(height: AppSpacing.sm),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.md,
-          crossAxisSpacing: AppSpacing.md,
-          childAspectRatio: 1.05,
-          children: _items.map((it) => _buildItemCard(context, it)).toList(),
+        MenuTileGrid(
+          columns: 2,
+          aspectRatio: 1.05,
+          tiles: _items.map((it) => _buildItemCard(context, it)).toList(),
         ),
       ],
     );
@@ -315,8 +278,6 @@ class _MySpaceScreenState extends State<MySpaceScreen> {
             Text(
               _t(item.title),
               style: AppTypography.subheadline,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),

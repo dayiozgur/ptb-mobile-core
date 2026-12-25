@@ -401,9 +401,11 @@ class MobileMenuService {
       }
     }
 
+    // `remove`: a key gets its children once — a double row that is its own
+    // parent must not attach for ever.
     List<MenuItem> attach(List<MenuItem> items) {
       final result = items.map((item) {
-        final kids = childrenOf[item.itemKey];
+        final kids = childrenOf.remove(item.itemKey);
         if (kids == null || kids.isEmpty) return item;
         return item.copyWith(children: attach(kids));
       }).toList();

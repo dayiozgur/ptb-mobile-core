@@ -15,6 +15,17 @@ at marketing version `1.0.0`; their build number is raised per store upload
 released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
+### Changed (2026-12-25)
+- Menu of any depth: the drawer opens groups inside groups (the indent stops
+  after the third level) and unfolds the groups of the page opened last; the
+  modules page lists sub-groups under a smaller heading, and the children of an
+  entry that has an address too. New `MenuWalk` / `MenuPage`: the one walk
+  behind the drawer, the modules page and My Space.
+- The administration group (`admin`) is hidden at every level and in My Space,
+  also when the role filter removes the group row but not its rows (they came
+  up at the top level for ordinary users).
+- Menu names are not cut at large text: tiles grow, and get fewer columns.
+
 ### Changed (2026-12-23)
 - `platform_app_configs` reads (branding, default and supported languages,
   minimum version) take only the active `stable` row (`kAppReleaseChannel`).
