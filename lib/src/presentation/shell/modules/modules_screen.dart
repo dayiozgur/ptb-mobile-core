@@ -3,16 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
+import '../menu_tile_grid.dart';
+
 /// **Modüller** — aktif platformun tüm modüllerini kategori bölümleri + renkli
 /// ikon ızgarası olarak gösteren gezgin (sidebar'dan açılır).
 ///
 /// Web sidebar'ındaki grup yapısını (Kayıtlar/Self-Servis/…) yansıtır; her
 /// modül stabil bir renk + yol/başlıktan türetilen anlamlı ikon alır. Ağaç
-/// yalnız mobil ekranı ÇÖZÜLEBİLEN öğelere budanır ([_pruneToScreens]).
-///
-/// **Yönetim (`admin`) grubu mobilde devre dışı**: konsol/builder işleri (sayfa/
-/// rapor/iş-akışı tasarımcısı, roller, entegrasyon, audit…) web konsolunda
-/// yönetilir — bu grup mobil menüden gizlenir ([_kMobileDisabledGroupKeys]).
+/// yalnız mobil ekranı ÇÖZÜLEBİLEN öğelere budanır; **Yönetim (`admin`) grubu**
+/// mobilde gizlidir (ikisi de [MenuWalk]).
 ///
 /// Platform değişince menü canlı yeniden yüklenir.
 class ModulesScreen extends StatefulWidget {
@@ -74,32 +73,32 @@ class _ModulesScreenState extends State<ModulesScreen> {
   // GRUPLAMA
   // ============================================
 
-  /// Menü ağacından kategorize modül bölümleri topla (Ana Sayfa'daki eski
-  /// mantığın taşınmış hâli). Mobilde devre-dışı gruplar ([admin]) atlanır.
+  /// Menü ağacından bölümler, her derinlikte: üst grup = başlık, altındaki
+  /// gruplar = küçük başlık. Dört düzeyli menüde küçük başlık yolu taşır
+  /// ("Kişiler › Roller"); üst grubun adı tekrarlanmaz (360 dp'de tek satır).
   List<_ModuleGroup> _collectGroups(List<MenuItem> tree) {
-    final groups = <_ModuleGroup>[];
-    final general = <MenuItem>[];
-    final seen = <String>{};
-
-    bool resolvable(MenuItem i) =>
-        i.hasPath && ScreenResolver.hasScreen(i.path);
-
-    for (final item in tree) {
-      if (_kMobileDisabledGroupKeys.contains(item.itemKey)) continue;
-      if (resolvable(item)) {
-        if (seen.add(item.itemKey)) general.add(item);
+    final general = _ModuleGroup(_t('modules.quick_access'));
+    final groups = <String, _ModuleGroup>{};
+    for (final page in MenuWalk.pages(tree)) {
+      if (page.groups.isEmpty) {
+        general.own.add(page.item);
+        continue;
+      }
+      final top = page.groups.first;
+      final group =
+          groups.putIfAbsent(top.itemKey, () => _ModuleGroup(_t(top.title)));
+      final below = page.groups.skip(1);
+      if (below.isEmpty) {
+        group.own.add(page.item);
       } else {
-        final kids = <MenuItem>[];
-        for (final c in item.children) {
-          if (resolvable(c) && seen.add(c.itemKey)) kids.add(c);
-        }
-        if (kids.isNotEmpty) groups.add(_ModuleGroup(_t(item.title), kids));
+        group.subgroups
+            .putIfAbsent(below.last.itemKey,
+                () => _ModuleSubgroup([for (final g in below) _t(g.title)]))
+            .items
+            .add(page.item);
       }
     }
-    if (general.isNotEmpty) {
-      groups.insert(0, _ModuleGroup(_t('modules.quick_access'), general));
-    }
-    return groups;
+    return [if (general.own.isNotEmpty) general, ...groups.values];
   }
 
   void _openModule(MenuItem item) {
@@ -147,7 +146,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
                                     ),
                                   ),
                                   Text(
-                                    '${_groups[gi].items.length}',
+                                    '${_groups[gi].count}',
                                     style: AppTypography.caption1.copyWith(
                                       color: AppColors.tertiaryLabel(context),
                                     ),
@@ -156,18 +155,10 @@ class _ModulesScreenState extends State<ModulesScreen> {
                               ),
                             ),
                             const SizedBox(height: AppSpacing.sm),
-                            GridView.count(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              crossAxisCount: 3,
-                              mainAxisSpacing: AppSpacing.md,
-                              crossAxisSpacing: AppSpacing.md,
-                              childAspectRatio: 0.92,
-                              children: _groups[gi]
-                                  .items
-                                  .map(_buildModuleTile)
-                                  .toList(),
-                            ),
+                            if (_groups[gi].own.isNotEmpty)
+                              _buildGrid(_groups[gi].own),
+                            for (final sub in _groups[gi].subgroups.values)
+                              _buildSubgroup(sub),
                           ],
                           const SizedBox(height: AppSpacing.xl),
                         ],
@@ -194,6 +185,29 @@ class _ModulesScreenState extends State<ModulesScreen> {
     );
   }
 
+  Widget _buildGrid(List<MenuItem> items) => MenuTileGrid(
+        columns: 3,
+        aspectRatio: 0.92,
+        tiles: items.map(_buildModuleTile).toList(),
+      );
+
+  Widget _buildSubgroup(_ModuleSubgroup sub) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            sub.titles.join(' › '),
+            semanticsLabel: sub.titles.join(', '),
+            style: AppTypography.subheadline.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.secondaryLabel(context),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _buildGrid(sub.items),
+        ],
+      );
+
   Widget _buildModuleTile(MenuItem item) {
     final label = _t(item.title);
     final color = _moduleColor(item);
@@ -218,9 +232,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             label,
-            maxLines: 2,
             textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
             style: AppTypography.caption1,
           ),
         ],
@@ -329,13 +341,20 @@ class _ModulesScreenState extends State<ModulesScreen> {
   }
 }
 
-/// Mobilde gizlenen üst-seviye menü grupları (item_key). `admin` = "Yönetim"
-/// (konsol/builder işleri) → web konsolunda yönetilir.
-const Set<String> _kMobileDisabledGroupKeys = {'admin'};
-
-/// Modül bölümü (menü grubu) — başlık + tıklanabilir öğeler.
+/// Modül bölümü (üst menü grubu): başlık, kendi sayfaları, alt gruplar.
 class _ModuleGroup {
   final String title;
-  final List<MenuItem> items;
-  const _ModuleGroup(this.title, this.items);
+  final List<MenuItem> own = [];
+  final Map<String, _ModuleSubgroup> subgroups = {};
+  _ModuleGroup(this.title);
+
+  int get count =>
+      subgroups.values.fold(own.length, (n, sub) => n + sub.items.length);
+}
+
+/// Alt grup: üst grubun altındaki grup adları (dıştan içe) ve sayfaları.
+class _ModuleSubgroup {
+  final List<String> titles;
+  final List<MenuItem> items = [];
+  _ModuleSubgroup(this.titles);
 }
