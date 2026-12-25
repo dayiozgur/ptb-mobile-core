@@ -15,7 +15,40 @@ at marketing version `1.0.0`; their build number is raised per store upload
 released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
+### Added (2026-12-26): FixFlow, a technician's day on the phone
+- **My plan** (`/fixflow/my-plan`, from the start page): the open tickets and
+  maintenances of the signed-in person, from the source of the web's planning
+  board; running, late, today by hour, next; what is left of the SLA
+  (`SlaDefinition`, `SlaStatus`: the web's clock, working hours included).
+- **One page for a job** (`FixflowJobScreen`, a ticket or a maintenance): the
+  steps the server allows (`fn_status_allowed_next`), place in the map app, one
+  tap calls, parts and labour, photos made smaller, history in words, notes,
+  and who changed the job meanwhile.
+- **Checklist** of a maintenance, shown by the generic form.
+- **Maintenance plans** (`/fixflow/maintenance/plans`) and **knowledge base**
+  (`/fixflow/kb`), to read.
+- **Without a connection** (`HeldWrites`, `FixflowJobWrites`): status, labour,
+  parts, photos, checklist and notes wait on the phone and are sent once, in
+  their order, one chain per record. What the server refuses for good is told
+  once, with what was typed, also after the app was closed (`refused_writes`).
+- For every app: `LastKnown.ask` and `AnswerView` (an answer with its age),
+  `PhoneLink`, `MapLink`, `HeldFiles`.
+
 ### Changed (2026-12-26)
+- Labour carries the day of the work and the time it was entered, not those of
+  sending; a comment the time it was written.
+- FixFlow shows dates in the zone of the workspace, no longer of the phone.
+- Prices and totals of parts and labour are shown to those who may manage the
+  sheet (`fixflow.workorder.manage`), no longer to every reader.
+- A lost connection no longer uses up the three attempts of a waiting write.
+- **Forms of every app:** the picture, file, signature and scan fields could not
+  be laid out in the theme of the apps (`AppButton(isFullWidth: false)` beside
+  another widget was endless in width). Labels of fields follow the text size of
+  the phone, the text of a checkbox or an option is shown in full, buttons are
+  at least 48 px high, stars and "clear" have a name.
+- Units of parts are written as on the web (`catalog.unit.*`), no longer as codes.
+- **Source-incompatible:** the lists of `FixflowTicketService` (history, work
+  logs, files) throw when they cannot be read, instead of giving an empty list.
 - A portal customer who signs in to one of the six apps gets one page from
   every address: this app is for the team, the portal is at `<web app>/portal`
   (open, copy). The role is now read on the choice of workspace and
