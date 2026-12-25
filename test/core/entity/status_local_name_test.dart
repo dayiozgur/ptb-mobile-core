@@ -124,7 +124,7 @@ void main() {
     h.stubFrom('status_definitions', result: definitions);
     h.stubFrom('status_transitions', result: steps);
     await entities().loadStatusDefinitions('ticket');
-    var asked = [callsNamed(h, 'status_definitions', 'select').single.first];
+    final asked = [callsNamed(h, 'status_definitions', 'select').single.first];
     await fixflow().catalog('ticket');
     asked.add(callsNamed(h, 'status_definitions', 'select').single.first);
     await entities().availableTransitions('ticket', 'open');

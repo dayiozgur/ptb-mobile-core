@@ -80,8 +80,9 @@ class _CrmDuplicatesScreenState extends State<CrmDuplicatesScreen> {
     if (!mounted) return;
     setState(() {
       _busyPair = null;
-      if (ok)
+      if (ok) {
         _pairs = _pairs.where((p) => '${p.aId}_${p.bId}' != pairKey).toList();
+      }
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(ok

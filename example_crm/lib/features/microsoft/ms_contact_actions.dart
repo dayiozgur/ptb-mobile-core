@@ -137,8 +137,9 @@ class _MsActionsSheet extends StatelessWidget {
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: join));
               if (ctx.mounted) Navigator.pop(ctx);
-              if (context.mounted)
+              if (context.mounted) {
                 _snack(context, crmT('crm.teams.copied', 'Link copied'));
+              }
             },
             child: Text(crmT('crm.teams.copy', 'Kopyala')),
           ),
@@ -187,9 +188,10 @@ class _MsActionsSheet extends StatelessWidget {
     final me = await _svc.graphCall('GET', '/me', query: {'\$select': 'id'});
     final myId = (me.ok && me.data is Map) ? (me.data['id'] as String?) : null;
     if (myId == null) {
-      if (context.mounted)
+      if (context.mounted) {
         _fail(context, me,
             crmT('crm.teams.chat_failed', 'Could not send the Teams message'));
+      }
       return;
     }
     final chat = await _svc.graphCall('POST', '/chats', body: {

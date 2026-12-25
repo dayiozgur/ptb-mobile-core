@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
-import 'package:protoolbag_core/src/presentation/dyn_widgets/dyn_content_widgets.dart';
 
 import '../../helpers/menu_shell_harness.dart';
 

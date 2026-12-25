@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
-import 'package:protoolbag_fixflow/config/fixflow_app_screens.dart';
 
 /// Menu route guard (2026-12-14) over the routes this app registers: nothing
 /// the app can route is hidden, and the web-only rows added on 2026-12-14
