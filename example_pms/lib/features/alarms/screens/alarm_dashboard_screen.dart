@@ -25,7 +25,7 @@ class _AlarmDashboardScreenState extends State<AlarmDashboardScreen> {
   List<Alarm> _activeAlarms = [];
   List<AlarmHistory> _resetAlarms = [];
   Map<String, Priority> _priorityMap = {};
-  AlarmMttrStats _mttrStats = const AlarmMttrStats(overallMttr: Duration.zero);
+  AlarmMttrStats _mttrStats = const AlarmMttrStats();
   List<AlarmFrequency> _topAlarms = [];
   List<SiteAlarmCount> _siteAlarmCounts = [];
   AlarmHeatmapData _heatmapData = AlarmHeatmapData(

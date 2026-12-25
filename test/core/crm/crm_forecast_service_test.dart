@@ -37,6 +37,15 @@ void main() {
       expect(rows[0].attainmentPct, 45);
       expect(rows[0].isSubmitted, isTrue);
       expect(rows[1].isSubmitted, isFalse);
+      expect(rows[1].attainmentPct, 0);
+    });
+
+    test('without a quota there is no attainment (NULL is not 0 %)', () async {
+      h.stubRpc('fn_crm_forecast_submit_rollup', result: <Map<String, dynamic>>[
+        {'owner_id': 'u3', 'owner_name': 'Cem Rep', 'quota_amount': 0, 'attainment_pct': null},
+      ]);
+      final rows = await service.getRollup('month', DateTime(2026, 9, 1));
+      expect(rows.single.attainmentPct, isNull);
     });
 
     test('doğru period param gönderir', () async {

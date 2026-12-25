@@ -15,7 +15,9 @@ class ForecastRow {
   final double weighted;
   final int openCount;
   final double gapToQuota;
-  final double attainmentPct;
+
+  /// Null = the person has no quota for the period (never 0 %).
+  final double? attainmentPct;
   final double? submittedCommit;
   final DateTime? submittedAt;
 
@@ -30,7 +32,7 @@ class ForecastRow {
     this.weighted = 0,
     this.openCount = 0,
     this.gapToQuota = 0,
-    this.attainmentPct = 0,
+    this.attainmentPct,
     this.submittedCommit,
     this.submittedAt,
   });
@@ -53,7 +55,8 @@ class ForecastRow {
         weighted: _d(j['weighted_amount']),
         openCount: _i(j['open_count']),
         gapToQuota: _d(j['gap_to_quota']),
-        attainmentPct: _d(j['attainment_pct']),
+        attainmentPct:
+            j['attainment_pct'] == null ? null : _d(j['attainment_pct']),
         submittedCommit: j['submitted_commit'] == null ? null : _d(j['submitted_commit']),
         submittedAt: DateTime.tryParse((j['submitted_at'] as String?) ?? ''),
       );

@@ -218,7 +218,8 @@ class _CrmForecastScreenState extends State<CrmForecastScreen> {
   }
 
   Widget _repCard(ForecastRow r) {
-    final pct = r.attainmentPct.clamp(0, 200).toDouble();
+    final reached = r.attainmentPct;
+    final pct = (reached ?? 0).clamp(0, 200).toDouble();
     final barColor = pct >= 100
         ? Colors.green
         : (pct >= 70 ? Colors.orange : Colors.redAccent);
@@ -259,8 +260,10 @@ class _CrmForecastScreenState extends State<CrmForecastScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-                '${crmT('crm.forecast.attainment', 'Ulaşım')}: %${pct.toStringAsFixed(0)}  ·  '
-                '${crmT('crm.forecast.quota', 'Kota')} ${_money(r.quota)}',
+                '${crmT('crm.forecast.attainment', 'Ulaşım')}: '
+                '${reached == null ? '—' : '%${pct.toStringAsFixed(0)}'}  ·  '
+                '${crmT('crm.forecast.quota', 'Kota')} '
+                '${reached == null ? '—' : _money(r.quota)}',
                 style: const TextStyle(fontSize: 12, color: Colors.black54)),
             const SizedBox(height: 8),
             Wrap(spacing: 12, runSpacing: 4, children: [

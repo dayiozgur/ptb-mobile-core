@@ -14,8 +14,9 @@ class AlarmKpiSummary {
   final int activeAlarms;
   final int resolvedAlarms;
 
-  /// Ortalama çözüm süresi (saat) - MTTR
-  final double avgResolutionHours;
+  /// Ortalama çözüm süresi (saat) - MTTR; null = no alarm was resolved in the
+  /// period (never 0: that would be "resolved at once").
+  final double? avgResolutionHours;
 
   final int criticalCount;
   final int highCount;
@@ -28,7 +29,7 @@ class AlarmKpiSummary {
     this.totalAlarms = 0,
     this.activeAlarms = 0,
     this.resolvedAlarms = 0,
-    this.avgResolutionHours = 0,
+    this.avgResolutionHours,
     this.criticalCount = 0,
     this.highCount = 0,
     this.mediumCount = 0,
@@ -47,17 +48,11 @@ class AlarmKpiSummary {
       return int.tryParse(v.toString()) ?? 0;
     }
 
-    double d(dynamic v) {
-      if (v == null) return 0;
-      if (v is num) return v.toDouble();
-      return double.tryParse(v.toString()) ?? 0;
-    }
-
     return AlarmKpiSummary(
       totalAlarms: i(row['total_alarms']),
       activeAlarms: i(row['active_alarms']),
       resolvedAlarms: i(row['resolved_alarms']),
-      avgResolutionHours: d(row['avg_resolution_hours']),
+      avgResolutionHours: _rate(row['avg_resolution_hours']),
       criticalCount: i(row['critical_count']),
       highCount: i(row['high_count']),
       mediumCount: i(row['medium_count']),
@@ -163,20 +158,24 @@ class MttrTrendEntry {
 ///
 /// alarm_histories tablosundan end_time - start_time farkı üzerinden hesaplanır.
 class AlarmMttrStats {
-  final Duration overallMttr;
+  /// Null = no resolved alarm to take a mean of.
+  final Duration? overallMttr;
   final Map<String, Duration> mttrByPriority;
   final List<MttrTrendEntry> trend;
   final int totalAlarmCount;
 
   const AlarmMttrStats({
-    required this.overallMttr,
+    this.overallMttr,
     this.mttrByPriority = const {},
     this.trend = const [],
     this.totalAlarmCount = 0,
   });
 
-  /// Formatlanmış MTTR: "2g 3s" / "45dk" / "3s 12dk"
-  String get overallMttrFormatted => formatDuration(overallMttr);
+  /// Formatlanmış MTTR: "2g 3s" / "45dk" / "3s 12dk"; "—" without one.
+  String get overallMttrFormatted {
+    final mttr = overallMttr;
+    return mttr == null ? '—' : formatDuration(mttr);
+  }
 
   /// Priority bazlı formatlanmış MTTR
   String mttrFormattedForPriority(String priorityId) {
@@ -280,8 +279,12 @@ class ControllerUptime {
   final int alarmCount;
   final double totalAlarmMinutes;
 
-  /// Kullanılabilirlik yüzdesi (0-100)
-  final double availabilityPct;
+  /// Alarm-free share (0-100) of the time the device sent data; null = it sent
+  /// none in the period.
+  final double? availabilityPct;
+
+  /// Share (0-100) of the period the device sent data; null = not known.
+  final double? observedPct;
 
   const ControllerUptime({
     required this.controllerId,
@@ -289,7 +292,8 @@ class ControllerUptime {
     this.siteName,
     this.alarmCount = 0,
     this.totalAlarmMinutes = 0,
-    this.availabilityPct = 0,
+    this.availabilityPct,
+    this.observedPct,
   });
 
   factory ControllerUptime.fromRow(Map<String, dynamic> row) {
@@ -312,7 +316,8 @@ class ControllerUptime {
       siteName: row['site_name']?.toString(),
       alarmCount: i(row['alarm_count']),
       totalAlarmMinutes: d(row['total_alarm_minutes']),
-      availabilityPct: d(row['availability_pct']),
+      availabilityPct: _rate(row['availability_pct']),
+      observedPct: _rate(row['observed_pct']),
     );
   }
 
@@ -373,3 +378,7 @@ class ProviderHealth {
   String toString() =>
       'ProviderHealth($providerName, score: $healthScore, alarms: $alarmCount)';
 }
+
+/// A rate of the server: NULL stays "not known", it is never 0.
+double? _rate(dynamic v) =>
+    v is num ? v.toDouble() : (v == null ? null : double.tryParse('$v'));

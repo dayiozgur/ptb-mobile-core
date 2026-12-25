@@ -1173,8 +1173,10 @@ class AlarmService {
               Map<String, dynamic>.from(rows.first as Map))
           : AlarmKpiSummary.empty;
 
-      final overallMttr = Duration(
-          milliseconds: (kpi.avgResolutionHours * 3600 * 1000).round());
+      final hours = kpi.avgResolutionHours;
+      final overallMttr = hours == null || kpi.resolvedAlarms == 0
+          ? null
+          : Duration(milliseconds: (hours * 3600 * 1000).round());
       final stats = AlarmMttrStats(
         overallMttr: overallMttr,
         totalAlarmCount: kpi.resolvedAlarms,
@@ -1183,7 +1185,7 @@ class AlarmService {
       await _cacheManager.set(
         cacheKey,
         {
-          'overallMttrMs': overallMttr.inMilliseconds,
+          'overallMttrMs': overallMttr?.inMilliseconds,
           'totalAlarmCount': kpi.resolvedAlarms,
           'mttrByPriority': const <String, int>{},
           'trend': const <dynamic>[],
@@ -1255,7 +1257,7 @@ class AlarmService {
 
       final overallMttr = totalCount > 0
           ? Duration(milliseconds: totalDurationMs ~/ totalCount)
-          : Duration.zero;
+          : null;
 
       final mttrByPriority = <String, Duration>{};
       for (final entry in priorityDurations.entries) {
@@ -1285,7 +1287,7 @@ class AlarmService {
       await _cacheManager.set(
         cacheKey,
         {
-          'overallMttrMs': overallMttr.inMilliseconds,
+          'overallMttrMs': overallMttr?.inMilliseconds,
           'totalAlarmCount': totalCount,
           'mttrByPriority':
               mttrByPriority.map((k, v) => MapEntry(k, v.inMilliseconds)),
@@ -1309,8 +1311,9 @@ class AlarmService {
   }
 
   AlarmMttrStats _parseMttrStatsFromCache(Map<String, dynamic> cached) {
+    final ms = cached['overallMttrMs'] as int?;
     return AlarmMttrStats(
-      overallMttr: Duration(milliseconds: cached['overallMttrMs'] as int? ?? 0),
+      overallMttr: ms == null ? null : Duration(milliseconds: ms),
       totalAlarmCount: cached['totalAlarmCount'] as int? ?? 0,
       mttrByPriority: (cached['mttrByPriority'] as Map<String, dynamic>?)
               ?.map((k, v) => MapEntry(k, Duration(milliseconds: v as int))) ??

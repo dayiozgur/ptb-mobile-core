@@ -40,7 +40,7 @@ class _SiteLandingScreenState extends State<SiteLandingScreen>
 
   // KPI data
   List<AlarmTimelineEntry> _timeline = [];
-  AlarmMttrStats _mttrStats = const AlarmMttrStats(overallMttr: Duration.zero);
+  AlarmMttrStats _mttrStats = const AlarmMttrStats();
   List<AlarmFrequency> _topAlarms = [];
   AlarmHeatmapData _heatmapData = AlarmHeatmapData(
     matrix: List.generate(7, (_) => List.filled(24, 0)),

@@ -146,7 +146,8 @@ class _KpiScreenState extends State<KpiScreen> {
                         const SizedBox(height: AppSpacing.lg),
 
                         // Controller uptime
-                        _buildSectionTitle(_t('kpi.controller_uptime')),
+                        _buildSectionTitle(tOr('pms.alarm_free.devices',
+                            'Alarm-free time of the devices')),
                         const SizedBox(height: AppSpacing.sm),
                         _buildUptimeList(context),
                         const SizedBox(height: AppSpacing.lg),
@@ -168,9 +169,10 @@ class _KpiScreenState extends State<KpiScreen> {
   // ============================================
 
   Widget _buildSummaryGrid() {
-    final mttrText = _t('kpi.hours_short', params: {
-      'value': _summary.avgResolutionHours.toStringAsFixed(1),
-    });
+    final mttr = _summary.avgResolutionHours;
+    final mttrText = mttr == null || _summary.resolvedAlarms == 0
+        ? tOr('common.no_data', 'No data')
+        : _t('kpi.hours_short', params: {'value': mttr.toStringAsFixed(1)});
 
     return MetricCardGrid(
       childAspectRatio: 1.6,
@@ -311,12 +313,16 @@ class _KpiScreenState extends State<KpiScreen> {
   }
 
   Widget _buildUptimeRow(BuildContext context, ControllerUptime u) {
-    final pct = u.availabilityPct.clamp(0, 100).toDouble();
-    final color = pct >= 99
-        ? AppColors.success
-        : pct >= 95
-            ? AppColors.warning
-            : AppColors.error;
+    // Null = the device sent nothing in the period: neither good nor bad.
+    final pct = u.availabilityPct?.clamp(0, 100).toDouble();
+    final color = pct == null
+        ? AppColors.secondaryLabel(context)
+        : pct >= 99
+            ? AppColors.success
+            : pct >= 95
+                ? AppColors.warning
+                : AppColors.error;
+    final observed = u.observedPct;
 
     return Row(
       children: [
@@ -346,6 +352,14 @@ class _KpiScreenState extends State<KpiScreen> {
                   color: AppColors.tertiaryLabel(context),
                 ),
               ),
+              if (pct != null && observed != null && observed < 99.95)
+                Text(
+                  tOr('pms.alarm_free.observed', 'data for {{pct}} of the period',
+                      params: {'pct': '${observed.toStringAsFixed(1)}%'}),
+                  style: AppTypography.caption2.copyWith(
+                    color: AppColors.tertiaryLabel(context),
+                  ),
+                ),
             ],
           ),
         ),
@@ -354,11 +368,13 @@ class _KpiScreenState extends State<KpiScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              '${pct.toStringAsFixed(1)}%',
+              pct == null
+                  ? tOr('pms.alarm_free.no_data', 'No data')
+                  : '${pct.toStringAsFixed(1)}%',
               style: AppTypography.headline.copyWith(color: color),
             ),
             Text(
-              _t('kpi.availability'),
+              tOr('pms.alarm_free.title', 'Alarm-free time'),
               style: AppTypography.caption2.copyWith(
                 color: AppColors.secondaryLabel(context),
               ),
