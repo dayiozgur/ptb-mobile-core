@@ -170,6 +170,10 @@ class AppButton extends StatelessWidget {
   }
 }
 
+/// [AppButton] sets width and height itself; the minimum of the app's theme is
+/// endless in width and would break a button beside another widget.
+const Size _ownSize = Size(44, 0);
+
 // ============================================
 // PRIMARY BUTTON
 // ============================================
@@ -201,6 +205,7 @@ class _PrimaryButton extends StatelessWidget {
         disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
         disabledForegroundColor: Colors.white.withValues(alpha: 0.7),
         elevation: 0,
+        minimumSize: _ownSize,
         padding: _getPadding(),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -263,6 +268,7 @@ class _SecondaryButton extends StatelessWidget {
               : AppColors.primary.withValues(alpha: 0.5),
         ),
         elevation: 0,
+        minimumSize: _ownSize,
         padding: _getPadding(),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -319,6 +325,7 @@ class _TertiaryButton extends StatelessWidget {
       style: TextButton.styleFrom(
         foregroundColor: AppColors.primary,
         disabledForegroundColor: AppColors.primary.withValues(alpha: 0.5),
+        minimumSize: _ownSize,
         padding: _getPadding(),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -378,6 +385,7 @@ class _DestructiveButton extends StatelessWidget {
         disabledBackgroundColor: AppColors.error.withValues(alpha: 0.5),
         disabledForegroundColor: Colors.white.withValues(alpha: 0.7),
         elevation: 0,
+        minimumSize: _ownSize,
         padding: _getPadding(),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -437,6 +445,7 @@ class _SuccessButton extends StatelessWidget {
         disabledBackgroundColor: AppColors.success.withValues(alpha: 0.5),
         disabledForegroundColor: Colors.white.withValues(alpha: 0.7),
         elevation: 0,
+        minimumSize: _ownSize,
         padding: _getPadding(),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
