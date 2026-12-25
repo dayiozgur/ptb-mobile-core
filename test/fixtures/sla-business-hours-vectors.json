@@ -1,0 +1,32 @@
+{
+  "description": "Shared SLA business-hours test vectors. The TS lib (libs/@ptb/forms sla.service), the sla-check EF (business-hours.ts) and the SQL fn_ai_sla_elapsed_hours(p_tz) must return the same hours for every vector (tolerance 1e-9 h). Each vector counts only the part of [start, end] inside bhStart-bhEnd on the listed ISO weekdays (7 and 0 = Sunday), measured on the wall clock of timeZone. Business windows never sit inside a DST gap or overlap.",
+  "tolerance": 1e-9,
+  "vectors": [
+    { "name": "Istanbul same day 09-12", "timeZone": "Europe/Istanbul", "start": "2026-11-09T06:00:00Z", "end": "2026-11-09T09:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 3 },
+    { "name": "Istanbul clipped at 18:00 (UTC would give 9)", "timeZone": "Europe/Istanbul", "start": "2026-11-09T07:00:00Z", "end": "2026-11-09T16:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 8 },
+    { "name": "Istanbul Friday evening to Monday morning skips the weekend", "timeZone": "Europe/Istanbul", "start": "2026-11-06T14:00:00Z", "end": "2026-11-09T07:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 2 },
+    { "name": "Istanbul Sunday counts when the calendar lists 7", "timeZone": "Europe/Istanbul", "start": "2026-11-08T07:00:00Z", "end": "2026-11-08T09:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5,6,7], "hours": 2 },
+    { "name": "Istanbul Sunday counts when the calendar lists 0", "timeZone": "Europe/Istanbul", "start": "2026-11-08T07:00:00Z", "end": "2026-11-08T09:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [0,1,2,3,4,5,6], "hours": 2 },
+    { "name": "Istanbul Sunday ignored for a Mon-Fri calendar", "timeZone": "Europe/Istanbul", "start": "2026-11-08T07:00:00Z", "end": "2026-11-08T09:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 0 },
+    { "name": "Istanbul Saturday to Sunday, nothing", "timeZone": "Europe/Istanbul", "start": "2026-11-07T08:00:00Z", "end": "2026-11-08T20:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 0 },
+    { "name": "Istanbul weekend boundary, half hours on both sides", "timeZone": "Europe/Istanbul", "start": "2026-11-06T14:30:00Z", "end": "2026-11-09T06:30:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 1 },
+    { "name": "Istanbul two full working weeks", "timeZone": "Europe/Istanbul", "start": "2026-11-02T06:00:00Z", "end": "2026-11-16T06:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 90 },
+    { "name": "Istanbul half-hour business window 08:30-17:30", "timeZone": "Europe/Istanbul", "start": "2026-11-09T05:00:00Z", "end": "2026-11-09T07:00:00Z", "bhStart": "08:30", "bhEnd": "17:30", "days": [1,2,3,4,5], "hours": 1.5 },
+    { "name": "end before start is zero", "timeZone": "Europe/Istanbul", "start": "2026-11-09T09:00:00Z", "end": "2026-11-09T06:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 0 },
+    { "name": "Berlin winter full day", "timeZone": "Europe/Berlin", "start": "2026-12-07T08:00:00Z", "end": "2026-12-07T17:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 9 },
+    { "name": "Berlin summer full day (CEST, UTC+2)", "timeZone": "Europe/Berlin", "start": "2026-07-06T07:00:00Z", "end": "2026-07-06T16:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 9 },
+    { "name": "Berlin spring-forward weekend, Mon-Fri calendar", "timeZone": "Europe/Berlin", "start": "2026-03-27T16:00:00Z", "end": "2026-03-30T08:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 2 },
+    { "name": "Berlin spring-forward weekend, 7-day calendar", "timeZone": "Europe/Berlin", "start": "2026-03-27T16:00:00Z", "end": "2026-03-30T08:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5,6,7], "hours": 20 },
+    { "name": "Berlin fall-back weekend, Mon-Fri calendar", "timeZone": "Europe/Berlin", "start": "2026-10-23T15:00:00Z", "end": "2026-10-26T09:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 2 },
+    { "name": "Berlin fall-back weekend, 7-day calendar", "timeZone": "Europe/Berlin", "start": "2026-10-23T15:00:00Z", "end": "2026-10-26T09:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5,6,7], "hours": 20 },
+    { "name": "Same instants as the Berlin winter vector, read on the Istanbul wall clock (11:00-18:00)", "timeZone": "Europe/Istanbul", "start": "2026-12-07T08:00:00Z", "end": "2026-12-07T17:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 7 },
+    { "name": "New York winter, EST", "timeZone": "America/New_York", "start": "2026-11-02T14:00:00Z", "end": "2026-11-02T23:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 9 },
+    { "name": "New York across the UTC midnight boundary", "timeZone": "America/New_York", "start": "2026-11-02T22:00:00Z", "end": "2026-11-03T15:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 2 },
+    { "name": "New York DST start weekend (2026-03-08)", "timeZone": "America/New_York", "start": "2026-03-06T22:00:00Z", "end": "2026-03-09T14:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 2 },
+    { "name": "New York summer morning (EDT, UTC-4)", "timeZone": "America/New_York", "start": "2026-07-07T13:00:00Z", "end": "2026-07-07T16:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 3 },
+    { "name": "New York evening after hours (19:30 EDT)", "timeZone": "America/New_York", "start": "2026-07-07T23:30:00Z", "end": "2026-07-08T00:30:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 0 },
+    { "name": "Kolkata half-hour offset, spans a day", "timeZone": "Asia/Kolkata", "start": "2026-11-09T11:30:00Z", "end": "2026-11-10T04:30:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 2 },
+    { "name": "Kolkata morning", "timeZone": "Asia/Kolkata", "start": "2026-11-09T03:30:00Z", "end": "2026-11-09T06:30:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 3 },
+    { "name": "Sydney southern-hemisphere DST (AEDT, UTC+11)", "timeZone": "Australia/Sydney", "start": "2026-12-06T22:00:00Z", "end": "2026-12-07T07:00:00Z", "bhStart": "09:00", "bhEnd": "18:00", "days": [1,2,3,4,5], "hours": 9 }
+  ]
+}

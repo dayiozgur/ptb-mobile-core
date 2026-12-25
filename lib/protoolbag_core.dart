@@ -152,6 +152,7 @@ export 'src/core/scan/document_scanner.dart';
 export 'src/core/scan/ocr_models.dart';
 export 'src/core/scan/receipt_parser.dart';
 export 'src/core/utils/url_actions.dart';
+export 'src/core/sla/sla_clock.dart';
 export 'src/core/realtime/realtime_refresher.dart';
 export 'src/core/reporting/report_service.dart';
 export 'src/core/reporting/page_service.dart';

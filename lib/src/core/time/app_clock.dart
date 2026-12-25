@@ -49,6 +49,18 @@ class AppClock {
     }
   }
 
+  /// The zone called [ianaName]; the zone of the workspace for null, the
+  /// platform's home zone for a name nobody knows.
+  static tz.Location location([String? ianaName]) {
+    ensureInit();
+    if (ianaName == null) return _loc ?? tz.getLocation(_defaultZone);
+    try {
+      return tz.getLocation(ianaName.trim());
+    } catch (_) {
+      return tz.getLocation(_defaultZone);
+    }
+  }
+
   /// Aktif bölgenin IANA adı.
   static String get zoneName => _loc?.name ?? _defaultZone;
 
