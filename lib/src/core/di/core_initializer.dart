@@ -9,6 +9,7 @@ import '../alarm/alarm_service.dart';
 import '../auth/auth_service.dart';
 import '../auth/mfa_gate.dart';
 import '../fixflow/fixflow_models.dart';
+import '../fixflow/fixflow_job_writes.dart';
 import '../fixflow/fixflow_services.dart';
 import '../security/device_integrity.dart';
 import '../security/secure_screen.dart';
@@ -531,6 +532,13 @@ class CoreInitializer {
         kFixflowTransitionOpType,
         (op) => FixflowServices.status.replayTransition(op),
       );
+      for (final kind in const [
+        kFixflowWorklogOpType,
+        kFixflowLineOpType,
+        kFixflowPhotoOpType,
+      ]) {
+        sync.registerHandler(kind, (op) => FixflowServices.writes.replay(op));
+      }
       // Every other queued server call or row (PPM hours, CRM activity, …).
       final generic = SupabaseReplayDispatcher(sl<SupabaseClient>());
       sync.registerDefaultHandler(generic.dispatch,

@@ -483,7 +483,9 @@ void main() {
       expect(await service.replayAddComment(queued()), isTrue);
     });
 
-    test('any other refusal still fails the attempt (retried later)', () async {
+    // Until 2026-12-26 it answered "failed": three attempts later the comment
+    // was given up without its text. The queue tells the person now.
+    test('a refusal is thrown as it is, for the queue to tell', () async {
       h.stubFrom(
         'comments',
         error: const PostgrestException(
@@ -492,7 +494,8 @@ void main() {
         ),
       );
 
-      expect(await service.replayAddComment(queued()), isFalse);
+      await expectLater(service.replayAddComment(queued()),
+          throwsA(isA<PostgrestException>()));
     });
 
     test(
@@ -512,22 +515,27 @@ void main() {
         'comments',
         error: const PostgrestException(message: 'duplicate', code: '23505'),
       );
-      expect(await service.replayAddComment(queued(idempotencyKey: null)),
-          isFalse);
+      await expectLater(
+          service.replayAddComment(queued(idempotencyKey: null)),
+          throwsA(isA<OfflineWriteRejected>()));
     });
 
-    test('an online add is unchanged: the server makes the id', () async {
-      h.stubFrom('comments', result: <String, dynamic>{
-        'id': 'server-made',
-        'content': 'hello',
-        'created_by': 'u1',
-        'created_at': '2026-12-03T09:01:00Z',
-      });
+    test('an online add chooses the id too: a lost answer is no second copy',
+        () async {
+      h.stubFrom('comments', result: const <dynamic>[]);
 
       final c = await service.add('deal', 'd1', 'hello');
 
-      expect(c!.id, 'server-made');
-      expect(insertedRow().containsKey('id'), isFalse);
+      final row = insertedRow();
+      expect(row['id'], c!.id);
+      expect(row['created_at'], c.createdAt!.toUtc().toIso8601String());
+      expect(row['updated_at'], row['created_at']); // not "edited" on the web
+    });
+
+    test('a comment is stored with the time it was written', () async {
+      h.stubFrom('comments', result: const <dynamic>[]);
+      await service.replayAddComment(queued());
+      expect(insertedRow()['created_at'], createdAt.toUtc().toIso8601String());
     });
   });
 

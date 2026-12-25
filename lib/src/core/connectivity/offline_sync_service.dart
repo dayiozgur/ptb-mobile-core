@@ -1185,9 +1185,13 @@ class OfflineSyncService {
   }
 
   /// Tüm bekleyen işlemleri temizle. With ownership: the signed-in user's
-  /// writes only (other users' held writes stay).
+  /// writes only (other users' held writes stay). Refusals they have not read
+  /// yet go too.
   Future<void> clearAllOperations() async {
     _ensureInitialized();
+    for (final r in takeUnseenRejections()) {
+      await _box!.delete(r.operation.id);
+    }
     if (!enforcesOwnership) {
       await _box!.clear();
     } else {

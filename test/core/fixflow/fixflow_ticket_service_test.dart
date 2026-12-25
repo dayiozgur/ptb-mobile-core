@@ -225,9 +225,13 @@ void main() {
       expect(hasEq(h, 'workflow_histories', 'work_request_id', 'tk1'), isTrue);
     });
 
-    test('listStatusHistory hata → boş liste', () async {
-      h.stubFrom('workflow_histories', error: Exception('x'));
-      expect(await svc.listStatusHistory('tk1'), isEmpty);
+    test('a list that could not be read is not an empty one', () async {
+      for (final table in ['workflow_histories', 'worklogs', 'attachments']) {
+        h.stubFrom(table, error: Exception('x'));
+      }
+      await expectLater(svc.listStatusHistory('tk1'), throwsException);
+      await expectLater(svc.listWorklogs('tk1'), throwsException);
+      await expectLater(svc.listAttachments('tk1'), throwsException);
     });
   });
 
@@ -281,7 +285,7 @@ void main() {
       verifyNever(() => h.client.from('worklogs'));
     });
 
-    test('listWorklogs: entity filtresi; hata → []', () async {
+    test('listWorklogs: entity filtresi', () async {
       h.stubFrom('worklogs', result: [
         {'id': 'w1', 'time_spent': 30, 'work_date': '2026-11-07'}
       ]);

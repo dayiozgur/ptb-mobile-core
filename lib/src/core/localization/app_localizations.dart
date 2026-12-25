@@ -1402,6 +1402,10 @@ class AppLocalizations {
     'offline.queue.kind.fixflow.wo_line': 'Parça ya da işçilik',
     'offline.queue.kind.fixflow.photo': 'Fotoğraf',
     'offline.queue.kind.comment_create': 'Yorum',
+    'fixflow.mobile.entry_denied': '{{code}} için bir kayıt işlenmedi: iş emri kilitli ya da iş artık sizde değil.',
+    'fixflow.mobile.entry_invalid': '{{code}} için bir kayıt işlenmedi: sunucu kabul etmedi.',
+    'fixflow.mobile.photo_gone': '{{code}} için bir fotoğraf gönderilmedi: artık bu telefonda değil.',
+    'common.you': 'Siz',
   };
 
   // ============================================
@@ -2782,6 +2786,10 @@ class AppLocalizations {
     'offline.queue.kind.fixflow.wo_line': 'Part or labour',
     'offline.queue.kind.fixflow.photo': 'Photo',
     'offline.queue.kind.comment_create': 'Comment',
+    'fixflow.mobile.entry_denied': 'An entry for {{code}} was not saved: the sheet is locked, or the job is not yours any more.',
+    'fixflow.mobile.entry_invalid': 'An entry for {{code}} was not saved: the server did not accept it.',
+    'fixflow.mobile.photo_gone': 'A photo for {{code}} was not sent: it is no longer on this phone.',
+    'common.you': 'You',
   };
 
   // ============================================
@@ -4165,5 +4173,9 @@ class AppLocalizations {
     'offline.queue.kind.fixflow.wo_line': 'Teil oder Arbeit',
     'offline.queue.kind.fixflow.photo': 'Foto',
     'offline.queue.kind.comment_create': 'Kommentar',
+    'fixflow.mobile.entry_denied': 'Ein Eintrag für {{code}} wurde nicht gespeichert: Das Arbeitsblatt ist gesperrt, oder der Auftrag gehört Ihnen nicht mehr.',
+    'fixflow.mobile.entry_invalid': 'Ein Eintrag für {{code}} wurde nicht gespeichert: Der Server hat ihn nicht angenommen.',
+    'fixflow.mobile.photo_gone': 'Ein Foto für {{code}} wurde nicht gesendet: Es ist nicht mehr auf diesem Telefon.',
+    'common.you': 'Sie',
   };
 }

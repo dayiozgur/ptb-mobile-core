@@ -451,6 +451,8 @@ export 'src/presentation/shell/workflow/approvals_inbox_screen.dart';
 // ile `/fixflow/*` menü yollarını ScreenResolver'a bağlar.
 export 'src/core/fixflow/fixflow_models.dart';
 export 'src/core/fixflow/fixflow_job.dart';
+export 'src/core/fixflow/fixflow_job_service.dart';
+export 'src/core/fixflow/fixflow_job_writes.dart';
 export 'src/core/fixflow/fixflow_plan_service.dart';
 export 'src/core/fixflow/fixflow_session.dart';
 export 'src/core/fixflow/fixflow_status_service.dart';

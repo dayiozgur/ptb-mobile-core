@@ -1,8 +1,10 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../connectivity/connectivity_service.dart';
+import '../connectivity/connection_error.dart';
+import '../connectivity/held_writes.dart';
 import '../connectivity/offline_sync_service.dart';
 import '../di/service_locator.dart';
+import '../entity/entity_status_labels.dart';
 import '../entity/status_transition_rules.dart';
 import '../errors/entitlement_errors.dart';
 import '../localization/local_name.dart';
@@ -20,23 +22,22 @@ import 'fixflow_session.dart';
 ///   `sort_order` sıralı; aynı `code` için tenant satırı (`is_system=false`)
 ///   sistem satırını yener. Ad, `metadata.i18n.name` anahtarı (yoksa sistem
 ///   satırında `status.<code>`) ile çevrilir. Durum ASLA sabit kodlanmaz.
-/// - Geçişler: `status_transitions` (from-code'a göre, rol filtresi, hedefe
-///   göre tekil). Form gerektiren geçişler mobilde sunulmaz.
+/// - Steps: `fn_status_allowed_next` — the server says which steps this person
+///   may take from which status; the phone applies no rule of its own.
 /// - Yürütme: YALNIZ `status-transition` Edge Function. Durum kolonuna asla
 ///   doğrudan yazılmaz (trigger + kurallar + geçmiş + webhook EF'te).
 ///
-/// OFFLINE (see [requestTransition]): a status change asked for without a
-/// connection is kept as a REQUEST in the durable write queue and sent to the
-/// same Edge Function on reconnect, with the status the person was looking at
-/// (`expectedStatus`). The server decides; nothing is ever written to the
-/// status column from the device.
+/// Every change names the status the person was looking at (`expectedStatus`):
+/// one made on top of somebody else's is refused, never applied. OFFLINE (see
+/// [requestTransition]) it is kept as a REQUEST in the durable write queue and
+/// sent to the same Edge Function on reconnect. The server decides; nothing is
+/// ever written to the status column from the device.
 class FixflowStatusService {
   final SupabaseClient _supabase;
   final FixflowSession _session;
   final String Function(String key)? _translate;
   final CacheManager? _cache;
-  final OfflineSyncService? _sync;
-  final bool Function()? _isOffline;
+  final HeldWrites _held;
   final Future<String?> Function(String entityType, String entityId)?
       _currentStatus;
 
@@ -52,8 +53,7 @@ class FixflowStatusService {
        _session = session ?? AppFixflowSession(supabase),
        _translate = translate,
        _cache = cache,
-       _sync = offlineSync,
-       _isOffline = isOffline,
+       _held = HeldWrites(queue: offlineSync, isOffline: isOffline),
        _currentStatus = currentStatus;
 
   /// Queue operation type of a status-change request waiting to be sent.
@@ -161,88 +161,64 @@ class FixflowStatusService {
     );
   }
 
-  /// [currentStatus]'tan kullanıcının yapabileceği geçişler (web
-  /// `getAvailableTransitions` ile aynı filtreler; ek olarak form gerektiren
-  /// geçişler elenir). Hata → boş liste.
+  /// The steps the server allows this person from [currentStatus]
+  /// (`fn_status_allowed_next`; every step of the type is asked for at once, as
+  /// the web does). A step that needs a form is given too, marked
+  /// [FixflowTransition.requiresForm].
+  ///
+  /// Without a connection the last answer is used (encrypted, 7 days): it only
+  /// decides which REQUESTS are offered, the server judges each one again.
+  /// Throws when it is not known which steps there are — that is not "none".
   Future<List<FixflowTransition>> availableTransitions(
     String entityType,
     String currentStatus,
   ) async {
-    try {
-      final res = await _supabase
-          .from('status_transitions')
-          .select(
-            '*, '
-            'from_status:status_definitions!from_status_id(code), '
-            'to_status:status_definitions!to_status_id(*)',
-          )
-          .eq('entity_type', entityType)
-          .eq('active', true)
-          .order('sort_order', ascending: true);
-      final rows = (res as List).cast<Map<String, dynamic>>();
-      final roles = await _session.roles();
-      // Kept for offline use (encrypted cache, 7 days): the rules and the
-      // person's roles as last seen. Offline they only decide which REQUESTS
-      // are offered — the server checks every request again.
-      try {
-        await _cacheOrNull?.set<Map<String, dynamic>>(
-          _transitionsKey(entityType),
-          {'rows': rows, 'roles': roles.toList()},
-          ttl: const Duration(days: 7),
-        );
-      } catch (_) {}
-      return _offered(rows, roles, entityType, currentStatus);
-    } catch (e) {
-      Logger.error(
-        'FixFlow transitions ($entityType/$currentStatus) failed',
-        e,
-      );
-      try {
-        final cached = await _cacheOrNull
-            ?.get<Map<String, dynamic>>(_transitionsKey(entityType));
-        final rows = cached?['rows'];
-        final roles = cached?['roles'];
-        if (rows is List && roles is List) {
-          return _offered(
-            [for (final r in rows) Map<String, dynamic>.from(r as Map)],
-            {for (final r in roles) r.toString()},
-            entityType,
-            currentStatus,
-          );
-        }
-      } catch (_) {}
-      return const [];
-    }
+    final catalog = await this.catalog(entityType);
+    final byCode = {for (final s in catalog.statuses) s.code: s};
+    return [
+      for (final r in await _allowedSteps(entityType))
+        if (r['from_code'] == currentStatus && r['to_code'] != currentStatus)
+          FixflowTransition(
+            id: '${r['transition_id']}',
+            name: LocalName.own(r) ?? r['name'] as String?,
+            toStatus: byCode[r['to_code']] ??
+                FixflowStatus(
+                  code: '${r['to_code']}',
+                  name: EntityStatusLabels.humanize('${r['to_code']}'),
+                ),
+            requiresComment: r['requires_comment'] == true,
+            requiresConfirmation: r['requires_confirmation'] == true,
+            requiresForm: r['required_form_template_id'] != null,
+          ),
+    ];
   }
 
-  String _transitionsKey(String entityType) =>
-      'fixflow.transitions.${_session.tenantId ?? '-'}.${_session.userId ?? '-'}.$entityType';
-
-  List<FixflowTransition> _offered(
-    List<Map<String, dynamic>> rows,
-    Set<String> roles,
-    String entityType,
-    String currentStatus,
-  ) {
-    final allowed = StatusTransitionRules.allowed(
-      rows,
-      entityType: entityType,
-      fromCode: currentStatus,
-      roles: roles,
-      tenantId: _session.tenantId,
-    );
-    final out = <FixflowTransition>[
-      for (final t in allowed)
-        FixflowTransition(
-          id: t.id,
-          name: t.name,
-          toStatus: _mapStatus(t.toRow),
-          requiredRoles: t.requiredRoles,
-          requiresComment: t.requiresComment,
-          requiresConfirmation: t.requiresConfirmation,
-        ),
-    ];
-    return out;
+  Future<List<Map<String, dynamic>>> _allowedSteps(String entityType) async {
+    final key = 'fixflow.steps.${_session.tenantId ?? '-'}.'
+        '${_session.userId ?? '-'}.$entityType';
+    List<Map<String, dynamic>> rows(List<dynamic> list) =>
+        [for (final r in list) Map<String, dynamic>.from(r as Map)];
+    try {
+      final res = await _supabase.rpc<dynamic>(
+        'fn_status_allowed_next',
+        params: {
+          'p_entity_type': entityType,
+          'p_from_code': null,
+          'p_tenant': _session.tenantId,
+        },
+      );
+      final steps = rows(res as List);
+      try {
+        await _cacheOrNull?.set<List<dynamic>>(key, steps,
+            ttl: const Duration(days: 7));
+      } catch (_) {}
+      return steps;
+    } catch (e) {
+      if (!isConnectionError(e)) rethrow;
+      final kept = await _cacheOrNull?.get<List<dynamic>>(key);
+      if (kept == null) rethrow;
+      return rows(kept);
+    }
   }
 
   /// Durum geçişini `status-transition` EF ile yürüt (web
@@ -252,7 +228,7 @@ class FixflowStatusService {
   /// [expectedStatus] = the status the person was looking at: the function
   /// then refuses with `ERR_STATUS_CHANGED` (409) instead of applying the
   /// change on top of someone else's (its own optimistic check; the web sends
-  /// it too). Null = no such check (the direct online path, as before).
+  /// it too). Null = no such check.
   ///
   /// [clientRequestId] = a uuid sent with every attempt of ONE request (the
   /// offline queue's key). The function remembers the request it applied and
@@ -287,6 +263,7 @@ class FixflowStatusService {
       );
       data = res.data;
     } on FunctionException catch (e) {
+      if (isConnectionError(e)) rethrow; // no answer is not a refusal
       // The queue pauses on a licence refusal (402) instead of retrying.
       if (rethrowLicenceRefusal && isEntitlementError(e) != null) rethrow;
       throw _fromBody(e.details) ??
@@ -312,22 +289,9 @@ class FixflowStatusService {
   // OFFLINE REQUESTS
   // ============================================
 
-  OfflineSyncService? get _syncOrNull {
-    if (_sync != null) return _sync.isInitialized ? _sync : null;
-    if (!sl.isRegistered<OfflineSyncService>()) return null;
-    final s = sl<OfflineSyncService>();
-    return s.isInitialized ? s : null;
-  }
-
-  bool get _offline {
-    if (_isOffline != null) return _isOffline();
-    return sl.isRegistered<ConnectivityService>() &&
-        sl<ConnectivityService>().isOffline;
-  }
-
   /// Status-change requests of [entityId] that still wait to be sent.
   Future<List<PendingOperation>> pendingTransitions(String entityId) async {
-    final sync = _syncOrNull;
+    final sync = _held.queue;
     if (sync == null) return const [];
     try {
       return await sync.pendingFor(entityId, entityType: transitionOpType);
@@ -336,14 +300,13 @@ class FixflowStatusService {
     }
   }
 
-  /// Asks for a status change.
+  /// Asks for a status change, made on the status the person was looking at
+  /// ([fromStatus]). `false` = it is done; `true` = it is kept on the phone and
+  /// will be asked for when there is a connection (see [HeldWrites]).
   ///
-  /// Online → [executeTransition] now (answers `false`, as before).
-  /// Offline → the request is put in the durable write queue (answers
-  /// `true`) and sent on reconnect with [fromStatus] as `expectedStatus`.
-  /// One waiting request per record: a second one is refused with
-  /// `ERR_PENDING_EXISTS` (two queued changes of one record would be decided
-  /// against a status neither of them saw).
+  /// Several may wait for one record as long as each starts where the one
+  /// before it ends ("start work", later "work done"). Another one is refused
+  /// with `ERR_PENDING_EXISTS`: it was decided on a status that will be gone.
   ///
   /// [label] (ticket code) and [toStatusName] are only for the notice the
   /// person gets if the server refuses the request later.
@@ -356,26 +319,18 @@ class FixflowStatusService {
     String? comment,
     String? label,
   }) async {
-    final sync = _syncOrNull;
-    if (sync == null || !_offline) {
-      await executeTransition(
-        entityType: entityType,
-        entityId: entityId,
-        toStatus: toStatus,
-        comment: comment,
-      );
-      return false;
-    }
-    if ((await sync.pendingFor(entityId, entityType: transitionOpType))
-        .isNotEmpty) {
+    final waiting = await pendingTransitions(entityId);
+    if (waiting.isNotEmpty && waiting.last.data['toStatus'] != fromStatus) {
       throw const FixflowTransitionException(
         'ERR_PENDING_EXISTS',
         'A status change for this record is already waiting to be sent.',
       );
     }
-    final op = await sync.addOperation(
+    final text = comment?.trim() ?? '';
+    return _held.sendOrHold(
+      kind: transitionOpType,
       type: PendingOperationType.update,
-      entityType: transitionOpType,
+      chain: recordChain(entityType, entityId),
       entityId: entityId,
       data: {
         'entityType': entityType,
@@ -383,13 +338,22 @@ class FixflowStatusService {
         'fromStatus': fromStatus,
         'toStatus': toStatus,
         if (toStatusName != null) 'toStatusName': toStatusName,
-        if (comment != null && comment.trim().isNotEmpty)
-          'comment': comment.trim(),
-        if (label != null) 'label': label,
+        if (text.isNotEmpty) 'comment': text,
+      },
+      label: label,
+      typed: [toStatusName ?? toStatus, if (text.isNotEmpty) text].join('\n'),
+      send: (op) async {
+        await executeTransition(
+          entityType: entityType,
+          entityId: entityId,
+          toStatus: toStatus,
+          comment: comment,
+          expectedStatus: fromStatus,
+          clientRequestId: op.clientRequestId,
+        );
+        return true;
       },
     );
-    Logger.info('Offline: status change queued (${op.id}, $entityType)');
-    return true;
   }
 
   /// Replay handler of [transitionOpType] (registered with

@@ -192,6 +192,14 @@ void main() {
       expect(h.sync.takeUnseenRejections(), hasLength(1));
     });
 
+    test('goes with the queue when that is cleared', () async {
+      await refuse('n', typed: '[AI-TEST] cleared');
+      await h.sync.clearAllOperations();
+      expect(h.sync.takeUnseenRejections(), isEmpty);
+      await h.restart();
+      expect(h.sync.takeUnseenRejections(), isEmpty);
+    });
+
     test('is dropped after thirty days', () async {
       await refuse('n', typed: '[AI-TEST] old');
       h.now = h.now.add(const Duration(days: 31));

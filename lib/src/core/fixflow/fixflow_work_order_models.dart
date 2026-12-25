@@ -46,10 +46,11 @@ String? _str(Object? v) {
   return null;
 }
 
-/// One sheet per ticket (`fixflow_work_orders`).
+/// One sheet per ticket or maintenance (`fixflow_work_orders`).
 class FixflowWorkOrder {
   final String id;
   final String? ticketId;
+  final String? maintenanceId;
   final String currency;
   final String status;
   final String? priceListId;
@@ -59,6 +60,7 @@ class FixflowWorkOrder {
     required this.currency,
     required this.status,
     this.ticketId,
+    this.maintenanceId,
     this.priceListId,
   });
 
@@ -79,6 +81,7 @@ class FixflowWorkOrder {
     return FixflowWorkOrder(
       id: id,
       ticketId: _str(raw['ticket_id']),
+      maintenanceId: _str(raw['maintenance_id']),
       currency: currency,
       status: status,
       priceListId: _str(raw['price_list_id']),
@@ -102,6 +105,9 @@ class FixflowWorkOrderLine {
   final bool billable;
   final int? workedMinutes;
   final String? technicianStaffId;
+
+  /// Day of the work (`yyyy-MM-dd`), when it is known.
+  final String? performedOn;
   final String? createdBy;
   final int sortOrder;
   final double lineNet;
@@ -123,6 +129,7 @@ class FixflowWorkOrderLine {
     this.billable = true,
     this.workedMinutes,
     this.technicianStaffId,
+    this.performedOn,
     this.createdBy,
     this.sortOrder = 0,
     this.lineNet = 0,
@@ -163,6 +170,7 @@ class FixflowWorkOrderLine {
       billable: raw['billable'] is bool ? raw['billable'] as bool : true,
       workedMinutes: minutes?.round(),
       technicianStaffId: _str(raw['technician_staff_id']),
+      performedOn: _str(raw['performed_on']),
       createdBy: _str(raw['created_by']),
       sortOrder: _num(raw['sort_order'])?.round() ?? 0,
       lineNet: _num(raw['line_net']) ?? 0,
@@ -359,6 +367,15 @@ class FixflowWorkOrderLineInput {
   final int? workedMinutes;
   final int sortOrder;
 
+  /// Day of the work (`yyyy-MM-dd`), not of sending; for labour.
+  final String? performedOn;
+
+  /// Whose work a labour line is; left out = the person who writes it.
+  final String? technicianStaffId;
+
+  /// Id of the row: a line that is sent again is the same line.
+  final String? id;
+
   const FixflowWorkOrderLineInput({
     required this.lineType,
     required this.description,
@@ -371,7 +388,51 @@ class FixflowWorkOrderLineInput {
     this.taxRatePercent = 0,
     this.workedMinutes,
     this.sortOrder = 0,
+    this.performedOn,
+    this.technicianStaffId,
+    this.id,
   });
+
+  /// The row of the table (see [fromRow]); its sheet, tenant, author and
+  /// totals are not part of it.
+  Map<String, dynamic> toRow() => {
+        if (id != null) 'id': id,
+        'line_type': lineType,
+        'item_id': itemId,
+        'description': description.trim(),
+        'unit_code': unitCode,
+        'unit_unece': unitUnece,
+        'quantity': quantity,
+        'unit_price': unitPrice,
+        'discount_pct': discountPct,
+        'tax_rate_percent': taxRatePercent,
+        'billable': true,
+        'worked_minutes':
+            lineType == FixflowLineType.labour ? workedMinutes : null,
+        'sort_order': sortOrder,
+        if (performedOn != null) 'performed_on': performedOn,
+        if (technicianStaffId != null) 'technician_staff_id': technicianStaffId,
+      };
+
+  /// A line that waited on the phone, with the [id] it is stored under.
+  factory FixflowWorkOrderLineInput.fromRow(Map<String, dynamic> row,
+          {String? id}) =>
+      FixflowWorkOrderLineInput(
+        id: id,
+        lineType: _str(row['line_type']) ?? FixflowLineType.other,
+        itemId: _str(row['item_id']),
+        description: _str(row['description']) ?? '',
+        unitCode: _str(row['unit_code']) ?? 'piece',
+        unitUnece: _str(row['unit_unece']) ?? 'C62',
+        quantity: _num(row['quantity']) ?? 0,
+        unitPrice: _num(row['unit_price']) ?? 0,
+        discountPct: _num(row['discount_pct']) ?? 0,
+        taxRatePercent: _num(row['tax_rate_percent']) ?? 0,
+        workedMinutes: _num(row['worked_minutes'])?.round(),
+        sortOrder: _num(row['sort_order'])?.round() ?? 0,
+        performedOn: _str(row['performed_on']),
+        technicianStaffId: _str(row['technician_staff_id']),
+      );
 
   /// A labour line from worked minutes: quantity = hours, unit hour / HUR
   /// (what the web sends; the database trigger enforces the same).
@@ -382,6 +443,7 @@ class FixflowWorkOrderLineInput {
     String? itemId,
     double taxRatePercent = 0,
     int sortOrder = 0,
+    String? performedOn,
   }) =>
       FixflowWorkOrderLineInput(
         lineType: FixflowLineType.labour,
@@ -394,6 +456,7 @@ class FixflowWorkOrderLineInput {
         taxRatePercent: taxRatePercent,
         workedMinutes: minutes,
         sortOrder: sortOrder,
+        performedOn: performedOn,
       );
 }
 

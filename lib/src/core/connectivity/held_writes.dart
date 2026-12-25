@@ -27,6 +27,10 @@ bool isFinalRefusal(Object e) => switch (e) {
       _ => false,
     };
 
+/// The chain of everything that is written about one record, whichever part of
+/// the app writes it.
+String recordChain(String entityType, String id) => 'record:$entityType:$id';
+
 /// A write of a person at work: done now, or — without a connection — kept on
 /// the phone and done later, once and in its order.
 ///

@@ -1,6 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../di/service_locator.dart';
+import 'fixflow_job_service.dart';
+import 'fixflow_job_writes.dart';
 import 'fixflow_plan_service.dart';
 import 'fixflow_status_service.dart';
 import 'fixflow_ticket_service.dart';
@@ -18,6 +20,8 @@ class FixflowServices {
   static FixflowWorkRequestService? _workRequests;
   static FixflowWorkOrderService? _workOrders;
   static FixflowPlanService? _plan;
+  static FixflowJobService? _jobs;
+  static FixflowJobWrites? _writes;
 
   static SupabaseClient get _client => sl<SupabaseClient>();
 
@@ -36,6 +40,10 @@ class FixflowServices {
   static FixflowPlanService get plan =>
       _plan ??= FixflowPlanService(supabase: _client);
 
+  static FixflowJobService get jobs => _jobs ??= FixflowJobService();
+
+  static FixflowJobWrites get writes => _writes ??= FixflowJobWrites();
+
   /// Test/özel kurulum için servisleri değiştir (verilmeyenler korunur).
   static void override({
     FixflowStatusService? status,
@@ -43,12 +51,16 @@ class FixflowServices {
     FixflowWorkRequestService? workRequests,
     FixflowWorkOrderService? workOrders,
     FixflowPlanService? plan,
+    FixflowJobService? jobs,
+    FixflowJobWrites? writes,
   }) {
     if (status != null) _status = status;
     if (tickets != null) _tickets = tickets;
     if (workRequests != null) _workRequests = workRequests;
     if (workOrders != null) _workOrders = workOrders;
     if (plan != null) _plan = plan;
+    if (jobs != null) _jobs = jobs;
+    if (writes != null) _writes = writes;
   }
 
   /// Tüm örnekleri bırak (oturum/tenant değişimi, testler).
@@ -58,5 +70,7 @@ class FixflowServices {
     _workRequests = null;
     _workOrders = null;
     _plan = null;
+    _jobs = null;
+    _writes = null;
   }
 }

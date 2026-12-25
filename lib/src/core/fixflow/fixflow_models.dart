@@ -110,8 +110,7 @@ class FixflowTransition {
   final bool requiresComment;
   final bool requiresConfirmation;
 
-  /// Bir form gönderimi gerektiriyorsa mobil bunu SUNMAZ (form sihirbazı yok);
-  /// filtre aşamasında elenir.
+  /// The step asks for a filled-in form first; that is done on the web.
   final bool requiresForm;
 
   const FixflowTransition({
