@@ -32,6 +32,13 @@ void main() {
     expect(route({'type':'sprint'}), '/projects/sprints');
   });
 
+  test('every kind of work opens my work', () {
+    for (final type in kPpmWorkTypes) {
+      expect(route({'entity_type': type, 'entity_id': id}), '/projects/my-work',
+          reason: type);
+    }
+  });
+
   test('every table route resolves to a screen the app can open', () {
     final routes = <String>{
       ...kPpmPushRoutes.listRoutes.values,

@@ -9,13 +9,10 @@ final PushRouteTable kPpmPushRoutes = PushRouteTable(
   entityRoutes: {
     ...PushRouteTable.commonEntityRoutes,
   },
-  listRoutes: const {
+  listRoutes: {
     ...PushRouteTable.commonListRoutes,
     'project': '/projects',
-    'epic': '/projects/my-work',
-    'story': '/projects/my-work',
-    'task': '/projects/my-work',
-    'sub_task': '/projects/my-work',
+    for (final type in kPpmWorkTypes) type: '/projects/my-work',
     'issue': '/projects/my-work',
     'sprint': '/projects/sprints',
   },

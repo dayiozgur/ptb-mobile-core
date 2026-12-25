@@ -114,6 +114,7 @@ export 'src/core/security/secure_screen.dart';
 export 'src/core/work/work_inbox_service.dart';
 export 'src/core/ppm/worklog_service.dart';
 export 'src/core/ppm/ppm_timesheet_errors.dart';
+export 'src/core/ppm/ppm_work_types.dart';
 export 'src/core/ppm/sprint_service.dart';
 export 'src/core/ppm/ppm_permission_service.dart';
 export 'src/core/ppm/project_create_right_service.dart';
@@ -162,6 +163,7 @@ export 'src/core/search/search_service.dart';
 // Core - Localization
 export 'src/core/localization/localization_service.dart';
 export 'src/core/localization/date_names.dart';
+export 'src/core/localization/local_name.dart';
 export 'src/core/localization/translate_or.dart';
 export 'src/core/localization/app_localizations.dart';
 export 'src/core/localization/language_service.dart';

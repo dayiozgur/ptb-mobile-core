@@ -8,8 +8,8 @@ import '../../ppm_common.dart';
 /// [EntityDetailExtensions] registry'si üzerinden PPM'e özel write-aksiyonu
 /// (efor/worklog kaydı) ekler. `registerPpmScreens()`'ten bir kez çağrılır.
 void registerPpmEntityActions() {
-  // İş öğeleri (epic/story/task/sub_task) → story-point hızlı-düzenle + efor kaydet.
-  for (final t in const ['epic', 'story', 'task', 'sub_task']) {
+  // İş öğeleri → story-point hızlı-düzenle + efor kaydet.
+  for (final t in kPpmWorkTypes) {
     EntityDetailExtensions.registerActions(
       t,
       (ctx, e, reload) => [
