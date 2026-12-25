@@ -8,6 +8,7 @@ import '../../core/fixflow/fixflow_plan_service.dart';
 import '../../core/fixflow/fixflow_services.dart';
 import '../../core/realtime/realtime_refresher.dart';
 import '../../core/sla/sla_clock.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/time/app_clock.dart';
 import '../widgets/feedback/app_empty_state.dart';
 import '../widgets/feedback/saved_answer_banner.dart';
@@ -278,11 +279,6 @@ class FixflowPlanRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final late = job.dueDate?.isBefore(now) ?? false;
-    final slaColor = switch (sla?.level) {
-      SlaLevel.breached => colors.error,
-      SlaLevel.warning => colors.tertiary,
-      _ => colors.onSurfaceVariant,
-    };
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
@@ -323,7 +319,12 @@ class FixflowPlanRow extends StatelessWidget {
                   color: late ? colors.error : null),
               if (sla case final s?)
                 _line(theme, Icons.timer_outlined, 'SLA: ${s.text}',
-                    color: slaColor, strong: s.level != SlaLevel.onTrack),
+                    color: s.level == SlaLevel.breached ? colors.error : null,
+                    // Amber is too light for text; the words stay readable.
+                    iconColor: s.level == SlaLevel.warning
+                        ? AppColors.warning
+                        : null,
+                    strong: s.level != SlaLevel.onTrack),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
@@ -348,7 +349,7 @@ class FixflowPlanRow extends StatelessWidget {
   }
 
   Widget _line(ThemeData theme, IconData icon, String text,
-          {Color? color, bool strong = false}) =>
+          {Color? color, Color? iconColor, bool strong = false}) =>
       Padding(
         padding: const EdgeInsets.only(top: 2),
         child: Row(
@@ -357,7 +358,10 @@ class FixflowPlanRow extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 1),
               child: Icon(icon,
-                  size: 16, color: color ?? theme.colorScheme.onSurfaceVariant),
+                  size: 16,
+                  color: iconColor ??
+                      color ??
+                      theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(width: 6),
             Expanded(

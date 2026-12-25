@@ -94,6 +94,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  for (final (name, theme) in [
+    ('light', AppTheme.light),
+    ('dark', AppTheme.dark),
+  ]) {
+    testWidgets('$name: a job soon late is marked and can be read',
+        (tester) async {
+      when(() => service.load()).thenAnswer((_) async =>
+          plan([job('a', created: now.subtract(const Duration(hours: 3, minutes: 30)))]));
+      await tester.pumpWidget(MaterialApp(
+          theme: theme, home: FixflowMyPlanScreen(clock: () => now)));
+      await tester.pumpAndSettle();
+      final line = find.text('SLA: 30m left');
+      final color = tester.widget<Text>(line).style!.color ??
+          theme.textTheme.bodyMedium!.color!;
+      final a = color.computeLuminance(),
+          b = theme.colorScheme.surface.computeLuminance();
+      final ratio = a > b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
+      expect(ratio, greaterThanOrEqualTo(4.5));
+      expect(tester.widget<Icon>(find.byIcon(Icons.timer_outlined)).color,
+          AppColors.warning);
+    });
+  }
+
   double y(WidgetTester tester, String key) =>
       tester.getTopLeft(find.byKey(ValueKey(key))).dy;
 
