@@ -12,6 +12,7 @@ import '../hr/pdks_errors.dart';
 import '../localization/localization_service.dart';
 import '../storage/hive_encryption.dart';
 import '../utils/logger.dart';
+import 'connection_error.dart';
 import 'connectivity_service.dart';
 import 'queue_owner.dart';
 import '../localization/translate_or.dart';
@@ -49,7 +50,12 @@ enum PendingOperationStatus {
   pending('PENDING'),
   processing('PROCESSING'),
   completed('COMPLETED'),
-  failed('FAILED');
+  failed('FAILED'),
+
+  /// The server refused it for good. Never sent again; it stays on the device
+  /// only until the person has seen what was typed
+  /// ([OfflineSyncService.dismissRejection]).
+  refused('REFUSED');
 
   final String value;
   const PendingOperationStatus(this.value);
@@ -110,6 +116,17 @@ class PendingOperation {
   /// another tenant of the same user). `null` = no tenant was known.
   final String? ownerTenantId;
 
+  /// Writes of one chain (a record: `fixflow:ticket:<id>`) are sent strictly
+  /// in the order they were made: while one of them waits, is backed off or
+  /// has given up, the later ones wait behind it and lose no attempt. A write
+  /// the server refuses leaves the chain; the next ones go on, each judged by
+  /// the server. `null` = independent of every other write.
+  final String? chain;
+
+  /// What the person typed, in words. When the server refuses the write for
+  /// good, the notice shows this text, to be copied: it is not lost.
+  final String? typed;
+
   PendingOperationStatus status;
 
   PendingOperation({
@@ -125,6 +142,8 @@ class PendingOperation {
     this.nextAttemptAt,
     this.ownerUserId,
     this.ownerTenantId,
+    this.chain,
+    this.typed,
     this.status = PendingOperationStatus.pending,
   });
 
@@ -202,6 +221,8 @@ class PendingOperation {
           : null,
       ownerUserId: _nonEmpty(json['owner_user_id']),
       ownerTenantId: _nonEmpty(json['owner_tenant_id']),
+      chain: _nonEmpty(json['chain']),
+      typed: _nonEmpty(json['typed']),
       status: PendingOperationStatus.fromString(json['status'] as String?) ??
           PendingOperationStatus.pending,
     );
@@ -220,6 +241,8 @@ class PendingOperation {
         'next_attempt_at': nextAttemptAt?.toIso8601String(),
         'owner_user_id': ownerUserId,
         'owner_tenant_id': ownerTenantId,
+        'chain': chain,
+        'typed': typed,
         'status': status.value,
       };
 
@@ -283,6 +306,8 @@ class PendingOperation {
     return PendingOperation(
       ownerUserId: ownerUserId ?? this.ownerUserId,
       ownerTenantId: ownerTenantId ?? this.ownerTenantId,
+      chain: chain,
+      typed: typed,
       nextAttemptAt:
           clearNextAttempt ? null : (nextAttemptAt ?? this.nextAttemptAt),
       id: id ?? this.id,
@@ -362,6 +387,35 @@ class RejectedOperation {
     this.fallback,
     this.params = const {},
   });
+
+  /// What the person had typed (null: the write says nothing of its own). The
+  /// refused write is kept until [OfflineSyncService.dismissRejection].
+  String? get typed => operation.typed;
+
+  static const String _stored = 'refusal';
+
+  /// How a refused write is kept on the device.
+  Map<String, dynamic> _toJson() => {
+        ...operation.copyWith(status: PendingOperationStatus.refused).toJson(),
+        _stored: {
+          'reason': reason.name,
+          'message_key': messageKey,
+          'fallback': fallback,
+          'params': params.map((k, v) => MapEntry(k, v?.toString())),
+        },
+      };
+
+  static RejectedOperation _fromJson(Map<String, dynamic> json) {
+    final r = (json[_stored] as Map?) ?? const {};
+    return RejectedOperation(
+      PendingOperation.fromJson(json),
+      OperationRejection.values.asNameMap()[r['reason']] ??
+          OperationRejection.invalid,
+      messageKey: r['message_key'] as String?,
+      fallback: r['fallback'] as String?,
+      params: Map<String, Object?>.from((r['params'] as Map?) ?? const {}),
+    );
+  }
 
   /// Keyword keys of the one-line notice.
   static const String periodLockedKey = 'offline.rejected.period_locked';
@@ -469,6 +523,9 @@ class OfflineSyncService {
   Box<String>? _box;
   bool _isInitialized = false;
   bool _isSyncing = false;
+
+  /// A write was added while a sync was running over an older list.
+  bool _addedWhileSyncing = false;
   StreamSubscription? _connectivitySubscription;
 
   // Handler'lar (entity type -> handler)
@@ -653,11 +710,45 @@ class OfflineSyncService {
   Stream<RejectedOperation> get operationRejectedStream =>
       _operationRejectedController.stream;
 
-  /// Rejections that no screen has shown yet; clears the list.
+  /// Rejections of the signed-in person that no screen has shown yet; each is
+  /// given once. One that carries what the person typed
+  /// ([RejectedOperation.typed]) stays on the device until
+  /// [dismissRejection]: an app that is closed before it was read says it
+  /// again at the next start.
   List<RejectedOperation> takeUnseenRejections() {
-    final list = List<RejectedOperation>.of(_unseenRejections);
-    _unseenRejections.clear();
-    return list;
+    final mine =
+        _unseenRejections.where((r) => _isMine(r.operation)).toList();
+    _unseenRejections.removeWhere(mine.contains);
+    return mine;
+  }
+
+  /// The person has read the notice (and copied what was typed).
+  Future<void> dismissRejection(String operationId) async {
+    _ensureInitialized();
+    await _box!.delete(operationId);
+  }
+
+  /// Refusals an earlier run of the app kept. Those older than
+  /// [foreignRetention] are dropped.
+  Future<void> _loadRejections() async {
+    final cutoff = _clock().subtract(foreignRetention);
+    final kept = <RejectedOperation>[];
+    for (final key in _box!.keys.toList()) {
+      try {
+        final json = jsonDecode(_box!.get(key)!) as Map<String, dynamic>;
+        if (json['status'] != PendingOperationStatus.refused.value) continue;
+        final r = RejectedOperation._fromJson(json);
+        if (r.operation.createdAt.isBefore(cutoff)) {
+          await _box!.delete(key);
+        } else {
+          kept.add(r);
+        }
+      } catch (_) {/* not a readable record: left alone */}
+    }
+    kept.sort((a, b) => a.operation.createdAt.compareTo(b.operation.createdAt));
+    _unseenRejections
+      ..clear()
+      ..addAll(kept);
   }
 
   // ============================================
@@ -685,6 +776,7 @@ class OfflineSyncService {
       _isInitialized = true;
       _disposed = false;
       await _recoverInterrupted();
+      await _loadRejections();
       await _refreshPending();
 
       // Online ise bekleyen işlemleri senkronize et
@@ -741,13 +833,16 @@ class OfflineSyncService {
   // OPERATIONS MANAGEMENT
   // ============================================
 
-  /// Bekleyen işlem ekle
+  /// Bekleyen işlem ekle. [chain] / [typed]: see [PendingOperation.chain] and
+  /// [PendingOperation.typed].
   Future<PendingOperation> addOperation({
     required PendingOperationType type,
     required String entityType,
     String? entityId,
     required Map<String, dynamic> data,
     String? idempotencyKey,
+    String? chain,
+    String? typed,
   }) async {
     _ensureInitialized();
 
@@ -765,13 +860,28 @@ class OfflineSyncService {
       // No session: the write cannot be attributed and will be held.
       Logger.warning('Offline write queued without a signed-in user; held');
     }
+    // Two entries of one tick keep their order; in a chain also when the clock
+    // of the phone was set back in between.
+    var at = _clock();
+    final waiting = [
+      ...await getPendingOperations(),
+      if (chain != null) ...await pendingInChain(chain),
+    ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    for (final op in waiting) {
+      if (op.createdAt.isAtSameMomentAs(at) ||
+          (chain != null && op.chain == chain && op.createdAt.isAfter(at))) {
+        at = op.createdAt.add(const Duration(microseconds: 1));
+      }
+    }
     final operation = PendingOperation(
       id: _generateId(),
       type: type,
       entityType: entityType,
       entityId: entityId,
       data: data,
-      createdAt: _clock(),
+      createdAt: at,
+      chain: chain,
+      typed: typed,
       ownerUserId: owner?.userId,
       ownerTenantId: owner?.tenantId,
       // Every queued write carries a client-generated key: the handler sends
@@ -794,6 +904,8 @@ class OfflineSyncService {
         !_isSyncing &&
         !isPausedForEntitlement) {
       syncPendingOperations(dueOnly: true);
+    } else if (_isSyncing) {
+      _addedWhileSyncing = true;
     }
 
     return operation;
@@ -888,6 +1000,19 @@ class OfflineSyncService {
     // Oluşturulma tarihine göre sırala
     operations.sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return operations;
+  }
+
+  /// The signed-in person's writes of [chain] that are not done yet, in their
+  /// order — the one that is being sent at this moment included.
+  Future<List<PendingOperation>> pendingInChain(String chain) async {
+    _ensureInitialized();
+    return (await _readAll())
+        .where((op) =>
+            op.chain == chain &&
+            (_isWaiting(op) || op.status == PendingOperationStatus.processing) &&
+            _isMine(op))
+        .toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
   }
 
   /// Every stored record, any status and any owner.
@@ -1043,6 +1168,12 @@ class OfflineSyncService {
     await _box!.delete(operationId);
     await _refreshPending();
     Logger.debug('Operation removed: $operationId');
+    // What waited behind it may go now.
+    if (_connectivityService.isOnline &&
+        !_isSyncing &&
+        !isPausedForEntitlement) {
+      unawaited(syncPendingOperations(dueOnly: true));
+    }
   }
 
   /// Tüm bekleyen işlemleri temizle. With ownership: the signed-in user's
@@ -1100,6 +1231,7 @@ class OfflineSyncService {
     }
 
     _isSyncing = true;
+    _addedWhileSyncing = false;
     int processed = 0;
     int failed = 0;
     int rejected = 0;
@@ -1109,13 +1241,20 @@ class OfflineSyncService {
       // kalıcı başarısız bir işlem her senkronizasyonda sonsuza dek yeniden
       // denenmez; kuyrukta kalır (getDeadLetteredOperations ile incelenebilir).
       final now = _clock();
-      final operations = (await getPendingOperations())
-          .where((op) => op.retryCount < _maxRetries)
-          .where((op) =>
-              !dueOnly ||
-              op.nextAttemptAt == null ||
-              !op.nextAttemptAt!.isAfter(now))
-          .toList();
+      // Chains with a write that did not go through: what comes after it waits.
+      final blocked = <String>{};
+      final operations = <PendingOperation>[];
+      for (final op in await getPendingOperations()) {
+        final due = op.retryCount < _maxRetries &&
+            (!dueOnly ||
+                op.nextAttemptAt == null ||
+                !op.nextAttemptAt!.isAfter(now));
+        if (due && !blocked.contains(op.chain)) {
+          operations.add(op);
+        } else if (op.chain case final chain?) {
+          blocked.add(chain);
+        }
+      }
 
       if (operations.isEmpty) {
         return SyncResult(
@@ -1127,6 +1266,7 @@ class OfflineSyncService {
       }
 
       Logger.info('Syncing ${operations.length} pending operations...');
+      blocked.clear();
 
       for (int i = 0; i < operations.length; i++) {
         final operation = operations[i];
@@ -1135,6 +1275,7 @@ class OfflineSyncService {
         // another user signed in): never send a write under someone else's
         // session. It stays held for its owner.
         if (!_isMine(operation)) continue;
+        if (blocked.contains(operation.chain)) continue;
 
         // İlerleme bildir
         _syncProgressController.add(SyncProgress(
@@ -1167,6 +1308,7 @@ class OfflineSyncService {
           );
         } else {
           failed++;
+          if (operation.chain case final chain?) blocked.add(chain);
         }
       }
 
@@ -1197,6 +1339,9 @@ class OfflineSyncService {
       _isSyncing = false;
       await _refreshPending();
       await _scheduleRetry();
+      if (_addedWhileSyncing && !_disposed && !isPausedForEntitlement) {
+        unawaited(syncPendingOperations(dueOnly: true));
+      }
     }
   }
 
@@ -1276,6 +1421,9 @@ class OfflineSyncService {
           fallback: noticeFallback,
           params: refused?.params ?? const {},
         );
+        if (r.typed != null) {
+          await _box!.put(operation.id, jsonEncode(r._toJson()));
+        }
         _unseenRejections.add(r);
         if (!_operationRejectedController.isClosed) {
           _operationRejectedController.add(r);
@@ -1286,7 +1434,12 @@ class OfflineSyncService {
       Logger.error('Operation failed: ${operation.id}', e);
 
       // Retry sayısını artır; the next automatic attempt waits (back-off).
-      final attempts = operation.retryCount + 1;
+      // When the server never answered, nothing was judged: a day with a weak
+      // connection must not use up the attempts.
+      var attempts = operation.retryCount + 1;
+      if (isConnectionError(e) && attempts >= _maxRetries) {
+        attempts = _maxRetries - 1;
+      }
       final updatedOperation = operation.copyWith(
         retryCount: attempts,
         lastError: e.toString(),
@@ -1426,9 +1579,7 @@ class OfflineSyncService {
     await _box!.put(operation.id, json);
   }
 
-  String _generateId() {
-    return '${DateTime.now().millisecondsSinceEpoch}_${_box!.length}';
-  }
+  String _generateId() => const Uuid().v4();
 
   // ============================================
   // CLEANUP
