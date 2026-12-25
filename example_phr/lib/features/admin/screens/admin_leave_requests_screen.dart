@@ -69,10 +69,7 @@ class _AdminLeaveRequestsScreenState extends State<AdminLeaveRequestsScreen> {
         setState(() => _busy.remove(row.id));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            // Refused for this role → translated "no permission"; never the raw
-            // exception text.
-            content: Text(AccessErrors.actionMessage(e,
-                fallback: essT('hr.leave.decide_failed', 'Action failed'))),
+            content: Text(essDecisionError(e)),
             backgroundColor: AppColors.error,
           ),
         );

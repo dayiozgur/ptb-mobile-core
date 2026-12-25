@@ -14,6 +14,14 @@ String essT(String key, String fallback) {
   return v == key ? fallback : v;
 }
 
+/// Why a leave request could not be decided: too few days left / not the
+/// approver / refused for this role, as a translated text; never the raw
+/// exception.
+String essDecisionError(Object error) =>
+    LeaveRefusal.of(error, LeaveRefusalReader.approver)?.text ??
+    AccessErrors.actionMessage(error,
+        fallback: essT('hr.leave.decide_failed', 'Action failed'));
+
 /// Grouping and decimal separators of the UI language (e.g. 1.234,56 / 1,234.56).
 NumberFormat get _moneyFmt => NumberFormat('#,##0.00');
 

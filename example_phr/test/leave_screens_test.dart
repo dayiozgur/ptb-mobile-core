@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
+import 'package:protoolbag_phr/features/admin/screens/admin_leave_requests_screen.dart';
 import 'package:protoolbag_phr/features/ess/screens/leave_approvals_screen.dart';
 import 'package:protoolbag_phr/features/ess/screens/my_hr_screen.dart';
 import 'package:protoolbag_phr/features/ess/screens/my_leave_form_screen.dart';
@@ -160,6 +161,18 @@ void main() {
       expect(find.text('Approve'), findsNWidgets(2));
     });
 
+    testWidgets('also on the list of the administration', (tester) async {
+      hr.decideError = tooFew;
+      sl.registerSingleton<AdminLeaveService>(_FakeAdminLeave());
+      await show(tester, const AdminLeaveRequestsScreen());
+      await tester.tap(find.text('Approve').first);
+      await tester.pumpAndSettle();
+      expect(
+          find.textContaining(
+              'Not approved. Days the employee has left for 2026: 1'),
+          findsOneWidget);
+    });
+
     testWidgets('after one decision the next request can be decided',
         (tester) async {
       await show(tester, const LeaveApprovalsScreen());
@@ -218,6 +231,15 @@ class _FakeHr implements HrEssService {
     pending.removeWhere((r) => r['id'] == leaveRequestId);
   }
 
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeAdminLeave implements AdminLeaveService {
+  @override
+  Future<List<AdminLeaveRequestRow>> allLeaveRequests() async => const [
+        AdminLeaveRequestRow(id: 'r1', staffName: 'Ada', status: 'pending'),
+      ];
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

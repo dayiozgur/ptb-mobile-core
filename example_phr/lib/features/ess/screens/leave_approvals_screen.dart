@@ -65,12 +65,7 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
         setState(() => _busy.remove(leaveRequestId));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            // Too few days left / not the approver / refused for this role, as
-            // a translated text; never the raw exception.
-            content: Text(LeaveRefusal.of(e, LeaveRefusalReader.approver)
-                    ?.text ??
-                AccessErrors.actionMessage(e,
-                    fallback: essT('hr.leave.decide_failed', 'Action failed'))),
+            content: Text(essDecisionError(e)),
             backgroundColor: AppColors.error,
           ),
         );
