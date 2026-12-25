@@ -29,6 +29,7 @@ class MenuRights {
     '/management',
     '/mail-system',
     '/hierarchy-health',
+    '/crm/settings/inbound-mailboxes',
   ];
 
   /// Exact paths inside the areas whose page asks for no code on the web: the

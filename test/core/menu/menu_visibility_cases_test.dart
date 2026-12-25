@@ -18,7 +18,7 @@ import '../../helpers/supabase_fakes.dart';
 /// checksum below AND into that spec, and make this test green again by
 /// changing `MenuRights`.
 const _checksum =
-    'd8f7150550045c194ddb76625a49a91c18352b61ff635d9f51182c3a64cdce02';
+    '8fac94afd3d302f5596a2dc7b61572ee76312ba83b58718b69e374e74fc60a00';
 
 class _NoCache extends Mock implements CacheManager {
   @override
@@ -52,7 +52,7 @@ void main() {
             'abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq')),
         '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1');
     expect(sha256Hex(bytes), _checksum);
-    expect(cases, hasLength(99));
+    expect(cases, hasLength(102));
   });
 
   test('the lists and the role tiers are those of the web', () {
