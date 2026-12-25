@@ -141,7 +141,9 @@ class PemSitesService {
     final (answered, failure) =
         results[3] as (List<SiteTotalBasis>?, Object?);
     // Which meters count is not known at all: every meter would be too much.
-    if (failure != null && read == null) throw failure;
+    // No meter to see is the same as none read: a manager of the whole tenant
+    // may read the readings but not the meters.
+    if (failure != null && meters.isEmpty) throw failure;
     final basis = answered ?? SiteTotalBasis.ofMeters(meters);
     final counted = {for (final b in basis) ...b.meterIds};
     final rows = [

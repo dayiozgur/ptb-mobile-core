@@ -88,9 +88,14 @@ class AppButton extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final isEnabled = onPressed != null && !isLoading;
 
-    return SizedBox(
-      width: isFullWidth ? double.infinity : null,
-      height: _getHeight(),
+    // Large text (a setting of the phone): the button grows with it.
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minWidth: isFullWidth ? double.infinity : 0,
+        minHeight: _getHeight() * (scale > 1 ? scale : 1),
+        maxHeight: scale > 1 ? double.infinity : _getHeight(),
+      ),
       child: _buildButton(context, brightness, isEnabled),
     );
   }
@@ -494,6 +499,7 @@ class _ButtonContent extends StatelessWidget {
       );
     }
 
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1;
     return Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -502,7 +508,16 @@ class _ButtonContent extends StatelessWidget {
           Icon(icon, size: _getIconSize(), color: color),
           const SizedBox(width: AppSpacing.iconTextSpacing),
         ],
-        Text(label, style: _getTextStyle()),
+        Flexible(
+          child: Text(
+            label,
+            style: _getTextStyle(),
+            textAlign: TextAlign.center,
+            maxLines: largeText ? null : 1,
+            // An ellipsis without maxLines would cut after the first line.
+            overflow: largeText ? null : TextOverflow.ellipsis,
+          ),
+        ),
         if (trailingIcon != null) ...[
           const SizedBox(width: AppSpacing.iconTextSpacing),
           Icon(trailingIcon, size: _getIconSize(), color: color),

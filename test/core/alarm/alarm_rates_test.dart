@@ -28,6 +28,13 @@ void main() {
       };
 
   group('mean time to resolve', () {
+    test('the row itself keeps "none" apart from 0 hours', () {
+      double? hours(Object? h) =>
+          AlarmKpiSummary.fromRow(summary(hours: h)).avgResolutionHours;
+      expect(hours(null), isNull);
+      expect(hours('0.000'), 0);
+    });
+
     test('no resolved alarm: none, also from the device', () async {
       server.stubRpc('fn_pms_kpi_summary', result: [summary()]);
       final stats = await alarms.getMttrStats();

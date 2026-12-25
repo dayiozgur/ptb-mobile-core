@@ -83,7 +83,6 @@ void main() {
       final chart = tester.widget<PemBarChart>(find.byType(PemBarChart));
       expect(chart.values.map((v) => v.value), [100, 20]);
       expect(find.text('Consumption Trend · Electricity'), findsOneWidget);
-      expect(find.text('Top Consumers · Electricity'), findsOneWidget);
     });
 
     testWidgets('gas and water stand beside it in their own unit, without a '
@@ -149,6 +148,20 @@ void main() {
             {'p_site_ids': null, 'p_organization_id': 'org-1'});
       });
     }
+  });
+
+  // Without the server's list the phone finds the total meters itself. A
+  // meter without a type is electricity there too: as a group of its own it
+  // would be "main" beside the real main meter and be counted twice.
+  test('a sub-meter without a type hangs below the electricity main meter', () {
+    final basis = SiteTotalBasis.ofMeters(const [
+      PemMeter(id: 'e', utilityType: 'electricity', isSiteMain: true),
+      PemMeter(id: 'a'),
+      PemMeter(id: 'b', utilityType: ''),
+      PemMeter(id: 'w', utilityType: 'water'),
+    ]);
+    expect({for (final b in basis) b.utilityType: b.meterIds.join(' ')},
+        {'electricity': 'e', 'water': 'w'});
   });
 
   group('site page', () {
@@ -230,6 +243,18 @@ void main() {
       expect(find.byType(PemKpiTile), findsNothing);
     });
 
+    testWidgets('the list failed and no meter may be seen: an error as well',
+        (tester) async {
+      await siteDetailPage(
+          tester,
+          FakePemBackend(
+            daily: [day('e', 100), day('sub', 60)],
+            errors: {'fn_energy_site_total_basis': Exception('timeout')},
+          ));
+      expect(find.text('Could not load site energy data'), findsOneWidget);
+      expect(find.byType(PemKpiTile), findsNothing);
+    });
+
     testWidgets('a site with gas only: its own unit and name', (tester) async {
       await siteDetailPage(
           tester,
@@ -249,6 +274,35 @@ void main() {
               meterRows: [meter('g', utility: 'natural_gas', unit: 'kWh')],
               daily: [day('g', 8, utility: 'natural_gas')]));
       expect(tile(tester, 'Natural gas · Total Consumption'), '8 kWh');
+    });
+  });
+
+  group('the biggest consumers are called electricity only when they are', () {
+    Future<void> open(
+            WidgetTester tester, List<Map<String, dynamic>>? list) =>
+        cockpit(
+            tester,
+            FakePemBackend(
+              rollup: [row('2026-11-01', 'electricity', 10)],
+              dimension: const {
+                'site': [
+                  {'label': 'Depo', 'total_kwh': '10'}
+                ]
+              },
+              basis: list,
+            ));
+
+    testWidgets('a server that counts by the site total says so',
+        (tester) async {
+      await open(tester, [basis(1, 0)]);
+      expect(find.text('Top Consumers · Electricity'), findsOneWidget);
+    });
+
+    testWidgets('a server that still adds every utility does not',
+        (tester) async {
+      await open(tester, null);
+      expect(find.text('Top Consumers'), findsOneWidget);
+      expect(find.text('Top Consumers · Electricity'), findsNothing);
     });
   });
 

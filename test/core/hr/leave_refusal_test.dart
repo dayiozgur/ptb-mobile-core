@@ -53,6 +53,19 @@ void main() {
     expect(r.text, endsWith('The next right begins on 31.12.2026: 14 days.'));
   });
 
+  test('a next right of 0 days, or without a number, is not announced', () {
+    for (final days in ['0', '-1', 'null', '"14"']) {
+      final r = LeaveRefusal.of(
+          refused('x',
+              details: 'ERR_LEAVE_BALANCE',
+              hint: '{"left":0,"asked":3,"type":"Yıllık izin","year":2026,'
+                  '"right_date":"2026-12-31","right_days":$days}'),
+          LeaveRefusalReader.own)!;
+      expect(r.next, isNull, reason: days);
+      expect(r.key, 'leave.refusal.balance.own');
+    }
+  });
+
   test('a server without the code: its sentence is recognised, never shown',
       () {
     const said =
