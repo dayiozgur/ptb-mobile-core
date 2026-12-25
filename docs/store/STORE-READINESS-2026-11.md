@@ -18,6 +18,8 @@ Related files
 
 ---
 
+> **Newest state: [section 16](#16-state-on-2026-12-26) (2026-12-26).** Where it and an earlier section disagree, it is the newer one.
+
 ## 1. Verdict
 
 **None of the six apps can be submitted today.** Three blockers apply to all of them, and they are
@@ -874,3 +876,26 @@ were aligned later the same day (§15.5).
 
 **Consequence for the privacy answers** (owner + DPO): the ML Kit question is now also in
 `listings/pms|phr|ppm|pem/privacy.md` (last item of section 5), as it is for FixFlow and CRM.
+
+---
+
+## 16. State on 2026-12-26
+
+Read from the six projects on `lane/mobile-align-1226` and from the public addresses. Nothing was built, signed, uploaded or changed in a console.
+
+| Condition | State | Who |
+|---|---|---|
+| B1 public page for deleting an account | **done**: `/legal/account-deletion` is a page of the web application and answers on all six hosts | — |
+| B2 Android signing | code ready, no fallback to the debug key; the upload keystore and `key.properties` do not exist | owner |
+| B3 reviewer access | open: demo tenant, plain user, seeded data | owner decides, then us |
+| Android application ids | still the template names in all six (`com.protoolbag.example_phr`, `com.protoolbag.pms.protoolbag_pms`, …); recommended `com.protoolbag.<code>`, permanent after the first upload | owner decides, then one commit |
+| iPad | all six projects are iPhone only since December; an iPad version is a later decision | — |
+| iOS: minimum 15.5, one development team, `ExportOptions.plist`, `Podfile.lock` | done in all six (PEM had none of the last two in November) | — |
+| Link files (`assetlinks.json`, `apple-app-site-association`) | not published on any host (404): links from mails open the browser, not the app. Templates in `docs/release/app-links/` and `well-known/`; the Android file needs the fingerprint of the upload key (B2) | us, after B2 |
+| FixFlow icon | still byte-identical to the CRM icon | design |
+| Version | `1.0.0+1` in all six; the shared core's change log proposes 1.4.0 | with the first upload |
+| Texts of the store preparation | applied (20261204240001) | — |
+| Tests | 2 654 on the shared core and the six apps, three server checks green on `c9caf50` | — |
+
+Order from here: this line to `main` (starts builds in Xcode Cloud, none of them reaches a store by itself) → a round on real phones with TestFlight → decisions of the owner
+(application ids, reviewer tenant) and the upload key → link files → listings with screenshots → FixFlow and CRM first, as planned in section 13.
