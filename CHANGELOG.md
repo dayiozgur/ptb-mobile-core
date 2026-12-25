@@ -15,6 +15,14 @@ at marketing version `1.0.0`; their build number is raised per store upload
 released; `pubspec.yaml` versions are unchanged until the owner cuts the
 release.
 
+### Changed (2026-12-26)
+- A portal customer who signs in to one of the six apps gets one page from
+  every address: this app is for the team, the portal is at `<web app>/portal`
+  (open, copy). The role is now read on the choice of workspace and
+  organisation too (`SessionRole.ask`); before, a customer without either
+  stayed there and was offered to create a workspace.
+- `AppButton` grows with large text and no longer cuts or overflows its label.
+
 ### Changed (2026-12-25)
 - **The menu follows the person's permission codes, by the web's rule.** Role
   and codes are read as on the web (`rbac_user_roles` -> `rbac_role_permissions`,

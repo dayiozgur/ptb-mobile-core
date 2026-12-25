@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
@@ -20,6 +22,7 @@ class _OrganizationSelectorScreenState
   @override
   void initState() {
     super.initState();
+    unawaited(sessionCoarseRole.ask());
     _checkRestoredOrganization();
   }
 

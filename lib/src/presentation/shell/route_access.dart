@@ -15,6 +15,15 @@ final SessionRole sessionCoarseRole = SessionRole._();
 class SessionRole extends ValueNotifier<String?> {
   SessionRole._() : super(null);
 
+  /// Reads the role on the pages before the shell (choice of workspace and
+  /// organisation); otherwise only the shell reads it. A portal customer has
+  /// neither to choose and would stay there.
+  Future<void> ask() async {
+    if (!sl.isRegistered<PermissionService>()) return;
+    final role = await sl<PermissionService>().getCoarseRole();
+    if (role != null) value = role;
+  }
+
   /// The menu of this person is there now: the routers ask again, also when
   /// the role itself is the same.
   void _menuLoaded(String? role) {
@@ -36,6 +45,12 @@ class RouteAccess {
 
   /// CUSTOMER'ın erişebildiği tek alan.
   static const String portalPath = '/portal';
+
+  /// Where the router sends a portal customer: every address, also one below
+  /// [portalPath] (a link of the web portal), is the one page
+  /// (`PortalLandingScreen`). Null = there already.
+  static String? customerRedirect(String location) =>
+      location == portalPath ? null : portalPath;
 
   /// Menüde satırı yoksa yalnız ROLE_ADMIN'e açık olan yol önekleri.
   static const List<String> adminOnlyPrefixes = [

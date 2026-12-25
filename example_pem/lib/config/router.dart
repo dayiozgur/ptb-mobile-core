@@ -45,9 +45,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // 2) CUSTOMER → yalnız portal
       if (role == CoarseRoles.customer) {
-        return loc.startsWith(RouteAccess.portalPath)
-            ? null
-            : RouteAccess.portalPath;
+        return RouteAccess.customerRedirect(loc);
       }
       if (loc.startsWith(RouteAccess.portalPath)) return '/main';
 

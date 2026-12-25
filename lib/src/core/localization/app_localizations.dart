@@ -87,9 +87,6 @@ class AppLocalizations {
     'platform.switch': 'Platform Değiştir',
     'platform.none_owned': 'Erişilebilir platform yok',
     'portal.title': 'Portal',
-    'portal.welcome': 'Hoş geldiniz',
-    'portal.restricted_message':
-        'Bu alana erişim yetkiniz yok. Lütfen yöneticinizle iletişime geçin.',
 
     // M3 invite-only / waitlist keys (fallback; DB `keywords` seeds later)
     'auth.request_access.title': 'Erişim Talebi',
@@ -1382,6 +1379,13 @@ class AppLocalizations {
     'common.no_description': 'Açıklama sağlanmamış',
     'common.provider': 'Sağlayıcı',
     'common.category': 'Kategori',
+    'mobile.portal.heading': 'Bu uygulama ekip içindir',
+    'mobile.portal.body': 'Hesabınız bir müşteri hesabı. Taleplerinizi müşteri portalında açar ve izlersiniz.',
+    'mobile.portal.open': 'Portalı aç',
+    'mobile.portal.copy': 'Adresi kopyala',
+    'mobile.portal.copied': 'Adres kopyalandı',
+    'mobile.portal.not_opened': 'Tarayıcı açılamadı. Adresi kopyalayıp tarayıcınıza yapıştırın.',
+    'mobile.portal.ask_company': 'Portalın adresini hizmet aldığınız firmadan öğrenebilirsiniz.',
   };
 
   // ============================================
@@ -1448,9 +1452,6 @@ class AppLocalizations {
     'platform.switch': 'Switch platform',
     'platform.none_owned': 'No accessible platforms',
     'portal.title': 'Portal',
-    'portal.welcome': 'Welcome',
-    'portal.restricted_message':
-        'You do not have access to this area. Please contact your administrator.',
 
     // M3 invite-only / waitlist keys (fallback; DB `keywords` seeds later)
     'auth.request_access.title': 'Request Access',
@@ -2742,6 +2743,13 @@ class AppLocalizations {
     'common.no_description': 'No description provided',
     'common.provider': 'Provider',
     'common.category': 'Category',
+    'mobile.portal.heading': 'This app is for the team',
+    'mobile.portal.body': 'Your account is a customer account. You open and follow your requests in the customer portal.',
+    'mobile.portal.open': 'Open the portal',
+    'mobile.portal.copy': 'Copy the address',
+    'mobile.portal.copied': 'Address copied',
+    'mobile.portal.not_opened': 'The browser did not open. Copy the address and paste it into your browser.',
+    'mobile.portal.ask_company': 'Ask the company that serves you for the address of the portal.',
   };
 
   // ============================================
@@ -2808,9 +2816,6 @@ class AppLocalizations {
     'platform.switch': 'Plattform wechseln',
     'platform.none_owned': 'Keine zugänglichen Plattformen',
     'portal.title': 'Portal',
-    'portal.welcome': 'Willkommen',
-    'portal.restricted_message':
-        'Sie haben keinen Zugriff auf diesen Bereich. Bitte wenden Sie sich an Ihren Administrator.',
 
     // M3 invite-only / waitlist keys (fallback; DB `keywords` seeds later)
     'auth.request_access.title': 'Zugang anfragen',
@@ -4105,5 +4110,12 @@ class AppLocalizations {
     'common.no_description': 'Keine Beschreibung vorhanden',
     'common.provider': 'Anbieter',
     'common.category': 'Kategorie',
+    'mobile.portal.heading': 'Diese App ist für das Team',
+    'mobile.portal.body': 'Ihr Konto ist ein Kundenkonto. Ihre Anfragen stellen und verfolgen Sie im Kundenportal.',
+    'mobile.portal.open': 'Portal öffnen',
+    'mobile.portal.copy': 'Adresse kopieren',
+    'mobile.portal.copied': 'Adresse kopiert',
+    'mobile.portal.not_opened': 'Der Browser wurde nicht geöffnet. Kopieren Sie die Adresse und fügen Sie sie im Browser ein.',
+    'mobile.portal.ask_company': 'Fragen Sie das Unternehmen, das Sie betreut, nach der Adresse des Portals.',
   };
 }
