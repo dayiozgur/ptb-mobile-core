@@ -520,7 +520,8 @@ class EntityDataService {
   ///    [OfflineWriteRejected] (notice `offline.rejected.duplicate`);
   ///  * `409 ERR_RECORD_LOCKED`, `403 ERR_FIELD_FORBIDDEN` / `ERR_FORBIDDEN`
   ///    (and a Postgres `42501`) — final: dropped with a one-time notice
-  ///    (`offline.rejected.record_locked` / `.field_forbidden` / `.denied`).
+  ///    (`offline.rejected.record_locked` / `.field_forbidden` / `.denied`);
+  ///  * `404 ERR_NOT_FOUND` — final as well (`offline.rejected.invalid`).
   /// An older server ignores the field; the record was then protected only by
   /// the queue's success→delete behaviour (and its 10 s copy filter).
   ///
@@ -559,6 +560,14 @@ class EntityDataService {
           messageKey: ClientRowId.duplicateKey,
           fallback: ClientRowId.duplicateFallback,
           detail: 'ERR_CONFLICT',
+        );
+      }
+      // The record is gone, or this person may not (any longer) reach it: the
+      // server gives both the same answer.
+      if (submitErrorCode(e) == 'ERR_NOT_FOUND') {
+        throw const OfflineWriteRejected(
+          OperationRejection.invalid,
+          detail: 'ERR_NOT_FOUND',
         );
       }
       // Lock / field-permission refusals (server 2026-12-04) are final too:

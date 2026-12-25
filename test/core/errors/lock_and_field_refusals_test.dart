@@ -224,8 +224,22 @@ void main() {
       );
     });
 
+    test('404 ERR_NOT_FOUND (gone, or no longer yours) is final', () async {
+      h.stubFunction('form-submit', error: ef(404, 'ERR_NOT_FOUND'));
+      await expectLater(
+        service.replaySubmit(queued()),
+        throwsA(isA<OfflineWriteRejected>()
+            .having((e) => e.reason, 'reason', OperationRejection.invalid)),
+      );
+    });
+
     test('in-progress 409 and 500 are still retried (thrown as is)', () async {
-      for (final r in [ef(409, 'ERR_REQUEST_IN_PROGRESS'), ef(500, 'ERR_INTERNAL')]) {
+      for (final r in [
+        ef(409, 'ERR_REQUEST_IN_PROGRESS'),
+        ef(500, 'ERR_INTERNAL'),
+        ef(503, 'ERR_MIGRATION_MISSING'), // the server is being updated
+        ef(404, 'NOT_FOUND'), // the function itself is not there
+      ]) {
         h.stubFunction('form-submit', error: r);
         await expectLater(
             service.replaySubmit(queued()), throwsA(isA<FunctionException>()));
