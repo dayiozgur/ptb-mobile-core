@@ -58,7 +58,7 @@ void main() {
       expect(rows.map((r) => r['name']), ['Aday', 'Proposal', 'Kazanıldı']);
       final select = callsNamed(h, 'status_definitions', 'select').single.first
           as String;
-      expect(select, contains('metadata'));
+      expect(select, '*', reason: 'metadata, and name_i18n where there is one');
     });
 
     test('statusLabels shows the translated names (no raw English)', () async {

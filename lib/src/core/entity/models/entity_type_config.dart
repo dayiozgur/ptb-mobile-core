@@ -1,3 +1,5 @@
+import '../../localization/local_name.dart';
+
 /// Entity Tip Yapılandırması (Entity Type Config)
 ///
 /// Low-code builder tarafından tanımlanan bir entity tipini temsil eder.
@@ -101,12 +103,11 @@ class EntityTypeConfig {
     this.platformId,
   });
 
-  /// Verilen dil için yerelleştirilmiş ad (yoksa [name]).
+  /// Verilen dil için yerelleştirilmiş ad (yoksa İngilizce, yoksa [name]) —
+  /// [LocalName].
   String localizedName(String? langCode) {
-    if (langCode != null && nameI18n[langCode] != null) {
-      return nameI18n[langCode]!;
-    }
-    return name;
+    final texts = langCode == null ? null : LocalName.texts(nameI18n);
+    return texts == null ? name : LocalName.pick(texts, langCode) ?? name;
   }
 
   factory EntityTypeConfig.fromJson(Map<String, dynamic> json) {

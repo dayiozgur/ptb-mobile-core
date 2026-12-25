@@ -5,6 +5,7 @@ import '../connectivity/offline_sync_service.dart';
 import '../di/service_locator.dart';
 import '../entity/status_transition_rules.dart';
 import '../errors/entitlement_errors.dart';
+import '../localization/local_name.dart';
 import '../localization/localization_service.dart';
 import '../platform/builder_platform_filter.dart';
 import '../storage/cache_manager.dart';
@@ -79,8 +80,9 @@ class FixflowStatusService {
   /// Bir entity tipinin durum kataloğu (memoize; hata/boş önbelleğe alınmaz).
   Future<FixflowStatusCatalog> catalog(String entityType) {
     // Anahtar tenant'ı taşır: tenant değişiminde başka tenant'ın tanımları
-    // (RLS tenant-scoped) sunulmaz.
-    final key = '${_session.tenantId ?? 'null'}:$entityType';
+    // (RLS tenant-scoped) sunulmaz. The names are in the language of the app.
+    final key =
+        '${_session.tenantId ?? 'null'}:${LocalName.language}:$entityType';
     final pending = _memo[key];
     if (pending != null) return pending;
     final f = _fetchCatalog(entityType).then((c) {
@@ -98,9 +100,9 @@ class FixflowStatusService {
     try {
       var query = _supabase
           .from('status_definitions')
-          .select(
-            'id, code, name, color, is_initial, is_final, sort_order, is_system, metadata',
-          )
+          // `*`: `name_i18n` comes with the server that has the column; a
+          // server without it would refuse a select that names it.
+          .select('*')
           .eq('entity_type', entityType)
           .eq('active', true);
       query = BuilderPlatformFilter.apply(query, FixflowConstants.platformId);
@@ -170,10 +172,9 @@ class FixflowStatusService {
       final res = await _supabase
           .from('status_transitions')
           .select(
-            'id, name, tenant_id, required_roles, requires_comment, requires_confirmation, '
-            'required_form_template_id, sort_order, '
+            '*, '
             'from_status:status_definitions!from_status_id(code), '
-            'to_status:status_definitions!to_status_id(id, code, name, color, is_initial, is_final, sort_order, is_system, metadata)',
+            'to_status:status_definitions!to_status_id(*)',
           )
           .eq('entity_type', entityType)
           .eq('active', true)

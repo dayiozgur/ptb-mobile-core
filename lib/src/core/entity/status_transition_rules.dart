@@ -1,3 +1,4 @@
+import '../localization/local_name.dart';
 import 'entity_status_labels.dart';
 
 /// One transition the current user may start from a given status, as the
@@ -6,7 +7,7 @@ class AllowedStatusTransition {
   /// `status_transitions.id` of the row the EF will pick for this from→to pair.
   final String id;
 
-  /// Optional transition label (`status_transitions.name`).
+  /// Optional transition label (`status_transitions.name_i18n` / `name`).
   final String? name;
   final String fromCode;
   final String toCode;
@@ -40,8 +41,8 @@ class AllowedStatusTransition {
 /// the FixFlow module and the CRM app. Mirrors the `status-transition` Edge
 /// Function and web `PtbStatusService`:
 ///
-/// * **Labels** — `metadata.i18n.name` key → (system row) `status.<code>` →
-///   DB `name` → humanized code.
+/// * **Labels** — the row's own `name_i18n` → `metadata.i18n.name` key →
+///   (system row) `status.<code>` → DB `name` → humanized code.
 /// * **Transitions** — for each from→to pair the EF picks ONE row: the
 ///   caller's own tenant first, then the lowest `sort_order`, then `id`. The
 ///   role check runs on that row only (`required_roles` empty = everyone;
@@ -108,6 +109,8 @@ class StatusTransitionRules {
     Map<String, dynamic> row,
     String Function(String key) translate,
   ) {
+    final own = LocalName.own(row);
+    if (own != null) return own;
     final key = labelKey(row);
     if (key != null) {
       final t = translate(key);
@@ -186,7 +189,7 @@ class StatusTransitionRules {
           : <String, dynamic>{'code': to};
       out.add(AllowedStatusTransition(
         id: r['id']?.toString() ?? '',
-        name: r['name'] as String?,
+        name: LocalName.own(r) ?? r['name'] as String?,
         fromCode: fromCode,
         toCode: to,
         toRow: toRow,

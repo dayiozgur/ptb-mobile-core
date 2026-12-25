@@ -6,6 +6,7 @@ import '../connectivity/offline_sync_service.dart';
 import '../di/service_locator.dart';
 import '../errors/access_errors.dart';
 import '../errors/write_outcome.dart';
+import '../localization/local_name.dart';
 import '../localization/localization_service.dart';
 import '../organization/organization_service.dart';
 import '../platform/builder_platform_filter.dart';
@@ -628,7 +629,8 @@ class EntityDataService {
   /// Platform kapsamı (web `applyPlatformFilter` ile birebir): bu platforma
   /// özel + tüm-platform + `platform_ids` listesinde bu platform olan satırlar.
   /// Görünen ad (`name`) FixFlow/CRM modülleriyle aynı kuralla çevrilir:
-  /// `metadata.i18n.name` anahtarı → (sistem satırı) `status.<code>` → DB adı
+  /// `name_i18n` → `metadata.i18n.name` anahtarı → (sistem satırı)
+  /// `status.<code>` → DB adı
   /// ([StatusTransitionRules.localizedName]; web PtbStatusService I18N-01).
   Future<List<Map<String, dynamic>>> loadStatusDefinitions(
     String entityType,
@@ -636,9 +638,9 @@ class EntityDataService {
     try {
       var query = _supabase
           .from('status_definitions')
-          .select(
-            'id, code, name, color, icon, is_initial, is_final, sort_order, is_system, metadata',
-          )
+          // `*`: `name_i18n` comes with the server that has the column; a
+          // server without it would refuse a select that names it.
+          .select('*')
           .eq('entity_type', entityType)
           .eq('active', true);
       query = BuilderPlatformFilter.apply(query, _activePlatformId);
@@ -673,7 +675,6 @@ class EntityDataService {
 
   /// `name` alanını çevrilmiş görünen adla değiştir (anahtar yoksa aynı satır).
   Map<String, dynamic> _localizeStatus(Map<String, dynamic> row) {
-    if (StatusTransitionRules.labelKey(row) == null) return row;
     final label = StatusTransitionRules.localizedName(row, _tr);
     if (label == row['name']) return row;
     return {...row, 'name': label};
@@ -691,11 +692,9 @@ class EntityDataService {
       final res = await _supabase
           .from('status_transitions')
           .select(
-            'id, name, tenant_id, required_roles, requires_comment, '
-            'requires_confirmation, required_form_template_id, sort_order, '
+            '*, '
             'from_status:status_definitions!from_status_id(code), '
-            'to_status:status_definitions!to_status_id(id, code, name, color, '
-            'is_initial, is_final, sort_order, is_system, metadata)',
+            'to_status:status_definitions!to_status_id(*)',
           )
           .eq('entity_type', entityType)
           .eq('active', true)
@@ -722,11 +721,12 @@ class EntityDataService {
       {};
 
   /// code → ad + renk (status_definitions) — liste/detay/grafiklerde ham kod
-  /// yerine görünen ad için. Platform + entity tipi başına memoize edilir;
+  /// yerine görünen ad için. Platform + dil + entity tipi başına memoize edilir;
   /// hata/boş sonuç önbelleğe alınmaz. [clearStatusLabels] ile sıfırlanır
   /// (dil değişimi, durum yönetimi düzenlemesi).
   Future<Map<String, EntityStatusLabel>> statusLabels(String entityType) {
-    final key = '${_activePlatformId ?? 'null'}:$entityType';
+    final key =
+        '${_activePlatformId ?? 'null'}:${LocalName.language}:$entityType';
     final pending = _statusLabelMemo[key];
     if (pending != null) return pending;
     final f = loadStatusDefinitions(entityType).then((rows) {

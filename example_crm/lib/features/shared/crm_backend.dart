@@ -91,8 +91,8 @@ class SupabaseCrmBackend implements CrmBackend {
       String entityType) async {
     var q = _sb
         .from('status_definitions')
-        .select('id, code, name, color, icon, is_initial, is_final, '
-            'sort_order, is_system, metadata')
+        // `*`: `name_i18n` comes with the server that has the column.
+        .select('*')
         .eq('entity_type', entityType)
         .eq('active', true);
     q = BuilderPlatformFilter.apply(q, _platformId);
