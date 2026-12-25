@@ -12,6 +12,8 @@ class PpmTimesheetErrors {
   PpmTimesheetErrors._();
 
   static const String lockedKey = 'ppm.timesheet.locked';
+  static const String lockedFallback =
+      'This timesheet week is submitted or approved. Work can no longer be logged in it.';
   static const String lockedSqlState = 'P0TS1';
 
   static bool isLocked(Object? error) {
@@ -34,10 +36,8 @@ class PpmTimesheetErrors {
 
   /// Translated message; [fallback] text when no locale service / no keyword.
   static String lockedText() {
-    const fallback =
-        'This timesheet week is submitted or approved. Work can no longer be logged in it.';
-    if (!sl.isRegistered<LocalizationService>()) return fallback;
+    if (!sl.isRegistered<LocalizationService>()) return lockedFallback;
     final v = sl<LocalizationService>().translate(lockedKey);
-    return v == lockedKey ? fallback : v;
+    return v == lockedKey ? lockedFallback : v;
   }
 }

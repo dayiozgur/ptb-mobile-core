@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:protoolbag_core/protoolbag_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -127,15 +129,19 @@ class ContactsService {
   }
 
   static const String _kContactCreateOp = 'crm_contact_create';
-  static bool _handlerReady = false;
 
-  /// Offline-replay handler'ını bir kez kaydet — online olunca kuyruktaki
-  /// kişi-ekleme insert'ini yeniden oynatır. (Entity-form zaten çekirdek
-  /// submitEntity ile offline-aware; contacts bespoke tablo, kendi handler'ı.)
-  void _ensureHandler() {
-    if (_handlerReady || !sl.isRegistered<OfflineSyncService>()) return;
-    sl<OfflineSyncService>().registerHandler(_kContactCreateOp, replayCreate);
-    _handlerReady = true;
+  /// Offline-replay handler'ını kaydet — kuyruktaki kişi-ekleme insert'ini
+  /// yeniden oynatır. (Entity-form zaten çekirdek submitEntity ile
+  /// offline-aware; contacts bespoke tablo, kendi handler'ı.)
+  ///
+  /// Called at the start of the app, so that a contact queued in an earlier
+  /// run is sent too. The core has synchronised once before this app could
+  /// register: ask for it again.
+  void registerOfflineReplay() {
+    if (!sl.isRegistered<OfflineSyncService>()) return;
+    final sync = sl<OfflineSyncService>()
+      ..registerHandler(_kContactCreateOp, replayCreate);
+    unawaited(sync.syncPendingOperations());
   }
 
   /// Replays a queued contact insert. The client names the row
@@ -164,7 +170,6 @@ class ContactsService {
     String? company,
     String? notes,
   }) async {
-    _ensureHandler();
     final uid = _sb.auth.currentUser?.id;
     // Firma serbest-metin (kartvizitten) — contacts'ta company_id FK var ama
     // serbest-metin kolonu yok → notes'a "Firma: X" olarak yaz (kaybolmasın).

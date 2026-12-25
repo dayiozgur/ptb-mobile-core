@@ -3,6 +3,7 @@ import 'package:protoolbag_core/protoolbag_core.dart';
 
 import '../features/calendar/crm_agenda_screen.dart';
 import '../features/contacts/contacts_list_screen.dart';
+import '../features/contacts/contacts_service.dart';
 import '../features/dashboard/crm_dashboard_screen.dart';
 import '../features/deals/crm_entity_actions.dart';
 import '../features/forecast/crm_forecast_screen.dart';
@@ -99,5 +100,6 @@ void registerCrmScreens() {
   registerOfficeScreens(); // Ofis onayları: /office/approvals + menü girdisi (yalnız kiracıda Ofis varsa)
   registerCrmEntityActions(); // entity_detail'e CRM aksiyon-çubuğu + feed
   registerMicrosoftFilesSection(); // OneDrive/SharePoint dosya kartı (tüm tipler)
+  ContactsService().registerOfflineReplay(); // contacts added without a network
   _done = true;
 }

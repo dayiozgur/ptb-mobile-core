@@ -479,6 +479,7 @@ class OfflineSyncService {
   // bir dispatcher'ı (ör. SupabaseReplayDispatcher.dispatch) buraya bağlamak
   // yeterlidir; her fonksiyon/tablo için ayrı handler kaydına gerek kalmaz.
   OperationHandler? _defaultHandler;
+  bool Function(PendingOperation op)? _defaultAccepts;
 
   // Lisans reddi (entitlement) nedeniyle kuyruk duraklatıldıysa o durum; null =
   // çalışıyor. Lisans reddi KALICI bir hatadır: retry harcanmaz, işlem
@@ -717,14 +718,22 @@ class OfflineSyncService {
   ///
   /// Generic write akışlarını ([PendingOperationType.genericRpc] /
   /// [PendingOperationType.tableInsert]) tek noktadan replay etmek için idealdir.
-  void registerDefaultHandler(OperationHandler handler) {
+  ///
+  /// [accepts] = the operations it can send; any other one without a handler
+  /// of its own keeps waiting and loses no attempt.
+  void registerDefaultHandler(
+    OperationHandler handler, {
+    bool Function(PendingOperation op)? accepts,
+  }) {
     _defaultHandler = handler;
+    _defaultAccepts = accepts;
     Logger.debug('Default (fallback) handler registered');
   }
 
   /// Yedek handler'ı kaldır.
   void unregisterDefaultHandler() {
     _defaultHandler = null;
+    _defaultAccepts = null;
     Logger.debug('Default (fallback) handler unregistered');
   }
 
@@ -1192,7 +1201,8 @@ class OfflineSyncService {
   }
 
   Future<_OpResult> _processOperation(PendingOperation operation) async {
-    final handler = _handlers[operation.entityType] ?? _defaultHandler;
+    final handler = _handlers[operation.entityType] ??
+        ((_defaultAccepts?.call(operation) ?? true) ? _defaultHandler : null);
 
     if (handler == null) {
       Logger.warning('No handler for entity type: ${operation.entityType}');

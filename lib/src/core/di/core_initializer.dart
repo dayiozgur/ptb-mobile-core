@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../alarm/alarm_service.dart';
 import '../auth/auth_service.dart';
@@ -13,6 +14,7 @@ import '../security/device_integrity.dart';
 import '../security/secure_screen.dart';
 import '../connectivity/connectivity_service.dart';
 import '../connectivity/offline_sync_service.dart';
+import '../connectivity/supabase_replay_dispatcher.dart';
 import '../controller/controller_service.dart';
 import '../collaboration/comments_service.dart';
 import '../entity/entity_data_service.dart';
@@ -315,7 +317,7 @@ class CoreInitializer {
       // Step 8b: Offline write-queue replay handler'larını kaydet. Servisler
       // offline'da yazımı kuyruğa alır; burada kayıtlı handler'lar online
       // olunca kuyruğu boşaltıp yeniden oynatır (op-tipi anahtarıyla eşleşir).
-      _registerOfflineReplayHandlers(offlineSyncService);
+      registerOfflineReplayHandlers(offlineSyncService);
 
       // Step 9: Push Notification Service başlat
       onProgress?.call('Push Notification Service');
@@ -504,7 +506,8 @@ class CoreInitializer {
   /// Her handler bir op-tipi anahtarıyla eşleşir; OfflineSyncService online
   /// olunca kuyruğu boşaltırken eşleşen handler'ı çağırır (başarı→sil,
   /// hata→retry/dead-letter). Kayıt idempotent'tir (registerHandler map'e yazar).
-  static void _registerOfflineReplayHandlers(OfflineSyncService sync) {
+  @visibleForTesting
+  static void registerOfflineReplayHandlers(OfflineSyncService sync) {
     try {
       sync.registerHandler(
         kEntitySubmitOpType,
@@ -528,6 +531,10 @@ class CoreInitializer {
         kFixflowTransitionOpType,
         (op) => FixflowServices.status.replayTransition(op),
       );
+      // Every other queued server call or row (PPM hours, CRM activity, …).
+      final generic = SupabaseReplayDispatcher(sl<SupabaseClient>());
+      sync.registerDefaultHandler(generic.dispatch,
+          accepts: generic.canDispatch);
       Logger.debug('Offline replay handlers registered ($kEntitySubmitOpType, '
           '$kLeaveRequestCreateOpType, $kCommentCreateOpType)');
     } catch (e) {

@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../ppm/ppm_timesheet_errors.dart';
 import '../utils/logger.dart';
 import 'client_row_id.dart';
 import 'offline_sync_service.dart';
@@ -175,6 +176,15 @@ class SupabaseReplayDispatcher {
           // violation: the server holds a conflicting row; retrying cannot help.
           final refused = ClientRowId.rejectionFor(e);
           if (refused != null) throw refused;
+          // The week was submitted or approved meanwhile.
+          if (PpmTimesheetErrors.isLocked(e)) {
+            throw OfflineWriteRejected(
+              OperationRejection.periodLocked,
+              messageKey: PpmTimesheetErrors.lockedKey,
+              fallback: PpmTimesheetErrors.lockedFallback,
+              detail: e.toString(),
+            );
+          }
           rethrow;
         }
         // fn_pdks_geo_punch answers a locked month in its body, not with an
