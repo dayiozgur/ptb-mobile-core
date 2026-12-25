@@ -1,8 +1,10 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../connectivity/connectivity_service.dart';
+import '../connectivity/client_row_id.dart';
+import '../connectivity/held_writes.dart';
 import '../connectivity/offline_sync_service.dart';
 import '../di/service_locator.dart';
+import '../localization/translate_or.dart';
 import '../tenant/tenant_service.dart';
 import '../utils/logger.dart';
 
@@ -97,12 +99,12 @@ class CommentsService {
     }
   }
 
-  /// Yorum ekle. Başarılıysa eklenen yorumu döner (yoksa null).
+  /// Yorum ekle. Başarılıysa eklenen yorumu döner; null = the server did not
+  /// take it (the caller keeps the text).
   ///
-  /// OFFLINE: bağlantı yoksa yorum kuyruğa alınır ve iyimser (optimistic) bir
-  /// [EntityComment] dönülür (UI'da hemen görünür, id geçici op-id'sidir).
-  /// Online olunca OfflineSyncService kuyruğu boşaltıp [replayAddComment] ile
-  /// gerçek insert'i oynatır. Online path DEĞİŞMEDİ.
+  /// Without a connection the comment is kept on the phone ([HeldWrites]) and
+  /// sent later, behind what was written about the same record before it. It
+  /// is given back as it will be stored: same id, same time.
   Future<EntityComment?> add(
     String entityType,
     String entityId,
@@ -110,122 +112,76 @@ class CommentsService {
   ) async {
     final text = content.trim();
     if (text.isEmpty) return null;
-
-    final sync = _offlineSyncOrNull;
-    if (sync != null && (_connectivityOrNull?.isOffline ?? false)) {
-      final op = await sync.addOperation(
-        type: PendingOperationType.create,
-        entityType: kCommentCreateOpType,
+    EntityComment? comment;
+    try {
+      await _held.sendOrHold(
+        kind: kCommentCreateOpType,
+        chain: recordChain(entityType, entityId),
         entityId: entityId,
         data: {
           'entityType': entityType,
           'entityId': entityId,
           'content': text,
         },
+        typed: text,
+        send: (op) async {
+          comment = _own(op.clientRequestId!, text, op.createdAt);
+          return replayAddComment(op);
+        },
       );
-      Logger.info('Offline: comment queued (${op.id}, $entityType/$entityId)');
-      return EntityComment(
-        // The id the row will have on the server (see [replayAddComment]).
-        id: op.clientRequestId ?? op.id,
-        content: text,
-        createdBy: _supabase.auth.currentUser?.id,
-        authorName: 'Siz',
-        createdAt: DateTime.now(),
-      );
-    }
-
-    return _insertCommentToNetwork(entityType, entityId, text);
-  }
-
-  /// Gerçek ağ yazımı (`comments` INSERT). Online path burada; offline kuyruk
-  /// replay'i de doğrudan bunu çağırır. Hata/boşta null döner (UI'a fırlatmaz).
-  ///
-  /// [id] = the row id chosen by the client (a queued comment's request id).
-  /// When a row with that id already exists (`23505` on the primary key) the
-  /// comment was stored by an earlier attempt whose answer was lost: it is
-  /// answered as written, nothing is inserted again.
-  Future<EntityComment?> _insertCommentToNetwork(
-    String entityType,
-    String entityId,
-    String text, {
-    String? id,
-  }) async {
-    final uid = _supabase.auth.currentUser?.id;
-    try {
-      final res = await _supabase
-          .from('comments')
-          .insert({
-            if (id != null) 'id': id,
-            'tenant_id': _tenant.currentTenantId,
-            'entity_type': entityType,
-            'entity_id': entityId,
-            'content': text,
-            'active': true,
-            'created_by': uid,
-            'updated_by': uid,
-          })
-          .select('id, content, created_by, created_at')
-          .single();
-      final map = Map<String, dynamic>.from(res);
-      return EntityComment(
-        id: map['id'] as String,
-        content: map['content'] as String? ?? text,
-        createdBy: map['created_by'] as String?,
-        authorName: 'Siz',
-        createdAt: map['created_at'] != null
-            ? DateTime.tryParse(map['created_at'].toString())
-            : DateTime.now(),
-      );
-    } on PostgrestException catch (e) {
-      if (id != null && e.code == _uniqueViolation) {
-        Logger.info('comment $id is already stored ($entityType/$entityId)');
-        return EntityComment(
-          id: id,
-          content: text,
-          createdBy: uid,
-          authorName: 'Siz',
-          createdAt: DateTime.now(),
-        );
-      }
-      Logger.error('comment add ($entityType/$entityId) hata', e);
-      return null;
     } catch (e) {
       Logger.error('comment add ($entityType/$entityId) hata', e);
       return null;
     }
+    if (comment != null) return comment;
+    // Kept without an attempt: the id is the one it waits under.
+    final waiting =
+        await _held.queue!.pendingInChain(recordChain(entityType, entityId));
+    final op = waiting.lastWhere((o) => o.entityType == kCommentCreateOpType);
+    return _own(op.clientRequestId ?? op.id, text, op.createdAt);
   }
 
-  /// Postgres `unique_violation`.
-  static const String _uniqueViolation = '23505';
+  EntityComment _own(String id, String text, DateTime at) => EntityComment(
+        id: id,
+        content: text,
+        createdBy: _supabase.auth.currentUser?.id,
+        authorName: tOr('common.you', 'You'),
+        createdAt: at,
+      );
 
-  /// Offline kuyruk replay handler'ı: kaydedilmiş payload ile yorum insert'ini
-  /// yeniden oynatır. Başarıda `true` (kuyruktan silinir); insert null dönerse
-  /// (RLS/ağ hatası) `false` → retry/dead-letter.
+  /// Writes one comment: the first attempt and every later one.
   ///
-  /// Written once: the queued comment is inserted under its request id
-  /// ([PendingOperation.clientRequestId]) as the row's `id`. When the insert
-  /// reached the server but its answer was lost, the next attempt hits the
-  /// primary key and counts as done — no second copy. A record queued by an
-  /// older build (no uuid key) is inserted as before, without that protection.
+  /// Written once: the row gets the id of the entry
+  /// ([PendingOperation.clientRequestId]). When it reached the server but the
+  /// answer was lost, the next attempt hits the primary key and counts as done.
+  /// It carries the time it was written, not the time of sending.
+  ///
+  /// Throws what the server answered; the queue tells a lost connection from
+  /// a refusal, and shows the person a refused text to copy.
   Future<bool> replayAddComment(PendingOperation op) async {
     final d = op.data;
-    final r = await _insertCommentToNetwork(
-      d['entityType'] as String,
-      d['entityId'] as String,
-      d['content'] as String,
-      id: op.clientRequestId,
+    final uid = _supabase.auth.currentUser?.id;
+    final at = op.createdAt.toUtc().toIso8601String();
+    await ClientRowId.insertOnce(
+      () => _supabase.from('comments').insert({
+        if (op.clientRequestId != null) 'id': op.clientRequestId,
+        'tenant_id': _tenant.currentTenantId,
+        'entity_type': d['entityType'] as String,
+        'entity_id': d['entityId'] as String,
+        'content': d['content'] as String,
+        'active': true,
+        'created_by': uid,
+        'updated_by': uid,
+        // Equal, or the web marks the comment as edited.
+        'created_at': at,
+        'updated_at': at,
+      }),
+      what: 'comment ${op.clientRequestId}',
     );
-    return r != null;
+    return true;
   }
 
-  // Offline-queue erişimi (kayıtlı/başlatılmamışsa null → add() doğrudan ağ
-  // path'ine düşer, davranış değişmez).
-  ConnectivityService? get _connectivityOrNull =>
-      sl.isRegistered<ConnectivityService>() ? sl<ConnectivityService>() : null;
-
-  OfflineSyncService? get _offlineSyncOrNull {
-    if (!sl.isRegistered<OfflineSyncService>()) return null;
-    final s = sl<OfflineSyncService>();
-    return s.isInitialized ? s : null;
-  }
+  /// The queue and the connection the app has registered (none in a test or
+  /// an app without them: every comment is then sent directly).
+  final HeldWrites _held = HeldWrites();
 }

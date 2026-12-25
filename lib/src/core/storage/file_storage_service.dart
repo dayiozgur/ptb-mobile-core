@@ -243,6 +243,9 @@ class UploadResult {
   /// Hata mesajı
   final String? error;
 
+  /// The error itself, so a caller can tell a lost connection from a refusal.
+  final Object? cause;
+
   /// Dosya bilgisi
   final StorageFileInfo? fileInfo;
 
@@ -252,6 +255,7 @@ class UploadResult {
     this.publicUrl,
     this.signedUrl,
     this.error,
+    this.cause,
     this.fileInfo,
   });
 
@@ -270,9 +274,10 @@ class UploadResult {
     );
   }
 
-  factory UploadResult.failure(String error) {
+  factory UploadResult.failure(String error, {Object? cause}) {
     return UploadResult(
       success: false,
+      cause: cause,
       error: error,
     );
   }
@@ -786,7 +791,8 @@ class FileStorageService {
       try {
         await _supabase.storage.from(bucket).remove([path]);
       } catch (_) {}
-      return UploadResult.failure('Storage registry insert failed: $e');
+      return UploadResult.failure('Storage registry insert failed: $e',
+          cause: e);
     }
     return _resultFor(bucket: bucket, storedPath: path, access: access);
   }
@@ -861,7 +867,7 @@ class FileStorageService {
       );
     } catch (e) {
       Logger.error('Failed to upload bytes: $e');
-      return UploadResult.failure(e.toString());
+      return UploadResult.failure(e.toString(), cause: e);
     }
   }
 

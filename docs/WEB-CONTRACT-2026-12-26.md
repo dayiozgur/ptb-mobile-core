@@ -1,6 +1,6 @@
 ---
 owner: Platform ekibi
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 ---
 
 # The phone against the server of the next two packages
@@ -78,10 +78,30 @@ same numbers but for one: 20261225170002 takes the row of the system log away
 
 | Phone | Server changes | OLD | NEW | Done in the phone |
 |---|---|---|---|---|
-| list and detail of requests and tickets | new columns `item_id` (20261225290001) | works | works, the equipment is not shown | — (part 3) |
-| request → ticket, technicians, places | on the server (290004, 290009, 310001) | the phone does not do it | the same | — (part 3) |
+| list and detail of requests and tickets | new columns `item_id` (20261225290001) | works | works, the equipment is not shown | — (behind the flag) |
+| request → ticket, technicians, places | on the server (290004, 290009, 310001) | the phone does not do it | the same | — (work of a dispatcher) |
 | menu row `/fixflow/equipment` (290007) | behind the internal flag `fixflow_equipment` | — | no page on the phone: not drawn | — |
 | ticket from an alarm (`fn_pms_alarm_create_ticket`) | also stores the device | works | works | — |
+
+What a technician does on the phone since 2026-12-26. Web read at `889b3223f`;
+no commit touched `libs/domains/fixflow-core` up to `fdf0c846c`.
+
+| Page of the phone | Where the web has it | The same | Different, on purpose |
+|---|---|---|---|
+| My plan `/fixflow/my-plan` | the planning board, `dispatch.service.ts` `jobs()` | tables, `active`, open by `fn_status_final_codes`, 500 a kind, ticket = `assigned_to`, maintenance = `assigned_staff_id` | only the person's own jobs. The web has no such page and no menu row: the phone opens it from the start page |
+| time left until the SLA is broken | `sla.model.ts` (`slaDefinitionPicker`, `slaClockStart`, working hours) | definition, start of the clock, words | — |
+| a ticket, a maintenance | ticket page, maintenance page | columns; history from `workflow_histories.work_request_id` for both | one page for both |
+| change of status | `status-transition` | steps from `fn_status_allowed_next`, `expectedStatus` with every change | a step that needs a form is shown, not taken |
+| parts and labour | tab "work order": `fixflow_work_orders`, `fixflow_work_order_lines` | tables, units, rules for add, change, delete | the phone writes `performed_on` with a labour line and its technician; prices only with `fixflow.workorder.manage`; an amount is changed only while it still is what the person saw |
+| work log, photos | `worklogs`, `attachments` | tables, columns | `work_date` = day of the work, `created_at` = when it was entered or taken |
+| checklist | `pm-checklist-fill.component.ts` | form `metadata.checklist_template_id`, function `form-submit`, newest active answer | stored and bound to the job in one step; a second one is refused |
+| maintenance plans | `pm-plan*.ts` | order, next dates from `fn_fixflow_pm_preview` | read only; a failed preview is not "ended" |
+| knowledge base | `kb.service.ts` | `fn_kb_search`, `kb_articles`, the view is counted | read only; without a connection a search in the kept list |
+
+The generic form shows every type of field a checklist of the web can have.
+Without a connection it cannot take pictures, files and signatures (they are
+uploaded at once; the page says which are missing and sends nothing) and cannot
+fill the choices of a lookup field.
 
 ## 5. People (PHR)
 
@@ -114,8 +134,15 @@ same numbers but for one: 20261225170002 takes the row of the system log away
 
 Server or web:
 
-1. `fn_ppm_log_work` books on the day of the server: hours queued on Friday and
-   sent on Monday stand on Monday. It needs the day as a parameter.
+1. `fn_ppm_log_work` books on the day of the server (`work_date` =
+   `current_date`; also in the new body, 20261225380004): hours queued on Friday
+   and sent on Monday stand on Monday. It needs one more parameter,
+   `p_work_date date DEFAULT NULL` (last; NULL = today in the zone of the
+   workspace, not `current_date`, which is the day in UTC), written into
+   `worklogs.work_date`, refused when it lies in the future; the month lock then
+   judges that day. A seventh parameter is a new signature: the old one has to
+   be dropped in the same migration, or PostgREST finds two. The phone then
+   sends the day the hours were entered for.
 2. `fn_hr_pending_leave_approvals` does not return `open_point`: on the phone the
    approver does not see "before the right begins".
 3. Hours on work packages have no cost and are on no invoice yet (380003).
@@ -123,6 +150,27 @@ Server or web:
    tr / en / de are built into the app, Italian is missing ("Nessun record che
    può vedere" / "Questi record riguardano una persona e sono mostrati solo alle
    persone interessate. Possono esserci record che non vede.").
+
+11. FixFlow has no page "my plan" on the web and no row in `platform_menu_items`:
+    on the phone it is found only on the start page.
+12. The web shows sale prices of parts and labour to everybody who may read the
+    sheet. A right of its own for reading them is missing.
+13. A line in free text that a technician enters has the price 0; nothing marks
+    it as "price missing" for the office.
+14. A labour line entered on the web has no `performed_on`.
+15. `linkFormSubmission` of the web drops its error: the checklist is stored,
+    the maintenance does not show it. `form-submit` takes `entityId` with a new
+    answer, one step is enough.
+16. Two people can store one checklist each: the server has no rule for "one
+    answer a maintenance". The phone looks first, which is not a lock.
+17. The web calls a plan with an end date "ended" when the next dates could not
+    be read.
+18. The next dates are one call a plan (`fn_fixflow_pm_preview`): 200 plans, 200
+    calls. One function for the dates of all plans would do.
+19. Italian for the new texts of the phone (`fixflow.mobile.*`, `common.*`): tr /
+    en / de are built in.
+20. Whether `maintenances` is in the realtime publication is not proven here; the
+    page of a job also reads again when the phone wakes up.
 
 Phone:
 
@@ -136,3 +184,10 @@ Phone:
 9. The edit button of a personal record is offered also when the person may only
    read it (`fn_record_write_check`, key `change`); the server refuses.
 10. After 20261225170002 the system log of PMS has no entry on the phone.
+21. FixFlow: a step that needs a form, changing or deleting a stored line and the
+    catalogue without a connection, the articles linked to a ticket.
+22. The general entity form stores the path of a file on this phone as its value
+    when the upload fails: nobody else can open it. The checklist refuses that.
+23. PEM: the number of open alarms shows 0 when it could not be read.
+24. Generic form: a required checkbox has no mark that says so; it is refused
+    only when the form is sent.

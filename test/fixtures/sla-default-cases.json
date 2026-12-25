@@ -1,0 +1,16 @@
+{
+  "why": "Which SLA definition a record uses: the tenant's own active row for its type and priority, else the active row of the system tenant, else none; a row counts as a whole (hours, working time, rules). Every reader runs these cases: libs/core/contracts/src/lib/sla-rules.contract.spec.ts, libs/@ptb/sla/src/lib/sla-default.flow.spec.ts, supabase/functions/sla-check/default-cases.test.ts and supabase/tests/fixflow_sla_default_1224/run.sh (fn_sla_levels and the two AI functions). All rows are for a ticket of priority high in calendar time. The record was created 10 hours before now and was not answered. own = the tenant of the record, system = the system tenant, other = a second tenant. rules = the first level at 1 %.",
+  "createdAt": "2026-12-14T00:00:00Z",
+  "now": "2026-12-14T10:00:00Z",
+  "cases": [
+    { "name": "own row wins over the default", "rows": [{ "owner": "own", "hours": 20 }, { "owner": "system", "hours": 40 }], "source": "own", "hours": 20, "escalates": true },
+    { "name": "own row without rules: own hours, no escalation, never the rules of the default", "rows": [{ "owner": "own", "hours": 20, "rules": false }, { "owner": "system", "hours": 40 }], "source": "own", "hours": 20, "escalates": false },
+    { "name": "own row switched off: the default applies", "rows": [{ "owner": "own", "hours": 20, "active": false }, { "owner": "system", "hours": 40 }], "source": "system", "hours": 40, "escalates": true },
+    { "name": "no own row: the default applies", "rows": [{ "owner": "system", "hours": 40 }], "source": "system", "hours": 40, "escalates": true },
+    { "name": "no own row and the default is switched off: no SLA", "rows": [{ "owner": "system", "hours": 40, "active": false }], "source": null, "hours": null, "escalates": false },
+    { "name": "no own row and no default: no SLA", "rows": [], "source": null, "hours": null, "escalates": false },
+    { "name": "a second tenant's row is never used, the default is", "rows": [{ "owner": "other", "hours": 5 }, { "owner": "system", "hours": 40 }], "source": "system", "hours": 40, "escalates": true },
+    { "name": "a second tenant's row is never used, without a default there is no SLA", "rows": [{ "owner": "other", "hours": 5 }], "source": null, "hours": null, "escalates": false },
+    { "name": "a priority code stored in upper case is the same priority", "rows": [{ "owner": "own", "hours": 20, "priority": "HIGH" }, { "owner": "system", "hours": 40 }], "source": "own", "hours": 20, "escalates": true }
+  ]
+}

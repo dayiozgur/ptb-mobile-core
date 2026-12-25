@@ -145,6 +145,39 @@ void main() {
     });
   });
 
+  // The buttons of the app's theme are as wide as they can be. Beside another
+  // widget that is endless: the picture, file, signature and scan fields of
+  // every form could not be laid out.
+  group("in the app's theme, not of full width", () {
+    for (final variant in AppButtonVariant.values) {
+      for (final (name, theme) in [
+        ('light', AppTheme.light),
+        ('dark', AppTheme.dark),
+      ]) {
+        testWidgets('${variant.name}, $name: as wide as its label',
+            (tester) async {
+          await tester.pumpWidget(MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: Row(children: [
+                AppButton(
+                    label: 'Add',
+                    variant: variant,
+                    isFullWidth: false,
+                    onPressed: () {}),
+                const Text('beside'),
+              ]),
+            ),
+          ));
+          expect(tester.takeException(), isNull);
+          final size = tester.getSize(find.byType(AppButton));
+          expect(size.width, inInclusiveRange(44, 200));
+          expect(size.height, 44);
+        });
+      }
+    }
+  });
+
   group('AppButton Variants', () {
     testWidgets('primary variant renders correctly', (tester) async {
       await tester.pumpWidget(

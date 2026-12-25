@@ -3,10 +3,12 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../connectivity/client_row_id.dart';
 import '../di/service_locator.dart';
 import '../storage/cache_manager.dart';
 import '../storage/file_storage_service.dart';
 import '../utils/logger.dart';
+import '../time/app_clock.dart';
 import 'fixflow_models.dart';
 import 'fixflow_session.dart';
 
@@ -26,7 +28,7 @@ import 'fixflow_session.dart';
 ///   `loadHistory` ile aynı tablo; RLS kaydı okuyabilene açar).
 /// - Çevrimdışı: son başarılı liste/detay yanıtı şifreli [CacheManager]'a
 ///   yazılır (7 gün) ve YALNIZ ağ hatasında okunur ([cachedTickets],
-///   [cachedTicket]). Yazma kuyruğu YOK.
+///   [cachedTicket]). Writes that wait for a connection: [FixflowJobWrites].
 /// - Durum değişikliği BURADA YOK → [FixflowStatusService.executeTransition].
 class FixflowTicketService {
   final SupabaseClient _supabase;
@@ -249,27 +251,24 @@ class FixflowTicketService {
     return t;
   }
 
-  /// Biletin durum geçmişi (eski → yeni). Hata → [].
-  Future<List<FixflowStatusChange>> listStatusHistory(String ticketId) async {
-    try {
-      final res = await _supabase
-          .from('workflow_histories')
-          .select('id, from_status, to_status, change_reason, created_at')
-          .eq('work_request_id', ticketId)
-          .order('created_at', ascending: true)
-          .limit(200);
-      return (res as List)
-          .map(
-            (r) => FixflowStatusChange.tryParse(
-              Map<String, dynamic>.from(r as Map),
-            ),
-          )
-          .whereType<FixflowStatusChange>()
-          .toList();
-    } catch (e) {
-      Logger.error('FixFlow status history ($ticketId) failed', e);
-      return const [];
-    }
+  /// The status changes of a ticket or a maintenance, oldest first (the web
+  /// writes both into `workflow_histories.work_request_id`). Throws: "could not
+  /// be read" is not "nothing happened".
+  Future<List<FixflowStatusChange>> listStatusHistory(String id) async {
+    final res = await _supabase
+        .from('workflow_histories')
+        .select('id, from_status, to_status, change_reason, created_at')
+        .eq('work_request_id', id)
+        .order('created_at', ascending: true)
+        .limit(200);
+    return (res as List)
+        .map(
+          (r) => FixflowStatusChange.tryParse(
+            Map<String, dynamic>.from(r as Map),
+          ),
+        )
+        .whereType<FixflowStatusChange>()
+        .toList();
   }
 
   /// Açık bilet sayısı (head count). Hata → 0.
@@ -308,91 +307,99 @@ class FixflowTicketService {
 
   // ─── Worklogs ──────────────────────────────────────────────────────────
 
-  /// Biletin efor kayıtları (yeni → eski). Hata → [].
+  /// The work logged on a job, newest first. Throws.
   Future<List<FixflowWorklog>> listWorklogs(
     String entityId, {
     String entityType = FixflowConstants.ticketEntity,
   }) async {
-    try {
-      final res = await _supabase
-          .from('worklogs')
-          .select(
-            'id, description, time_spent, work_date, created_by, created_at',
-          )
-          .eq('entity_type', entityType)
-          .eq('entity_id', entityId)
-          .order('work_date', ascending: false);
-      return (res as List)
-          .map(
-            (r) => FixflowWorklog.fromJson(Map<String, dynamic>.from(r as Map)),
-          )
-          .toList();
-    } catch (e) {
-      Logger.error('FixFlow worklogs ($entityId) failed', e);
-      return const [];
-    }
+    final res = await _supabase
+        .from('worklogs')
+        .select(
+          'id, description, time_spent, work_date, created_by, created_at',
+        )
+        .eq('entity_type', entityType)
+        .eq('entity_id', entityId)
+        .order('work_date', ascending: false);
+    return (res as List)
+        .map(
+          (r) => FixflowWorklog.fromJson(Map<String, dynamic>.from(r as Map)),
+        )
+        .toList();
   }
 
   /// Efor ekle (web `WorklogService.insertWorklog` ile aynı kolonlar).
   /// [minutes] > 0 olmalı. Hata fırlatır.
+  ///
+  /// [workDate] = the day of the work (left out: today in the zone of the
+  /// workspace), [at] = when the person entered it. Neither is the time of
+  /// sending, which is later when the entry waited for a connection.
+  ///
+  /// [id] = id of the row. A row that is there already with this id is the
+  /// same entry (its answer was lost): nothing is written twice.
   Future<FixflowWorklog> addWorklog({
     required String entityId,
     required int minutes,
     String? description,
     DateTime? workDate,
+    DateTime? at,
+    String? id,
     String entityType = FixflowConstants.ticketEntity,
   }) async {
     if (minutes <= 0) throw ArgumentError.value(minutes, 'minutes');
-    final d = (workDate ?? DateTime.now());
+    final entered = (at ?? DateTime.now()).toUtc();
+    final d = workDate ?? AppClock.todayDate(entered);
     final dateStr =
         '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    final row = await _supabase
-        .from('worklogs')
-        .insert({
-          'id': const Uuid().v4(),
-          'description': (description ?? '').trim(),
-          'time_spent': minutes,
-          'work_date': dateStr,
-          'entity_type': entityType,
-          'entity_id': entityId,
-          'created_by': _session.userId,
-          'tenant_id': _session.tenantId,
-          'created_at': DateTime.now().toUtc().toIso8601String(),
-        })
-        .select(
-          'id, description, time_spent, work_date, created_by, created_at',
-        )
-        .single();
-    return FixflowWorklog.fromJson(Map<String, dynamic>.from(row));
+    return FixflowWorklog.fromJson(await _insertOnce(
+      'worklogs',
+      {
+        'id': id ?? const Uuid().v4(),
+        'description': (description ?? '').trim(),
+        'time_spent': minutes,
+        'work_date': dateStr,
+        'entity_type': entityType,
+        'entity_id': entityId,
+        'created_by': _session.userId,
+        'tenant_id': _session.tenantId,
+        'created_at': entered.toIso8601String(),
+      },
+      'id, description, time_spent, work_date, created_by, created_at',
+    ));
+  }
+
+  /// Writes [row] and gives it back; a row that is there already with this id
+  /// was written by an attempt whose answer was lost.
+  Future<Map<String, dynamic>> _insertOnce(
+      String table, Map<String, dynamic> row, String columns) async {
+    try {
+      return await _supabase.from(table).insert(row).select(columns).single();
+    } on PostgrestException catch (e) {
+      if (!ClientRowId.isPrimaryKeyViolation(e)) rethrow;
+      Logger.info('$table: ${row['id']} is stored already; counted as done');
+      return row;
+    }
   }
 
   // ─── Attachments ───────────────────────────────────────────────────────
 
-  /// Biletin ekleri (yeni → eski). Hata → [].
+  /// The files of a job, newest first. Throws.
   Future<List<FixflowAttachment>> listAttachments(
     String entityId, {
     String entityType = FixflowConstants.ticketEntity,
   }) async {
-    try {
-      final res = await _supabase
-          .from('attachments')
-          .select(
-            'id, filename, original_filename, file_size, mime_type, file_path, created_by, created_at',
-          )
-          .eq('entity_type', entityType)
-          .eq('entity_id', entityId)
-          .eq('active', true)
-          .order('created_at', ascending: false);
-      return (res as List)
-          .map(
-            (r) =>
-                FixflowAttachment.fromJson(Map<String, dynamic>.from(r as Map)),
-          )
-          .toList();
-    } catch (e) {
-      Logger.error('FixFlow attachments ($entityId) failed', e);
-      return const [];
-    }
+    final res = await _supabase
+        .from('attachments')
+        .select(_attachmentColumns)
+        .eq('entity_type', entityType)
+        .eq('entity_id', entityId)
+        .eq('active', true)
+        .order('created_at', ascending: false);
+    return (res as List)
+        .map(
+          (r) =>
+              FixflowAttachment.fromJson(Map<String, dynamic>.from(r as Map)),
+        )
+        .toList();
   }
 
   /// Fotoğraf/dosya ekle: önce `platform-private`'a yükle (+ registry), sonra
@@ -400,13 +407,26 @@ class FixflowTicketService {
   /// (web `work_request_id`'yi de entity id ile doldurur — birebir korunur).
   /// Hata fırlatır; satır yazılamazsa yüklenen nesne temizlenmez (web ile
   /// aynı davranış — `storage_objects` kaydı kota hesabında kalır).
+  ///
+  /// [id] = id of the row, [at] = when it was taken: see [addWorklog].
   Future<FixflowAttachment> uploadAttachment({
     required String entityId,
     required Uint8List bytes,
     required String fileName,
     String? mimeType,
+    DateTime? at,
+    String? id,
     String entityType = FixflowConstants.ticketEntity,
   }) async {
+    if (id != null) {
+      // Sent before, only the answer was lost: do not store the file again.
+      final there = await _supabase
+          .from('attachments')
+          .select(_attachmentColumns)
+          .eq('id', id)
+          .maybeSingle();
+      if (there != null) return FixflowAttachment.fromJson(there);
+    }
     final up = await _files.uploadBytes(
       bytes: bytes,
       fileName: fileName,
@@ -419,32 +439,33 @@ class FixflowTicketService {
       entityId: entityId,
     );
     if (!up.success || up.path == null) {
-      throw StateError(up.error ?? 'upload failed');
+      throw up.cause ?? StateError(up.error ?? 'upload failed');
     }
     final path = up.path!;
-    final row = await _supabase
-        .from('attachments')
-        .insert({
-          'id': const Uuid().v4(),
-          'filename': path.split('/').last,
-          'original_filename': fileName,
-          'file_size': bytes.length,
-          'mime_type': mimeType ?? 'application/octet-stream',
-          'file_path': path,
-          'work_request_id': entityId,
-          'entity_type': entityType,
-          'entity_id': entityId,
-          'created_by': _session.userId,
-          'tenant_id': _session.tenantId,
-          'active': true,
-          'created_at': DateTime.now().toUtc().toIso8601String(),
-        })
-        .select(
-          'id, filename, original_filename, file_size, mime_type, file_path, created_by, created_at',
-        )
-        .single();
-    return FixflowAttachment.fromJson(Map<String, dynamic>.from(row));
+    return FixflowAttachment.fromJson(await _insertOnce(
+      'attachments',
+      {
+        'id': id ?? const Uuid().v4(),
+        'filename': path.split('/').last,
+        'original_filename': fileName,
+        'file_size': bytes.length,
+        'mime_type': mimeType ?? 'application/octet-stream',
+        'file_path': path,
+        'work_request_id': entityId,
+        'entity_type': entityType,
+        'entity_id': entityId,
+        'created_by': _session.userId,
+        'tenant_id': _session.tenantId,
+        'active': true,
+        'created_at': (at ?? DateTime.now()).toUtc().toIso8601String(),
+      },
+      _attachmentColumns,
+    ));
   }
+
+  static const String _attachmentColumns =
+      'id, filename, original_filename, file_size, mime_type, file_path, '
+      'created_by, created_at';
 
   /// Ekin imzalı URL'i (private bucket; registry + tenant-path RLS).
   Future<String?> attachmentUrl(FixflowAttachment a) => _files.getSignedUrl(

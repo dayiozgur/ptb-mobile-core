@@ -394,14 +394,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   void _showRejections() {
     if (!mounted || !sl.isRegistered<OfflineSyncService>()) return;
-    final list = sl<OfflineSyncService>().takeUnseenRejections();
-    if (list.isEmpty) return;
-    // One notice per reason, not one per queued write.
-    final messages = {for (final r in list) r.message};
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-      content: Text(messages.join('\n')),
-      duration: const Duration(seconds: 8),
-    ));
+    unawaited(showRefusedWrites(context, sl<OfflineSyncService>()));
   }
 
   void _push(Widget screen) {

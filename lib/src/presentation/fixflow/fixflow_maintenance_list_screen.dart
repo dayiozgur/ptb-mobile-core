@@ -5,6 +5,7 @@ import '../../core/fixflow/fixflow_services.dart';
 import '../widgets/feedback/app_empty_state.dart';
 import '../widgets/feedback/sample_data_hint.dart';
 import 'fixflow_common.dart';
+import 'fixflow_job_screen.dart';
 
 /// **Bakım planı** (`/fixflow/maintenance`) — salt-okuma liste; planlanan
 /// tarihe göre (yakın önce). Durumlar `status_definitions` (maintenance).
@@ -58,11 +59,6 @@ class _FixflowMaintenanceListScreenState
     }
   }
 
-  String _typeLabel(String? type) {
-    if (type == null || type.isEmpty) return '';
-    return ffT('fixflow.maintenance_type.$type', type);
-  }
-
   @override
   Widget build(BuildContext context) {
     final now = (widget.clock ?? DateTime.now)();
@@ -71,7 +67,11 @@ class _FixflowMaintenanceListScreenState
         title:
             Text(ffT('fixflow.mobile.maintenance_title', 'Maintenance plan')),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: ffT('common.refresh', 'Refresh'),
+            onPressed: _load,
+          ),
         ],
       ),
       body: Column(
@@ -148,7 +148,7 @@ class _FixflowMaintenanceListScreenState
               subtitle: Text(
                 [
                   m.displayCode,
-                  _typeLabel(m.maintenanceType),
+                  fixflowMaintenanceType(m.maintenanceType),
                   if (when != null) fixflowDate(when),
                 ].where((s) => s.isNotEmpty).join(' · '),
                 style: late
@@ -157,6 +157,13 @@ class _FixflowMaintenanceListScreenState
                     : null,
               ),
               trailing: FixflowStatusChip(status: m.status, catalog: _catalog),
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => FixflowJobScreen(
+                        entityType: FixflowConstants.maintenanceEntity,
+                        id: m.id)));
+                if (mounted) await _load();
+              },
             ),
           );
         },

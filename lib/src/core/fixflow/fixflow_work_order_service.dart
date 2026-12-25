@@ -1,5 +1,9 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../connectivity/client_row_id.dart';
+import '../connectivity/connection_error.dart';
+import '../utils/logger.dart';
+import 'fixflow_models.dart';
 import 'fixflow_session.dart';
 import 'fixflow_work_order_models.dart';
 
@@ -7,7 +11,7 @@ import 'fixflow_work_order_models.dart';
 /// mirror of the web `WorkOrderRepository` + `WorkOrderService`
 /// (`libs/domains/fixflow-core/.../work-order`), same tables and rules:
 ///
-/// - Sheet: `fixflow_work_orders` (one per ticket), lines:
+/// - Sheet: `fixflow_work_orders` (one per ticket or maintenance), lines:
 ///   `fixflow_work_order_lines`, totals: view `fixflow_work_order_totals`,
 ///   cost: view `fixflow_work_order_cost_totals` (no row without
 ///   `fixflow.cost.view`, so it is simply read and shown when present).
@@ -17,8 +21,8 @@ import 'fixflow_work_order_models.dart';
 /// - Rules the DATABASE enforces and this service only mirrors for the UI:
 ///   lines change only while the sheet is `open`; add = `fixflow.workorder.manage`
 ///   or the ticket assignee; change / delete = manage or the line's author.
-/// - Writes are DIRECT table writes (like worklogs and photos): they are not
-///   queued offline; the screen refuses them with the offline message.
+/// - Writes are DIRECT table writes. A new line may wait for a connection
+///   ([FixflowJobWrites]); changing or deleting a stored one needs one.
 /// - Expand-before-apply: while the tables do not exist, [isPendingError] is
 ///   true and the screen hides the section.
 class FixflowWorkOrderService {
@@ -69,18 +73,30 @@ class FixflowWorkOrderService {
     }
   }
 
-  /// The sheet of a ticket with its lines and totals; null when no sheet
-  /// exists yet. Throws on any error (see [isPendingError]).
-  Future<FixflowWorkOrderSnapshot?> load(String ticketId) async {
+  /// The sheet of a job (a ticket, or a maintenance) with its lines and
+  /// totals; null when no sheet exists yet. Throws on any error (see
+  /// [isPendingError]).
+  Future<FixflowWorkOrderSnapshot?> load(String jobId,
+      {String entityType = FixflowConstants.ticketEntity}) async {
+    final order = await _sheetOf(jobId, entityType);
+    return order == null ? null : snapshot(order);
+  }
+
+  static String _parentColumn(String entityType) =>
+      entityType == FixflowConstants.maintenanceEntity
+          ? 'maintenance_id'
+          : 'ticket_id';
+
+  Future<FixflowWorkOrder?> _sheetOf(String jobId, String entityType) async {
     final raw = await _supabase
         .from('fixflow_work_orders')
         .select('*')
-        .eq('ticket_id', ticketId)
+        .eq(_parentColumn(entityType), jobId)
         .maybeSingle();
     if (raw == null) return null;
     final order = FixflowWorkOrder.tryParse(raw);
     if (order == null) throw StateError('work order: unreadable row');
-    return snapshot(order);
+    return order;
   }
 
   Future<FixflowWorkOrderSnapshot> snapshot(FixflowWorkOrder order) async {
@@ -152,19 +168,54 @@ class FixflowWorkOrderService {
     }
   }
 
-  /// Opens the sheet of a ticket in the tenant currency. The database sets
-  /// tenant and state (`tenant_id` comes from the ticket, the client never
-  /// sends it). Rejects when the caller is not allowed.
-  Future<FixflowWorkOrder> openSheet(String ticketId) async {
+  /// Opens the sheet of a job in the tenant currency. The database sets
+  /// tenant and state (`tenant_id` comes from the job, the client never
+  /// sends it). Rejects when the caller is not allowed. A sheet somebody else
+  /// opened in the meantime is the sheet of the job, too.
+  Future<FixflowWorkOrder> openSheet(String jobId,
+      {String entityType = FixflowConstants.ticketEntity}) async {
     final currency = await tenantCurrency();
-    final raw = await _supabase
-        .from('fixflow_work_orders')
-        .insert({'ticket_id': ticketId, 'currency': currency})
-        .select('*')
-        .single();
+    final Map<String, dynamic> raw;
+    try {
+      raw = await _supabase
+          .from('fixflow_work_orders')
+          .insert({_parentColumn(entityType): jobId, 'currency': currency})
+          .select('*')
+          .single();
+    } on PostgrestException catch (e) {
+      if (e.code != ClientRowId.uniqueViolation) rethrow;
+      final there = await _sheetOf(jobId, entityType);
+      if (there == null) rethrow;
+      return there;
+    }
     final order = FixflowWorkOrder.tryParse(raw);
     if (order == null) throw StateError('work order: unreadable answer');
     return order;
+  }
+
+  /// The id of the job's sheet; it is opened when there is none yet.
+  Future<String> sheetIdOf(String jobId, String entityType) async =>
+      (await _sheetOf(jobId, entityType) ??
+              await openSheet(jobId, entityType: entityType))
+          .id;
+
+  /// The person's own staff row: whose work a labour line is.
+  Future<String?> _myStaffId() async {
+    final uid = _session.userId;
+    if (uid == null) return null;
+    try {
+      final rows = await _supabase
+          .from('staffs')
+          .select('id')
+          .eq('profile_id', uid)
+          .eq('active', true)
+          .limit(1);
+      return rows.isEmpty ? null : rows.first['id'] as String?;
+    } catch (e) {
+      if (isConnectionError(e)) rethrow;
+      Logger.warning('FixFlow: own staff row not read', e);
+      return null;
+    }
   }
 
   // ─── Catalogue ──────────────────────────────────────────────────────────
@@ -212,32 +263,29 @@ class FixflowWorkOrderService {
 
   // ─── Line writes ────────────────────────────────────────────────────────
 
-  /// Adds a line. Tenant, author and totals come from the database.
+  /// Adds a line. Tenant, author and totals come from the database. A line
+  /// that is stored already under its id is not written twice.
   Future<FixflowWorkOrderLine> addLine(
     String workOrderId,
     FixflowWorkOrderLineInput line,
   ) async {
-    final raw = await _supabase
-        .from('fixflow_work_order_lines')
-        .insert({
-          'work_order_id': workOrderId,
-          'line_type': line.lineType,
-          'item_id': line.itemId,
-          'description': line.description.trim(),
-          'unit_code': line.unitCode,
-          'unit_unece': line.unitUnece,
-          'quantity': line.quantity,
-          'unit_price': line.unitPrice,
-          'discount_pct': line.discountPct,
-          'tax_rate_percent': line.taxRatePercent,
-          'billable': true,
-          'worked_minutes': line.lineType == FixflowLineType.labour
-              ? line.workedMinutes
-              : null,
-          'sort_order': line.sortOrder,
-        })
-        .select('*')
-        .single();
+    final row = {'work_order_id': workOrderId, ...line.toRow()};
+    if (line.lineType == FixflowLineType.labour &&
+        line.technicianStaffId == null) {
+      final me = await _myStaffId();
+      if (me != null) row['technician_staff_id'] = me;
+    }
+    Map<String, dynamic> raw;
+    try {
+      raw = await _supabase
+          .from('fixflow_work_order_lines')
+          .insert(row)
+          .select('*')
+          .single();
+    } on PostgrestException catch (e) {
+      if (line.id == null || !ClientRowId.isPrimaryKeyViolation(e)) rethrow;
+      raw = row; // stored by an attempt whose answer was lost
+    }
     final saved = FixflowWorkOrderLine.tryParse(raw);
     if (saved == null) throw StateError('work order: unreadable line answer');
     return saved;
@@ -245,24 +293,26 @@ class FixflowWorkOrderService {
 
   /// Changes the amount of a line: [value] is the quantity, or the MINUTES
   /// of a labour line with worked minutes (the database derives the hours).
-  /// A refused write (locked sheet, not the author) comes back as no row →
-  /// rejects.
+  /// Only while the line still says what [line] says: an amount somebody else
+  /// changed meanwhile is not overwritten. That, and a refused write (locked
+  /// sheet, not the author), comes back as no row → rejects.
   Future<FixflowWorkOrderLine> updateQuantity(
     FixflowWorkOrderLine line,
     double value,
   ) async {
-    final patch = line.quantityIsDerived
-        ? {'worked_minutes': value.round()}
-        : {'quantity': value};
+    final (column, before, after) = line.quantityIsDerived
+        ? ('worked_minutes', line.workedMinutes as num, value.round() as num)
+        : ('quantity', line.quantity as num, value as num);
     final res = await _supabase
         .from('fixflow_work_order_lines')
-        .update(patch)
+        .update({column: after})
         .eq('id', line.id)
+        .eq(column, before)
         .select('*');
     final rows = res as List;
     final saved = rows.isEmpty ? null : FixflowWorkOrderLine.tryParse(rows[0]);
     if (saved == null) {
-      throw StateError('work order line not found or not permitted');
+      throw StateError('work order line changed meanwhile, or not permitted');
     }
     return saved;
   }

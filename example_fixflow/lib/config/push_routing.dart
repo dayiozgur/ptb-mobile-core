@@ -20,6 +20,7 @@ final PushRouteTable kFixflowPushRoutes = PushRouteTable(
     'ticket': (id) => '/fixflow/tickets/$id',
     'tickets': (id) => '/fixflow/tickets/$id',
     'work_request': (id) => '/fixflow/tickets/$id',
+    'maintenance': (id) => '/fixflow/maintenance/$id',
   },
   // ignore: prefer_const_literals_to_create_immutables
   listRoutes: {

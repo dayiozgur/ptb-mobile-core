@@ -1,3 +1,4 @@
+import '../connectivity/connection_error.dart';
 import '../utils/logger.dart';
 import 'cache_manager.dart';
 
@@ -37,6 +38,23 @@ class LastKnown {
     } catch (e) {
       // The answer is still used now; only the next start has to ask again.
       Logger.warning('Last known value not kept ($key): $e');
+    }
+  }
+
+  /// What the server answers now, kept under [key]; without a connection the
+  /// answer from before, with the time it was read. Throws when there is
+  /// neither, and when the server refuses. [read] gives what JSON can hold.
+  Future<({Object value, DateTime? savedAt})> ask(
+      String key, Future<Object> Function() read) async {
+    try {
+      final value = await read();
+      await write(key, value);
+      return (value: value, savedAt: null);
+    } catch (e) {
+      if (!isConnectionError(e)) rethrow;
+      final hit = await this.read(key);
+      if (hit == null) rethrow;
+      return (value: hit.value, savedAt: _now().subtract(hit.age));
     }
   }
 

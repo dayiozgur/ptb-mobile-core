@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../helpers/supabase_fakes.dart';
 
@@ -63,7 +64,7 @@ void main() {
   });
 
   group('add', () {
-    test('inserts + returns comment (authorName=Siz)', () async {
+    test('inserts + returns comment (authorName = You, translated)', () async {
       h.stubCurrentUser(id: 'u1');
       h.stubFrom('comments', result: <String, dynamic>{
         'id': 'c2',
@@ -76,7 +77,13 @@ void main() {
 
       expect(c, isNotNull);
       expect(c!.content, 'Yeni yorum');
-      expect(c.authorName, 'Siz');
+      expect(c.authorName, 'You'); // was 'Siz' in every language
+    });
+
+    test('refused: null, the caller keeps the text', () async {
+      h.stubFrom('comments',
+          error: const PostgrestException(message: 'x', code: '42501'));
+      expect(await service.add('deal', 'd1', 'text'), isNull);
     });
 
     test('boş içerik → null (insert yok)', () async {

@@ -602,6 +602,9 @@ class _DynamicFormWidgetState extends State<DynamicFormWidget> {
         if (!widget.viewMode && widget.onSubmit != null) ...[
           const SizedBox(height: AppSpacing.lg),
           AppButton(
+            // At least 48 px high here and at the fields: used standing, with
+            // one hand.
+            size: AppButtonSize.large,
             label: _t(widget.submitLabelKey, tOr('mobile.common.save', 'Save')),
             isLoading: widget.submitting,
             onPressed: widget.submitting ? null : _handleSubmit,

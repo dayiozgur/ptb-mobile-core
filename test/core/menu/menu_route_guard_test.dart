@@ -40,7 +40,6 @@ const _newWebOnlyPaths = <String>[
   '/fixflow/dispatch',
   '/catalog',
   '/fixflow/work-orders',
-  '/fixflow/kb',
   '/projects/timesheet',
   '/projects/timesheet/team',
   '/projects/capacity',
@@ -56,6 +55,8 @@ const _coreRoutable = <String>[
   '/fixflow/work-requests',
   '/fixflow/work-requests/new',
   '/fixflow/maintenance',
+  '/fixflow/maintenance/plans',
+  '/fixflow/kb', // a page since 2026-12-26
   '/fixflow/sla',
   '/fixflow/approvals',
   '/workflow/approvals',
@@ -203,8 +204,8 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       await sub.cancel();
 
-      expect(tree.map((e) => e.itemKey), ['tickets']);
-      expect(emitted.single.map((e) => e.itemKey), ['tickets'],
+      expect(tree.map((e) => e.itemKey), ['tickets', 'kb']);
+      expect(emitted.single.map((e) => e.itemKey), ['tickets', 'kb'],
           reason: 'the stream carries the guarded tree too');
     });
 

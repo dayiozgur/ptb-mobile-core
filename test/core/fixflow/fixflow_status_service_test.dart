@@ -1,25 +1,12 @@
-import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../helpers/mem_cache.dart';
 import '../../helpers/supabase_fakes.dart';
 import 'fixflow_test_utils.dart';
-
-class _MemCache extends Mock implements CacheManager {
-  final store = <String, Object?>{};
-
-  @override
-  Future<void> set<T>(String key, T value,
-      {Duration ttl = const Duration(hours: 1)}) async {
-    store[key] = jsonDecode(jsonEncode(value));
-  }
-
-  @override
-  Future<T?> get<T>(String key) async => store[key] as T?;
-}
 
 void main() {
   late SupabaseHarness h;
@@ -46,7 +33,7 @@ void main() {
   group('catalog çevrimdışı', () {
     test('ağ hatasında son başarılı katalog önbellekten (ad çevirisi korunur)',
         () async {
-      final cache = _MemCache();
+      final cache = MemCache();
       FixflowStatusService mk(SupabaseHarness hh) => FixflowStatusService(
             supabase: hh.client,
             session: FixflowSession.fixed(userId: 'u1', tenantId: 't1'),
@@ -160,68 +147,91 @@ void main() {
     });
   });
 
+  // Which steps there are, for whom and to which status is the server's
+  // answer (`fn_status_allowed_next`); until 2026-12-26 the phone worked it out
+  // itself from `status_transitions` and a coarse role.
   group('availableTransitions', () {
-    Map<String, dynamic> tr(String id, String from, String to,
-            {List<String>? roles,
-            bool comment = false,
-            bool form = false,
-            bool fin = false,
-            int sort = 0}) =>
+    late MemCache cache;
+    Map<String, dynamic> step(String from, String to,
+            {bool comment = false, bool form = false, Object? i18n}) =>
         {
-          'id': id,
+          'from_code': from,
+          'to_code': to,
+          'transition_id': '$from-$to',
           'name': '$from->$to',
-          'required_roles': roles,
           'requires_comment': comment,
           'requires_confirmation': false,
           'required_form_template_id': form ? 'f1' : null,
-          'sort_order': sort,
-          'from_status': {'code': from},
-          'to_status': {
-            'code': to,
-            'name': to.toUpperCase(),
-            'is_final': fin,
-            'sort_order': sort,
-            'is_system': false,
-          },
+          'sort_order': 0,
+          if (i18n != null) 'name_i18n': i18n,
         };
 
-    test('from-kodu, rol, form ve hedef tekilleştirme filtreleri', () async {
-      h.stubFrom('status_transitions', result: [
-        tr('1', 'assigned', 'in_progress', roles: ['technician', 'admin']),
-        tr('2', 'assigned', 'open', roles: ['dispatcher', 'admin'],
-            comment: true),
-        tr('3', 'assigned', 'in_progress'), // aynı hedef → elenir
-        tr('4', 'assigned', 'on_hold', form: true), // form → elenir
-        tr('5', 'assigned', 'cancelled', fin: true, comment: true),
-        tr('6', 'open', 'assigned'), // başka from
+    FixflowStatusService as({String user = 'u1'}) => FixflowStatusService(
+          supabase: h.client,
+          session: FixflowSession.fixed(userId: user, tenantId: 't1'),
+          translate: (k) => translations[k] ?? k,
+          cache: cache,
+        );
+
+    setUp(() {
+      cache = MemCache();
+      h.stubFrom('status_definitions', result: [
+        {'code': 'in_progress', 'name': 'At work', 'sort_order': 2},
+        {
+          'code': 'cancelled',
+          'name': 'Cancelled',
+          'is_final': true,
+          'sort_order': 9,
+        },
       ]);
-
-      final list = await svc.availableTransitions('ticket', 'assigned');
-
-      expect(list.map((t) => t.toStatus.code), ['in_progress', 'cancelled']);
-      expect(list.first.id, '1');
-      expect(list.last.requiresComment, isTrue);
-      expect(list.last.toStatus.isFinal, isTrue);
-      expect(hasEq(h, 'status_transitions', 'entity_type', 'ticket'), isTrue);
     });
 
-    test('ROLE_ADMIN kaba rolü normalize edilir', () async {
-      final admin = FixflowStatusService(
-        supabase: h.client,
-        session: FixflowSession.fixed(roles: {normalizeFixflowRole('ROLE_ADMIN')}),
-        translate: (k) => k,
-      );
-      h.stubFrom('status_transitions', result: [
-        tr('2', 'assigned', 'open', roles: ['dispatcher', 'ADMIN']),
+    test("the server's steps from this status, with the names of the catalogue",
+        () async {
+      h.stubRpc('fn_status_allowed_next', result: [
+        step('assigned', 'in_progress', i18n: {'en': 'Start work'}),
+        step('assigned', 'cancelled', comment: true),
+        step('assigned', 'on_hold', form: true), // not in the catalogue
+        step('open', 'assigned'), // from another status
+        step('in_progress', 'cancelled'), // likewise
       ]);
-      final list = await admin.availableTransitions('ticket', 'assigned');
-      expect(list.single.toStatus.code, 'open');
+      final list = await as().availableTransitions('ticket', 'assigned');
+      expect([for (final t in list) (t.name, t.toStatus.name, t.id)], [
+        ('Start work', 'At work', 'assigned-in_progress'),
+        ('assigned->cancelled', 'Cancelled', 'assigned-cancelled'),
+        ('assigned->on_hold', 'On hold', 'assigned-on_hold'),
+      ]);
+      expect([for (final t in list) t.requiresComment], [false, true, false]);
+      expect([for (final t in list) t.requiresForm], [false, false, true]);
+      expect(list[1].toStatus.isFinal, isTrue);
+      expect(h.capturedRpcParams('fn_status_allowed_next'),
+          {'p_entity_type': 'ticket', 'p_from_code': null, 'p_tenant': 't1'});
+      expect(h.queryByTable.containsKey('status_transitions'), isFalse);
     });
 
-    test('hata → boş liste', () async {
-      h.stubFrom('status_transitions',
-          error: const PostgrestException(message: 'x'));
-      expect(await svc.availableTransitions('ticket', 'open'), isEmpty);
+    test('without a connection: the last answer, for every status', () async {
+      h.stubRpc('fn_status_allowed_next', result: [
+        step('assigned', 'in_progress'),
+        step('in_progress', 'cancelled'),
+      ]);
+      await as().availableTransitions('ticket', 'assigned');
+      h.stubRpc('fn_status_allowed_next', error: const SocketException('gone'));
+      final next = await as().availableTransitions('ticket', 'in_progress');
+      expect(next.single.toStatus.code, 'cancelled');
+      // Somebody else on this phone has other steps.
+      await expectLater(as(user: 'u2').availableTransitions('ticket', 'assigned'),
+          throwsA(isA<SocketException>()));
+    });
+
+    test('a failure is said; it does not look like "no steps for you"',
+        () async {
+      h.stubRpc('fn_status_allowed_next',
+          result: [step('assigned', 'in_progress')]);
+      await as().availableTransitions('ticket', 'assigned');
+      h.stubRpc('fn_status_allowed_next',
+          error: const PostgrestException(message: 'x', code: '42501'));
+      await expectLater(as().availableTransitions('ticket', 'assigned'),
+          throwsA(isA<PostgrestException>()));
     });
   });
 
@@ -280,6 +290,16 @@ void main() {
             entityType: 'ticket', entityId: 'tk1', toStatus: 'open'),
         throwsA(isA<FixflowTransitionException>()
             .having((e) => e.forbidden, 'forbidden', isTrue)),
+      );
+    });
+
+    test('no answer of the server stays a lost connection', () async {
+      h.stubFunction('status-transition',
+          error: const FunctionException(status: 503));
+      await expectLater(
+        svc.executeTransition(
+            entityType: 'ticket', entityId: 'tk1', toStatus: 'open'),
+        throwsA(isA<FunctionException>()),
       );
     });
 

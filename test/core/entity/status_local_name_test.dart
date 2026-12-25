@@ -114,6 +114,22 @@ void main() {
     expect(own.map((t) => t.name), ['Beginnen', 'Beklet']);
     expect(StatusTransitionRules.localizedName(own.first.toRow, tr), 'Erledigt');
 
+    // FixFlow asks the server which steps there are; the names of the statuses
+    // come from the catalogue.
+    h.stubFrom('status_definitions', result: [
+      status('closed', 'Kapalı', i18n: {'de': 'Erledigt'}),
+      status('own', 'Parça bekliyor', order: 1),
+    ]);
+    h.stubRpc('fn_status_allowed_next', result: [
+      for (final s in steps)
+        {
+          'transition_id': s['id'],
+          'name': s['name'],
+          'name_i18n': s['name_i18n'],
+          'from_code': 'open',
+          'to_code': (s['to_status'] as Map)['code'],
+        },
+    ]);
     final ff = await fixflow().availableTransitions('ticket', 'open');
     expect(ff.map((t) => t.name), ['Beginnen', 'Beklet']);
     expect(ff.map((t) => t.toStatus.name), ['Erledigt', 'Parça bekliyor']);
@@ -128,8 +144,6 @@ void main() {
     await fixflow().catalog('ticket');
     asked.add(callsNamed(h, 'status_definitions', 'select').single.first);
     await entities().availableTransitions('ticket', 'open');
-    asked.add(callsNamed(h, 'status_transitions', 'select').single.first);
-    await fixflow().availableTransitions('ticket', 'open');
     asked.add(callsNamed(h, 'status_transitions', 'select').single.first);
     for (final columns in asked.cast<String>()) {
       expect(columns, isNot(contains('name_i18n')));

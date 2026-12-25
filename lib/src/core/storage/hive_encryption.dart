@@ -56,6 +56,23 @@ class HiveEncryption {
     return key;
   }
 
+  /// An encrypted box whose values stay on disk until they are read (photos).
+  /// A box that cannot be read is started anew.
+  static Future<LazyBox<T>> openEncryptedLazyBox<T>(String name) async {
+    if (!_hiveInitialized) {
+      await Hive.initFlutter();
+      _hiveInitialized = true;
+    }
+    final cipher = HiveAesCipher(await obtainKey());
+    try {
+      return await Hive.openLazyBox<T>(name, encryptionCipher: cipher);
+    } catch (e) {
+      Logger.warning('Hive box could not be opened, started anew: $name', e);
+      await Hive.deleteBoxFromDisk(name);
+      return Hive.openLazyBox<T>(name, encryptionCipher: cipher);
+    }
+  }
+
   /// Kutuyu [HiveAesCipher] ile şifreli aç; eski şifresiz kutuyu göç ettir.
   static Future<Box<T>> openEncryptedBox<T>(
     String name, {

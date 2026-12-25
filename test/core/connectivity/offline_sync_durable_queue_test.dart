@@ -210,8 +210,9 @@ void main() {
       await sync.syncPendingOperations();
       expect(tried, ['rec-1']);
 
+      final sent = sync.operationCompletedStream.first;
       await enqueue(entityId: 'rec-2'); // triggers an automatic sync
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await sent;
       expect(tried, ['rec-1', 'rec-2']);
     });
   });
@@ -281,11 +282,14 @@ void main() {
           kFixflowTransitionOpType, (op) => status.replayTransition(op));
     });
 
-    Future<bool> request({String to = 'in_progress', String? comment}) =>
+    Future<bool> request(
+            {String from = 'assigned',
+            String to = 'in_progress',
+            String? comment}) =>
         status.requestTransition(
           entityType: 'ticket',
           entityId: 'tk1',
-          fromStatus: 'assigned',
+          fromStatus: from,
           toStatus: to,
           toStatusName: 'In progress',
           comment: comment,
@@ -298,21 +302,69 @@ void main() {
           'error': {'code': code, 'message': '[AI-TEST] $code'}
         });
 
-    test('online: sent now, nothing queued, no expectedStatus (as before)',
+    // Until 2026-12-26 the direct change named no status: it was applied on
+    // top of whatever a second phone had done meanwhile.
+    test('online: sent now, nothing queued, with the status it was made on',
         () async {
       when(() => connectivity.isOffline).thenReturn(false);
       h.stubFunction('status-transition', data: {'success': true});
       expect(await request(comment: ' [AI-TEST] on my way '), isFalse);
-      expect(h.capturedFunctionBody('status-transition'), {
+      final body = h.capturedFunctionBody('status-transition')!;
+      expect(body.remove('clientRequestId'), isNotEmpty);
+      expect(body, {
         'entityType': 'ticket',
         'entityId': 'tk1',
         'toStatus': 'in_progress',
         'comment': '[AI-TEST] on my way',
+        'expectedStatus': 'assigned',
       });
       expect(await sync.pendingCount, 0);
     });
 
-    test('offline: kept as a request; one per record', () async {
+    test('online, but the answer is lost: kept, with the same id', () async {
+      when(() => connectivity.isOffline).thenReturn(false);
+      h.stubFunction('status-transition',
+          error: const SocketException('gone'));
+      expect(await request(), isTrue);
+      final first = h.capturedFunctionBody('status-transition')!;
+      final op = (await status.pendingTransitions('tk1')).single;
+      expect(op.clientRequestId, first['clientRequestId']);
+      expect(op.data['fromStatus'], 'assigned');
+    });
+
+    test('online and refused: said at once, nothing is kept', () async {
+      when(() => connectivity.isOffline).thenReturn(false);
+      h.stubFunction('status-transition',
+          error: refusal(409, 'ERR_STATUS_CHANGED'));
+      await expectLater(
+          request(),
+          throwsA(isA<FixflowTransitionException>()
+              .having((e) => e.code, 'code', 'ERR_STATUS_CHANGED')));
+      expect(await sync.pendingCount, 0);
+    });
+
+    test('a day without a connection: start, then done, sent in that order',
+        () async {
+      await request(comment: '[AI-TEST] started');
+      await request(from: 'in_progress', to: 'resolved');
+      expect((await status.pendingTransitions('tk1')).last.typed,
+          'In progress'); // the name given with the request
+      h.stubFunction('status-transition', data: {'success': true});
+      when(() => connectivity.isOnline).thenReturn(true);
+      expect((await sync.syncPendingOperations()).processed, 2);
+      final bodies = verify(() => h.functions
+              .invoke('status-transition', body: captureAny(named: 'body')))
+          .captured;
+      expect([
+        for (final b in bodies) (b['expectedStatus'], b['toStatus']),
+      ], [
+        ('assigned', 'in_progress'),
+        ('in_progress', 'resolved'),
+      ]);
+    });
+
+    test('offline: kept as a request; none beside it from the old status',
+        () async {
       expect(await request(comment: '[AI-TEST] on my way'), isTrue);
       final op = (await status.pendingTransitions('tk1')).single;
       expect(op.entityType, kFixflowTransitionOpType);
@@ -390,6 +442,7 @@ void main() {
       expect(rejected.reason, OperationRejection.conflict);
       expect(rejected.message, contains('TKT-0007'));
       expect(rejected.message, contains('changed by someone else'));
+      expect(rejected.typed, 'In progress');
       expect(await sync.pendingCount, 0);
     });
 

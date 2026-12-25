@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart' hide FormField;
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../field_render_context.dart';
 import 'field_scaffold.dart';
 
@@ -32,13 +31,12 @@ class RatingFieldWidget extends FieldWidget {
       required: field.isRequired,
       helpText: field.helpText,
       errorText: ctx.errorText,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Wrap(
         children: [
           for (var i = 1; i <= max; i++)
             IconButton(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs / 2),
-              constraints: const BoxConstraints(),
+              tooltip: '$i / $max',
+              padding: EdgeInsets.zero,
               iconSize: 32,
               icon: Icon(
                 i <= current ? Icons.star_rounded : Icons.star_border_rounded,

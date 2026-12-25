@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../core/connectivity/connectivity_service.dart';
+import '../../core/connectivity/offline_sync_service.dart';
 import '../../core/di/service_locator.dart';
+import '../../core/entity/entity_status_labels.dart';
 import '../../core/fixflow/fixflow_models.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/priority/priority_model.dart';
+import '../../core/time/app_clock.dart';
 import '../widgets/feedback/app_badge.dart';
 
 /// FixFlow keyword çevirisi: DB `keywords` (LocalizationService) → yoksa
@@ -36,21 +39,21 @@ String fixflowPriorityLabel(String? code, String? name) {
   return name ?? code ?? '';
 }
 
-/// `dd.MM.yyyy` (yerel saat).
-String fixflowDate(DateTime? d) {
-  if (d == null) return '';
-  final l = d.toLocal();
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(l.day)}.${two(l.month)}.${l.year}';
+/// Kind of a maintenance in words; the column is free text, so a code nobody
+/// has named is only made readable (web `maintenanceTypeLabel`).
+String fixflowMaintenanceType(String? type) {
+  final code = (type ?? '').trim();
+  return code.isEmpty
+      ? ''
+      : ffT('fixflow.maintenance_type.${code.toLowerCase()}',
+          EntityStatusLabels.humanize(code));
 }
 
-/// `dd.MM.yyyy HH:mm` (yerel saat).
-String fixflowDateTime(DateTime? d) {
-  if (d == null) return '';
-  final l = d.toLocal();
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${fixflowDate(d)} ${two(l.hour)}:${two(l.minute)}';
-}
+/// `dd.MM.yyyy` in the zone of the workspace (a calendar day as it is).
+String fixflowDate(DateTime? d) => d == null ? '' : AppClock.date(d);
+
+/// `dd.MM.yyyy HH:mm` in the zone of the workspace.
+String fixflowDateTime(DateTime? d) => d == null ? '' : AppClock.dateTime(d);
 
 /// Dakika → `1 sa 30 dk` benzeri kısa metin.
 String fixflowMinutes(int minutes) {
@@ -119,8 +122,8 @@ bool fixflowIsOffline() =>
     sl.isRegistered<ConnectivityService>() &&
     sl<ConnectivityService>().isOffline;
 
-/// Work logs and photos need a connection (direct writes are not queued; a
-/// status-change request is — see `FixflowStatusService.requestTransition`).
+/// Nothing can be kept on this phone (there is no queue): what is entered
+/// needs a connection.
 String fixflowOfflineWriteMessage() => ffT(
   'fixflow.mobile.offline_write',
   'You are offline. Changes cannot be saved without a connection — try again when you are back online.',
@@ -181,11 +184,14 @@ class FixflowPendingBanner extends StatelessWidget {
   }
 }
 
-/// Önbellekten gösterilen salt-okunur veri uyarısı.
+/// What is shown was kept on this phone, and how old it is.
 class FixflowOfflineBanner extends StatelessWidget {
   final DateTime? savedAt;
 
-  const FixflowOfflineBanner({super.key, this.savedAt});
+  /// Entries can be made: they are kept and sent later.
+  final bool canWrite;
+
+  const FixflowOfflineBanner({super.key, this.savedAt, this.canWrite = false});
 
   @override
   Widget build(BuildContext context) {
@@ -206,11 +212,17 @@ class FixflowOfflineBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              ffT(
-                'fixflow.mobile.offline_cached',
-                'Showing saved data ({time}). Read-only until you are back online.',
-                params: {'time': when},
-              ),
+              canWrite
+                  ? ffT(
+                      'fixflow.mobile.offline_cached_writable',
+                      'No connection. Saved on this phone {time}; it may have changed since. What you enter is kept and sent later.',
+                      params: {'time': when},
+                    )
+                  : ffT(
+                      'fixflow.mobile.offline_cached',
+                      'Showing saved data ({time}). Read-only until you are back online.',
+                      params: {'time': when},
+                    ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSecondaryContainer,
               ),
@@ -218,6 +230,99 @@ class FixflowOfflineBanner extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Title of a part of a page, with its button; the button goes below the title
+/// where there is no room beside it (small phone, large text).
+class FixflowSectionHeader extends StatelessWidget {
+  const FixflowSectionHeader(this.title, {super.key, this.action});
+
+  final String title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+            ),
+            if (action case final a?) a,
+          ],
+        ),
+      );
+}
+
+/// "Label  value" of a record; nothing when there is no value.
+class FixflowFact extends StatelessWidget {
+  const FixflowFact(this.label, this.value, {super.key});
+
+  final String label;
+  final String? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = value;
+    if (text == null || text.trim().isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(label,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(text, style: theme.textTheme.bodyMedium),
+        ],
+      ),
+    );
+  }
+}
+
+/// Small grey text.
+class FixflowNote extends StatelessWidget {
+  const FixflowNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Text(text,
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+    );
+  }
+}
+
+/// An entry of this phone that is not on the server yet.
+class FixflowWaitingRow extends StatelessWidget {
+  const FixflowWaitingRow(this.op, {super.key});
+
+  final PendingOperation op;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ListTile(
+      key: ValueKey('fixflow_waiting_${op.id}'),
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(Icons.schedule_send_outlined, color: colors.tertiary),
+      title: Text(op.typed ?? '${op.data['fileName'] ?? ''}'),
+      subtitle: Text(ffT('fixflow.mobile.entry_waiting',
+          'Kept on this phone ({time}); it is sent when there is a connection.',
+          params: {'time': fixflowDateTime(op.createdAt)})),
     );
   }
 }

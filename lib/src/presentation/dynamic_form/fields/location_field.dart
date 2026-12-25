@@ -144,8 +144,7 @@ class _LocationFieldViewState extends State<_LocationFieldView> {
                   ),
                   if (widget.ctx.enabled)
                     IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      tooltip: tOr('common.clear', 'Clear'),
                       icon: Icon(Icons.clear,
                           size: 20,
                           color: AppColors.textSecondary(brightness)),
@@ -160,7 +159,7 @@ class _LocationFieldViewState extends State<_LocationFieldView> {
             label: hasValue ? tOr('mobile.ui.update_location', 'Update location') : tOr('mobile.ui.use_current_location', 'Use current location'),
             icon: Icons.my_location,
             variant: AppButtonVariant.secondary,
-            size: AppButtonSize.medium,
+            size: AppButtonSize.large,
             isFullWidth: false,
             isLoading: _loading,
             onPressed: widget.ctx.enabled ? _capture : null,

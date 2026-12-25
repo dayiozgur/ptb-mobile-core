@@ -28,6 +28,15 @@ import 'models/generic_entity.dart';
 /// (OfflineSyncService handler'ı bununla kayıtlanır ve tetiklenir).
 const String kEntitySubmitOpType = 'entity_submit';
 
+/// A stored form answer of a record ([EntityDataService.formAnswerOf]).
+/// [requestId]: the id of the write that made it.
+typedef RecordFormAnswer = ({
+  String? templateId,
+  String? requestId,
+  DateTime? at,
+  Map<String, dynamic> values,
+});
+
 /// Entity Data Service
 ///
 /// Dinamik entity kayıtlarını (`form_submissions` ya da bağlı tablolar)
@@ -225,15 +234,8 @@ class EntityDataService {
       // kayıt) ve (b) tipli form_field_values tablosu. Taban=metadata, üstüne
       // tipli değerler (varsa) bindirilir. Tek-kaynak okumak detayı boş
       // gösteriyordu ("bilgiler yansımıyor").
-      final meta = row['metadata'] is Map
-          ? Map<String, dynamic>.from(row['metadata'] as Map)
-          : <String, dynamic>{};
-      final typed = await _loadFieldValues(id);
-      final fieldValues = <String, dynamic>{...meta};
-      typed.forEach((k, v) {
-        if (v != null) fieldValues[k] = v;
-      });
-      fieldValues.removeWhere((k, v) => v == null);
+      final meta = _metadataOf(row);
+      final fieldValues = await _storedValues(row);
 
       // Atanan: base assigned_to kolonu → yoksa metadata owner/assignee lookup
       // (CRM'de atanan base kolonda DEĞİL, metadata'daki 'owner' lookup'ında).
@@ -276,6 +278,45 @@ class EntityDataService {
       Logger.error('Error fetching entity (${config.code}/$id): $e');
       rethrow;
     }
+  }
+
+  /// The newest form answer of a record that has a table of its own (web
+  /// `loadFormSubmission`: a maintenance, a ticket) with its field values;
+  /// null = none.
+  Future<RecordFormAnswer?> formAnswerOf(
+      String entityType, String entityId) async {
+    final rows = await _supabase
+        .from('form_submissions')
+        .select('*')
+        .eq('entity_type', entityType)
+        .eq('entity_id', entityId)
+        .eq('active', true)
+        .order('created_at', ascending: false)
+        .limit(1);
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    return (
+      templateId: row['form_template_id'] as String?,
+      requestId: row['client_request_id'] as String?,
+      at: DateTime.tryParse('${row['submitted_at'] ?? row['created_at']}'),
+      values: await _storedValues(row),
+    );
+  }
+
+  static Map<String, dynamic> _metadataOf(Map<String, dynamic> row) =>
+      row['metadata'] is Map
+          ? Map<String, dynamic>.from(row['metadata'] as Map)
+          : <String, dynamic>{};
+
+  /// Field code → value of a stored form: `metadata`, and over it the typed
+  /// rows of `form_field_values`.
+  Future<Map<String, dynamic>> _storedValues(Map<String, dynamic> row) async {
+    final typed = await _loadFieldValues('${row['id']}');
+    return {
+      ..._metadataOf(row),
+      for (final MapEntry(:key, :value) in typed.entries)
+        if (value != null) key: value,
+    }..removeWhere((_, v) => v == null);
   }
 
   /// Bir submission'ın alan değerlerini kod → değer olarak düzleştir.
@@ -360,7 +401,7 @@ class EntityDataService {
   /// thrown: the form IS saved; repeat with [finishEntity]. An edit, and a
   /// type with a table of its own, has no second step.
   ///
-  /// [clientRequestId] (create only): the same uuid on every attempt of one
+  /// [clientRequestId] (a new answer only): the same uuid on every attempt of one
   /// "save" (`ClientRequestAttempt`), so nothing is created twice.
   ///
   /// [parentEntityId] (create only): the project the record belongs to; it is
@@ -377,7 +418,9 @@ class EntityDataService {
     String? parentEntityId,
   }) async {
     final isCreate = entityId == null && submissionId == null;
-    final requestId = isCreate ? clientRequestId : null;
+    // A new answer for a record that has a table of its own (a checklist of a
+    // maintenance) is stored once as well.
+    final requestId = submissionId == null ? clientRequestId : null;
     final organizationId = isCreate ? _activeOrganizationId : null;
     // OFFLINE fallback: bağlantı yoksa işlemi kuyruğa al ve iyimser (optimistic)
     // dön. Online olunca OfflineSyncService kuyruğu boşaltıp bu işlemi

@@ -44,6 +44,26 @@ void main() {
         dueDate: due,
       );
 
+  Future<bool> anyRequest() => status.requestTransition(
+        entityType: any(named: 'entityType'),
+        entityId: any(named: 'entityId'),
+        fromStatus: any(named: 'fromStatus'),
+        toStatus: any(named: 'toStatus'),
+        toStatusName: any(named: 'toStatusName'),
+        comment: any(named: 'comment'),
+        label: any(named: 'label'),
+      );
+
+  Future<FixflowWorklog> anyLabour() => tickets.addWorklog(
+        entityType: any(named: 'entityType'),
+        entityId: any(named: 'entityId'),
+        minutes: any(named: 'minutes'),
+        description: any(named: 'description'),
+        workDate: any(named: 'workDate'),
+        at: any(named: 'at'),
+        id: any(named: 'id'),
+      );
+
   setUpAll(() {
     registerFallbackValue(FixflowTicketScope.mine);
     registerFallbackValue(Uint8List(0));
@@ -199,11 +219,7 @@ void main() {
       await tester.tap(find.byKey(const Key('fixflow_log_work')));
       await tester.pumpAndSettle();
       expect(find.textContaining('You are offline'), findsOneWidget);
-      verifyNever(() => tickets.addWorklog(
-            entityId: any(named: 'entityId'),
-            minutes: any(named: 'minutes'),
-            description: any(named: 'description'),
-          ));
+      verifyNever(anyLabour);
     });
 
     testWidgets('çevrimiçi görünen ekranda bağlantı yoksa geçiş yazılmaz',
@@ -235,12 +251,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('You are offline'), findsOneWidget);
-      verifyNever(() => status.executeTransition(
-            entityType: any(named: 'entityType'),
-            entityId: any(named: 'entityId'),
-            toStatus: any(named: 'toStatus'),
-            comment: any(named: 'comment'),
-          ));
+      verifyNever(anyRequest);
     });
   });
 
@@ -367,12 +378,7 @@ void main() {
     testWidgets('durum değiştir → yalnız status-transition EF üzerinden',
         (tester) async {
       stubDetail(t: ticket(), transitions: const [toInProgress, toResolved]);
-      when(() => status.executeTransition(
-            entityType: any(named: 'entityType'),
-            entityId: any(named: 'entityId'),
-            toStatus: any(named: 'toStatus'),
-            comment: any(named: 'comment'),
-          )).thenAnswer((_) async {});
+      when(anyRequest).thenAnswer((_) async => false);
 
       await tester.pumpWidget(const MaterialApp(
           home: FixflowTicketDetailScreen(ticketId: 'tk1')));
@@ -387,11 +393,14 @@ void main() {
       await tester.tap(find.byKey(const Key('fixflow_transition_confirm')));
       await tester.pumpAndSettle();
 
-      verify(() => status.executeTransition(
+      verify(() => status.requestTransition(
             entityType: 'ticket',
             entityId: 'tk1',
+            fromStatus: 'assigned', // the status the person was looking at
             toStatus: 'in_progress',
+            toStatusName: 'Devam Ediyor',
             comment: 'Başladım',
+            label: 'TKT-0007',
           )).called(1);
       verify(() => tickets.getTicket('tk1')).called(2); // yeniden yüklendi
     });
@@ -399,12 +408,7 @@ void main() {
     testWidgets('kapat: yorum zorunlu geçişte boş yorum engellenir',
         (tester) async {
       stubDetail(t: ticket(status: 'in_progress'), transitions: const [toResolved]);
-      when(() => status.executeTransition(
-            entityType: any(named: 'entityType'),
-            entityId: any(named: 'entityId'),
-            toStatus: any(named: 'toStatus'),
-            comment: any(named: 'comment'),
-          )).thenAnswer((_) async {});
+      when(anyRequest).thenAnswer((_) async => false);
 
       await tester.pumpWidget(const MaterialApp(
           home: FixflowTicketDetailScreen(ticketId: 'tk1')));
@@ -417,33 +421,27 @@ void main() {
       await tester.tap(find.byKey(const Key('fixflow_transition_confirm')));
       await tester.pumpAndSettle();
       expect(find.text('This change requires a comment.'), findsOneWidget);
-      verifyNever(() => status.executeTransition(
-            entityType: any(named: 'entityType'),
-            entityId: any(named: 'entityId'),
-            toStatus: any(named: 'toStatus'),
-            comment: any(named: 'comment'),
-          ));
+      verifyNever(anyRequest);
 
       await tester.enterText(
           find.byKey(const Key('fixflow_transition_comment')), 'Valf değişti');
       await tester.tap(find.byKey(const Key('fixflow_transition_confirm')));
       await tester.pumpAndSettle();
-      verify(() => status.executeTransition(
+      verify(() => status.requestTransition(
             entityType: 'ticket',
             entityId: 'tk1',
+            fromStatus: 'in_progress',
             toStatus: 'resolved',
+            toStatusName: 'Çözüldü',
             comment: 'Valf değişti',
+            label: 'TKT-0007',
           )).called(1);
     });
 
     testWidgets('EF reddi kullanıcıya gösterilir', (tester) async {
       stubDetail(t: ticket(), transitions: const [toInProgress]);
-      when(() => status.executeTransition(
-            entityType: any(named: 'entityType'),
-            entityId: any(named: 'entityId'),
-            toStatus: any(named: 'toStatus'),
-            comment: any(named: 'comment'),
-          )).thenThrow(const FixflowTransitionException('ERR_FORBIDDEN', 'no'));
+      when(anyRequest)
+          .thenThrow(const FixflowTransitionException('ERR_FORBIDDEN', 'no'));
 
       await tester.pumpWidget(const MaterialApp(
           home: FixflowTicketDetailScreen(ticketId: 'tk1')));
@@ -470,12 +468,8 @@ void main() {
 
     testWidgets('efor kaydı ekle', (tester) async {
       stubDetail(t: ticket());
-      when(() => tickets.addWorklog(
-            entityId: any(named: 'entityId'),
-            minutes: any(named: 'minutes'),
-            description: any(named: 'description'),
-          )).thenAnswer((_) async =>
-          const FixflowWorklog(id: 'w2', minutes: 30));
+      when(anyLabour).thenAnswer(
+          (_) async => const FixflowWorklog(id: 'w2', minutes: 30));
 
       await tester.pumpWidget(const MaterialApp(
           home: FixflowTicketDetailScreen(ticketId: 'tk1')));
@@ -490,21 +484,32 @@ void main() {
       await tester.tap(find.byKey(const Key('fixflow_worklog_save')));
       await tester.pumpAndSettle();
 
-      verify(() => tickets.addWorklog(
+      // The day of the work and the time it was entered go with it.
+      final sent = verify(() => tickets.addWorklog(
+            entityType: 'ticket',
             entityId: 'tk1',
             minutes: 30,
             description: 'Filtre temizliği',
-          )).called(1);
+            workDate: captureAny(named: 'workDate'),
+            at: captureAny(named: 'at', that: isNotNull),
+            id: any(named: 'id', that: isNotNull),
+          ))
+        ..called(1);
+      expect(AppClock.ymd(sent.captured[1] as DateTime),
+          (sent.captured[0] as DateTime).toIso8601String().substring(0, 10));
     });
 
     testWidgets('fotoğraf ekle (enjekte seçici) → uploadAttachment',
         (tester) async {
       stubDetail(t: ticket());
       when(() => tickets.uploadAttachment(
+            entityType: any(named: 'entityType'),
             entityId: any(named: 'entityId'),
             bytes: any(named: 'bytes'),
             fileName: any(named: 'fileName'),
             mimeType: any(named: 'mimeType'),
+            at: any(named: 'at'),
+            id: any(named: 'id'),
           )).thenAnswer((_) async => const FixflowAttachment(
           id: 'a1', fileName: 'p.jpg', filePath: 'x', mimeType: 'image/jpeg'));
 
@@ -530,10 +535,13 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(() => tickets.uploadAttachment(
+            entityType: 'ticket',
             entityId: 'tk1',
-            bytes: any(named: 'bytes'),
+            bytes: any(named: 'bytes', that: equals([1, 2])),
             fileName: 'p.jpg',
             mimeType: 'image/jpeg',
+            at: any(named: 'at', that: isNotNull),
+            id: any(named: 'id', that: isNotNull),
           )).called(1);
       verify(() => tickets.listAttachments('tk1')).called(2);
     });
@@ -566,6 +574,10 @@ void main() {
       expect((sla! as FixflowTicketListScreen).slaMode, isTrue);
       final detail = fixflowResolve(item('/fixflow/tickets/TKT-0007'));
       expect((detail! as FixflowTicketDetailScreen).ticketId, 'TKT-0007');
+      final job = fixflowResolve(item('/fixflow/maintenance/M-1?x=1'));
+      expect((job! as FixflowJobScreen).entityType, 'maintenance');
+      expect((job as FixflowJobScreen).id, 'M-1');
+      expect(fixflowResolve(item('/fixflow/maintenance/create')), isNull);
 
       expect(fixflowResolve(item('/fixflow/entities/patent')), isNull);
       expect(fixflowResolve(item('/fixflow/reports')), isNull);
