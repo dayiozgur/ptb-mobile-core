@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
@@ -106,6 +107,41 @@ void main() {
 
       final button = tester.getSize(find.byType(AppButton));
       expect(button.width, 300);
+    });
+  });
+
+  group('large text and long labels', () {
+    const label = 'Send the invoice to the customer';
+    Future<Size> show(WidgetTester tester, double scale,
+        {double width = 220}) async {
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: width,
+                child: AppButton(
+                    label: label, icon: Icons.send, onPressed: () {}),
+              ),
+            ),
+          ),
+        ),
+      ));
+      expect(tester.takeException(), isNull); // no overflow
+      return tester.getSize(find.byType(AppButton));
+    }
+
+    testWidgets('normal text: one line of the usual height', (tester) async {
+      expect(await show(tester, 1), const Size(220, 44));
+    });
+
+    testWidgets('200 %: the button grows and the whole label is readable',
+        (tester) async {
+      expect((await show(tester, 2, width: 300)).height,
+          greaterThanOrEqualTo(88));
+      final text = tester.renderObject<RenderParagraph>(find.text(label));
+      expect(text.didExceedMaxLines, isFalse);
     });
   });
 
