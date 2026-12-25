@@ -46,6 +46,24 @@ release.
   up at the top level for ordinary users).
 - Menu names are not cut at large text: tiles grow, and get fewer columns.
 
+### Fixed (2026-12-25): the phone and the server of the next packages
+`docs/WEB-CONTRACT-2026-12-26.md` has the whole table.
+- A missing rate is "no data", never 0 (`AlarmKpiSummary.avgResolutionHours`,
+  `ControllerUptime.availabilityPct`, `AlarmMttrStats.overallMttr`, attainment of
+  the CRM forecast, costs of PEM). **Source-incompatible:** these are nullable,
+  and so is `LeaveBalance.remaining` (a type that asks for no balance).
+- Site totals of PEM: only the meters that make the total, per currency.
+- Names of statuses and steps in the language of the person (`LocalName`).
+- Leave: a refusal says how many days are left (`LeaveRefusal`), a request is
+  kept without a connection, `open_point` is shown, a decision that changed no
+  row is a failure, the next request can be decided at once.
+- An empty list of records about a person says that there may be records the
+  person does not see (`EntityTypeConfig.personal`).
+- Errors and work packages are work, too (`kPpmWorkTypes`).
+- Pages the one administration tree takes over stay in the menu.
+- Queue: writes of the generic handler are sent at all; a closed month, a
+  refused leave and a 404 `ERR_NOT_FOUND` are final and told once.
+
 ### Changed (2026-12-23)
 - `platform_app_configs` reads (branding, default and supported languages,
   minimum version) take only the active `stable` row (`kAppReleaseChannel`).
