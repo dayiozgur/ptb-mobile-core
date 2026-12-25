@@ -196,6 +196,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('[AI-TEST] worn'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
+    expect(find.byType(EditableText), findsNothing, reason: 'to read');
   });
 
   testWidgets('a job without a form has no checklist', (tester) async {

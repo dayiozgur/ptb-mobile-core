@@ -264,6 +264,18 @@ void main() {
       AppClock.setZone('Europe/London');
       expect((await groups()).single.$1, FixflowJobGroup.today);
     });
+
+    test('after midnight in the workspace the new day has begun', () async {
+      now = DateTime.utc(2026, 12, 25, 22, 30); // 26 December 01:30
+      h.stubFrom('tickets', result: [
+        ticket('at-9', start: '2026-12-26T06:00:00Z'),
+        ticket('yesterday', start: '2026-12-25T08:00:00Z'),
+      ]);
+      expect(await groups(), [
+        (FixflowJobGroup.late, 'yesterday'),
+        (FixflowJobGroup.today, 'at-9'),
+      ]);
+    });
   });
 
   group('SLA', () {

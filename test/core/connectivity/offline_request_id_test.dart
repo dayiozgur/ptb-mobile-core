@@ -461,6 +461,9 @@ void main() {
 
       final row = insertedRow();
       expect(row['id'], requestUuid);
+      // Written then, not at the time of sending; equal = not "edited".
+      final written = createdAt.toUtc().toIso8601String();
+      expect((row['created_at'], row['updated_at']), (written, written));
       expect(row['content'], 'on my way');
       expect(row['entity_type'], 'deal');
       expect(row['entity_id'], 'd1');

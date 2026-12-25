@@ -144,10 +144,11 @@ void main() {
               message: 'duplicate key value violates "worklogs_pkey"',
               code: '23505'));
       // The second attempt meets the row; the read of it answers nothing.
-      final result = await phone.sync.syncPendingOperations();
-      expect(result.failed, 0, reason: '$result');
+      await phone.sync.syncPendingOperations();
+      await phone.drained();
       expect(rows('worklogs').single['id'], first);
-      expect(await phone.sync.pendingCount, 0);
+      expect(phone.sync.takeUnseenRejections(), isEmpty,
+          reason: 'it is stored, nobody has to be told of a refusal');
     });
   });
 

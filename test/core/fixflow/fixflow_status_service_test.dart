@@ -193,6 +193,7 @@ void main() {
         step('assigned', 'cancelled', comment: true),
         step('assigned', 'on_hold', form: true), // not in the catalogue
         step('open', 'assigned'), // from another status
+        step('in_progress', 'cancelled'), // likewise
       ]);
       final list = await as().availableTransitions('ticket', 'assigned');
       expect([for (final t in list) (t.name, t.toStatus.name, t.id)], [
