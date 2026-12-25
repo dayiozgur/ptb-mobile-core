@@ -84,7 +84,7 @@ same numbers but for one: 20261225170002 takes the row of the system log away
 | ticket from an alarm (`fn_pms_alarm_create_ticket`) | also stores the device | works | works | — |
 
 What a technician does on the phone since 2026-12-26. Web read at `889b3223f`;
-no commit touched `libs/domains/fixflow-core` up to `c50fa8087`.
+no commit touched `libs/domains/fixflow-core` up to `fdf0c846c`.
 
 | Page of the phone | Where the web has it | The same | Different, on purpose |
 |---|---|---|---|
@@ -188,6 +188,6 @@ Phone:
     catalogue without a connection, the articles linked to a ticket.
 22. The general entity form stores the path of a file on this phone as its value
     when the upload fails: nobody else can open it. The checklist refuses that.
+23. PEM: the number of open alarms shows 0 when it could not be read.
 24. Generic form: a required checkbox has no mark that says so; it is refused
     only when the form is sent.
-23. PEM: the number of open alarms shows 0 when it could not be read.
