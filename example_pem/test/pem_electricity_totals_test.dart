@@ -151,6 +151,20 @@ void main() {
     }
   });
 
+  // Without the server's list the phone finds the total meters itself. A
+  // meter without a type is electricity there too: as a group of its own it
+  // would be "main" beside the real main meter and be counted twice.
+  test('a sub-meter without a type hangs below the electricity main meter', () {
+    final basis = SiteTotalBasis.ofMeters(const [
+      PemMeter(id: 'e', utilityType: 'electricity', isSiteMain: true),
+      PemMeter(id: 'a'),
+      PemMeter(id: 'b', utilityType: ''),
+      PemMeter(id: 'w', utilityType: 'water'),
+    ]);
+    expect({for (final b in basis) b.utilityType: b.meterIds.join(' ')},
+        {'electricity': 'e', 'water': 'w'});
+  });
+
   group('site page', () {
     Map<String, dynamic> meter(String id,
             {String utility = 'electricity',

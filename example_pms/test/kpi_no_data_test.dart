@@ -61,6 +61,16 @@ void main() {
     expect(find.text('2.3 sa'), findsOneWidget);
   });
 
+  // The function answers NULL then (20261020085236, `avg(…) FILTER (WHERE
+  // end_time IS NOT NULL …)` over the rows `resolved_alarms` counts); a mean
+  // of nothing is not shown either if a server ever sends one.
+  testWidgets('0 resolved alarms have no mean, whatever is sent',
+      (tester) async {
+    await show(tester, {'resolved_alarms': 0, 'avg_resolution_hours': 0});
+    expect(find.text('Veri yok (ort.)'), findsOneWidget);
+    expect(find.text('0.0 sa'), findsNothing);
+  });
+
   testWidgets('a silent device is neither good nor bad', (tester) async {
     await show(tester, {}, [
       {'controller_id': 'c1', 'controller_name': 'Silent', 'alarm_count': 1, 'availability_pct': null, 'observed_pct': 0},

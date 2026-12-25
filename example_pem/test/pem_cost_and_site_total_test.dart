@@ -82,6 +82,17 @@ void main() {
       expect(k.cost.label, 'Cost missing: 2 of 4 meters');
     });
 
+    test('a period in which nothing ran has no cost and hides no currency',
+        () async {
+      final k = await kpis([
+        trend('2026-11-01T00:00:00Z', 10, cost: 3, currency: 'TRY'),
+        trend('2026-11-02T00:00:00Z', 0),
+      ], [
+        site(10, cost: 3)
+      ]);
+      expect(plain(k.cost.label), allOf(contains('3,00'), contains('₺')));
+    });
+
     test('two currencies in one row: no amount', () async {
       const words = 'Several currencies';
       final rows = [
