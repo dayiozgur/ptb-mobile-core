@@ -135,8 +135,9 @@ void main() {
   });
 
   Future<void> show(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(
-        home: FixflowJobScreen(entityType: maintenance, id: 'm1')));
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light, // its buttons are as wide as they can be
+        home: const FixflowJobScreen(entityType: maintenance, id: 'm1')));
     await tester.pumpAndSettle();
   }
 

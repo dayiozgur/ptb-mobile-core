@@ -48,10 +48,10 @@ void main() {
         'QrScannerFieldWidget');
   });
 
-  testWidgets('barcode: manuel giriş String emit eder + Tara butonu var',
+  testWidgets('barcode: manuel giriş String emit eder + "Scan" butonu var',
       (tester) async {
     final emitted = await pump(tester, 'barcode');
-    expect(find.text('Tara'), findsOneWidget);
+    expect(find.text('Scan'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '8690000000001');
     expect(emitted.last, '8690000000001');
     expect(emitted.last, isA<String>());

@@ -57,6 +57,10 @@ class AppListTile extends StatelessWidget {
   /// Background color
   final Color? backgroundColor;
 
+  /// Show title and subtitle in full, over several lines (a question, an
+  /// answer to choose); otherwise each is one line.
+  final bool wholeText;
+
   const AppListTile({
     super.key,
     required this.title,
@@ -72,11 +76,14 @@ class AppListTile extends StatelessWidget {
     this.enabled = true,
     this.padding,
     this.backgroundColor,
+    this.wholeText = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
+    final maxLines = wholeText ? null : 1;
+    final overflow = wholeText ? null : TextOverflow.ellipsis;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -116,8 +123,8 @@ class AppListTile extends StatelessWidget {
                                 ? AppColors.textPrimary(brightness)
                                 : AppColors.textSecondary(brightness),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: maxLines,
+                          overflow: overflow,
                         ),
                         if (subtitle != null) ...[
                           const SizedBox(height: AppSpacing.xxs),
@@ -129,8 +136,8 @@ class AppListTile extends StatelessWidget {
                                 .copyWith(
                               color: AppColors.textSecondary(brightness),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: maxLines,
+                            overflow: overflow,
                           ),
                         ],
                       ],
@@ -274,6 +281,7 @@ class AppCheckboxListTile extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       enabled: enabled,
+      wholeText: true,
       leading: Checkbox(
         value: value,
         onChanged: enabled ? onChanged : null,
@@ -320,6 +328,7 @@ class AppRadioListTile<T> extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       enabled: enabled,
+      wholeText: true,
       trailing: RadioGroup<T>(
         groupValue: groupValue,
         onChanged: (v) => effectiveOnChanged?.call(v),

@@ -155,23 +155,24 @@ class _SignatureFieldViewState extends State<_SignatureFieldView> {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Row(
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
               AppButton(
                 label: tOr('mobile.common.save', 'Save'),
                 icon: Icons.check,
                 variant: AppButtonVariant.primary,
-                size: AppButtonSize.medium,
+                size: AppButtonSize.large,
                 isFullWidth: false,
                 isLoading: _uploading,
                 onPressed: widget.ctx.enabled ? _save : null,
               ),
-              const SizedBox(width: AppSpacing.sm),
               AppButton(
-                label: 'Temizle',
+                label: tOr('common.clear', 'Clear'),
                 icon: Icons.refresh,
                 variant: AppButtonVariant.secondary,
-                size: AppButtonSize.medium,
+                size: AppButtonSize.large,
                 isFullWidth: false,
                 onPressed: widget.ctx.enabled ? _clearPad : null,
               ),

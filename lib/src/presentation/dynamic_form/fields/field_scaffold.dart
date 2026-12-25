@@ -47,8 +47,9 @@ class FieldScaffold extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (label != null && label.isNotEmpty) ...[
-          RichText(
-            text: TextSpan(
+          Text.rich(
+            // Not RichText: that ignores the text size of the phone.
+            TextSpan(
               text: label,
               style: AppTypography.subhead.copyWith(
                 color: AppColors.textSecondary(brightness),

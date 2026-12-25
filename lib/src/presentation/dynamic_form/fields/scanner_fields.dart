@@ -136,35 +136,37 @@ class _ScannerFieldViewState extends State<_ScannerFieldView> {
   Widget build(BuildContext context) {
     final field = widget.ctx.field;
     final enabled = widget.ctx.enabled;
+    final code = AppTextField(
+      controller: _controller,
+      placeholder: field.placeholder ??
+          (widget.qrOnly ? tOr('mobile.ui.qr_value', 'QR value') : tOr('mobile.ui.barcode_value', 'Barcode value')),
+      enabled: enabled,
+      onChanged: widget.ctx.onChanged,
+    );
+    final scan = AppButton(
+      label: tOr('mobile.ui.scan', 'Scan'),
+      icon: widget.qrOnly ? Icons.qr_code_scanner : Icons.barcode_reader,
+      variant: AppButtonVariant.secondary,
+      size: AppButtonSize.large,
+      isFullWidth: false,
+      isLoading: _scanning,
+      onPressed: enabled ? _showSourceSheet : null,
+    );
+    // Beside a button with large text no box would be left to type in.
+    final below = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return FieldScaffold(
       labelText: field.label,
       required: field.isRequired,
       helpText: field.helpText,
       errorText: widget.ctx.errorText ?? _localError,
-      child: Row(
+      child: Flex(
+        direction: below ? Axis.vertical : Axis.horizontal,
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: below ? MainAxisSize.min : MainAxisSize.max,
         children: [
-          Expanded(
-            child: AppTextField(
-              controller: _controller,
-              placeholder: field.placeholder ??
-                  (widget.qrOnly ? tOr('mobile.ui.qr_value', 'QR value') : tOr('mobile.ui.barcode_value', 'Barcode value')),
-              enabled: enabled,
-              onChanged: widget.ctx.onChanged,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          AppButton(
-            label: 'Tara',
-            icon: widget.qrOnly
-                ? Icons.qr_code_scanner
-                : Icons.barcode_reader,
-            variant: AppButtonVariant.secondary,
-            size: AppButtonSize.medium,
-            isFullWidth: false,
-            isLoading: _scanning,
-            onPressed: enabled ? _showSourceSheet : null,
-          ),
+          if (below) code else Expanded(child: code),
+          const SizedBox(width: AppSpacing.sm, height: AppSpacing.sm),
+          scan,
         ],
       ),
     );

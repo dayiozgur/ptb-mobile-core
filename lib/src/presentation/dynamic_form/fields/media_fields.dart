@@ -212,7 +212,9 @@ class _MediaFieldViewState extends State<_MediaFieldView> {
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
-          Row(
+          Wrap(
+            spacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               AppButton(
                 label: hasValue
@@ -222,21 +224,20 @@ class _MediaFieldViewState extends State<_MediaFieldView> {
                     ? Icons.add_a_photo_outlined
                     : Icons.attach_file,
                 variant: AppButtonVariant.secondary,
-                size: AppButtonSize.medium,
+                size: AppButtonSize.large,
                 isFullWidth: false,
                 isLoading: _uploading,
                 onPressed: widget.ctx.enabled
                     ? (widget.isImage ? _showImageSourceSheet : _pickFile)
                     : null,
               ),
-              if (hasValue && widget.ctx.enabled) ...[
-                const SizedBox(width: AppSpacing.sm),
+              if (hasValue && widget.ctx.enabled)
                 IconButton(
+                  tooltip: tOr('common.remove', 'Remove'),
                   icon: Icon(Icons.delete_outline,
                       color: AppColors.textSecondary(brightness)),
                   onPressed: _clear,
                 ),
-              ],
             ],
           ),
         ],
