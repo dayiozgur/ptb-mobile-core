@@ -210,8 +210,9 @@ void main() {
       await sync.syncPendingOperations();
       expect(tried, ['rec-1']);
 
+      final sent = sync.operationCompletedStream.first;
       await enqueue(entityId: 'rec-2'); // triggers an automatic sync
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await sent;
       expect(tried, ['rec-1', 'rec-2']);
     });
   });

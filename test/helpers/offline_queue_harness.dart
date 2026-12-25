@@ -67,6 +67,13 @@ class OfflineQueueHarness {
     return sync.syncPendingOperations();
   }
 
+  /// Until nothing waits any more (a write that is added starts its own pass).
+  Future<void> drained() async {
+    while (sync.isSyncing || await sync.pendingCount > 0) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+  }
+
   Future<void> tearDown() async {
     await sync.dispose();
     await Hive.close();

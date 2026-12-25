@@ -14,6 +14,7 @@ import '../storage/hive_encryption.dart';
 import '../utils/logger.dart';
 import 'connection_error.dart';
 import 'connectivity_service.dart';
+import 'held_writes.dart' show isFinalRefusal;
 import 'queue_owner.dart';
 import '../localization/translate_or.dart';
 
@@ -1015,6 +1016,13 @@ class OfflineSyncService {
       ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
   }
 
+  /// Every write on this phone: of any person, waiting, being sent, or refused
+  /// and not read yet. For housekeeping, never to be shown.
+  Future<List<PendingOperation>> storedOperations() {
+    _ensureInitialized();
+    return _readAll();
+  }
+
   /// Every stored record, any status and any owner.
   Future<List<PendingOperation>> _readAll() async {
     final operations = <PendingOperation>[];
@@ -1392,7 +1400,11 @@ class OfflineSyncService {
               ? OperationRejection.periodLocked
               : AccessErrors.isDenied(e)
                   ? OperationRejection.denied
-                  : null);
+                  // Its text is not lost, so it can be told at once instead of
+                  // after three attempts that cannot succeed.
+                  : operation.typed != null && isFinalRefusal(e)
+                      ? OperationRejection.invalid
+                      : null);
       if (rejection != null) {
         Logger.warning('Operation ${operation.id} (${operation.entityType}) '
             'refused by the server (${rejection.name}); removed from queue');
