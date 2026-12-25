@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:protoolbag_core/protoolbag_core.dart';
 
 import '../../helpers/menu_shell_harness.dart';
+import '../../helpers/widget_test_helpers.dart';
+
+class _Entitlement extends Mock implements EntitlementService {}
 
 /// A menu of [levels] levels: one page per level, every deeper page one group
 /// further down (`Group 1` > `Group 2` > ...).
@@ -46,6 +50,25 @@ void main() {
         }
       });
     }
+
+    testWidgets('no menu while the licence is locked', (tester) async {
+      setUpMenuShell(_menu(3));
+      final licence = _Entitlement();
+      final state = ValueNotifier(LicenseAccessState.locked);
+      when(() => licence.accessState).thenAnswer((_) => state.value);
+      when(() => licence.accessStateListenable).thenReturn(state);
+      when(() => licence.start()).thenAnswer((_) async => state.value);
+      registerFake<EntitlementService>(licence);
+      addTearDown(() => sl.unregister<EntitlementService>());
+      await pumpPhone(tester, const MainShellScreen());
+      await openDrawer(tester);
+      expect(inDrawer('Page 1'), findsNothing);
+      expect(inDrawer('Group 1'), findsNothing);
+      state.value = LicenseAccessState.full;
+      await tester.pumpAndSettle();
+      expect(inDrawer('Page 1'), findsOneWidget);
+      expect(inDrawer('Group 1'), findsOneWidget);
+    });
 
     testWidgets('a group inside a group opens and closes', (tester) async {
       setUpMenuShell(_menu(3));
