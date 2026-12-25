@@ -77,6 +77,11 @@ class EntityTypeConfig {
   /// Platform ID
   final String? platformId;
 
+  /// Records about a person (`read_scope = 'person_chain'`, 20261225280001):
+  /// the server leaves out the records of others without an error. False on a
+  /// server without the column.
+  final bool personal;
+
   const EntityTypeConfig({
     required this.id,
     this.tenantId,
@@ -101,6 +106,7 @@ class EntityTypeConfig {
     this.isSystem = false,
     this.active = true,
     this.platformId,
+    this.personal = false,
   });
 
   /// Verilen dil için yerelleştirilmiş ad (yoksa İngilizce, yoksa [name]) —
@@ -143,6 +149,7 @@ class EntityTypeConfig {
       isSystem: json['is_system'] as bool? ?? false,
       active: json['active'] as bool? ?? true,
       platformId: json['platform_id'] as String?,
+      personal: json['read_scope'] == 'person_chain',
     );
   }
 
@@ -171,6 +178,7 @@ class EntityTypeConfig {
       'is_system': isSystem,
       'active': active,
       'platform_id': platformId,
+      if (personal) 'read_scope': 'person_chain',
     };
   }
 

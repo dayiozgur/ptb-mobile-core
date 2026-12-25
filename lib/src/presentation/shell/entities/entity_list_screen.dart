@@ -244,6 +244,26 @@ class _EntityListScreenState extends State<EntityListScreen> {
                               .translate('common.no_results_found')
                           : null,
                     )
+                  // About a person: nothing here is not the same as none.
+                  : _config!.personal
+                      ? AppEmptyState(
+                          icon: Icons.lock_person_outlined,
+                          title: tOr('entity.personal.empty_title',
+                              'No records you can see'),
+                          message: tOr(
+                              'entity.personal.empty_message',
+                              'These records are about a person and are shown '
+                                  'only to the people concerned. There may be '
+                                  'records you do not see.'),
+                          actionLabel: _mayCreate
+                              ? tOr('empty.create_named', 'Create',
+                                  params: {'item': _title})
+                              : null,
+                          onAction: _mayCreate
+                              ? () => context
+                                  .push('/entities/${widget.typeCode}/create')
+                              : null,
+                        )
                   // İlk kayıt CTA'sı (web empty-state parity).
                   : _mayCreate
                       ? AppNoItemsState(
