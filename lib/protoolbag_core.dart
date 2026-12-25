@@ -453,6 +453,8 @@ export 'src/core/fixflow/fixflow_models.dart';
 export 'src/core/fixflow/fixflow_job.dart';
 export 'src/core/fixflow/fixflow_job_service.dart';
 export 'src/core/fixflow/fixflow_job_writes.dart';
+export 'src/core/fixflow/fixflow_kb_service.dart';
+export 'src/core/fixflow/fixflow_maintenance_plan_service.dart';
 export 'src/core/fixflow/fixflow_plan_service.dart';
 export 'src/core/fixflow/fixflow_session.dart';
 export 'src/core/fixflow/fixflow_status_service.dart';

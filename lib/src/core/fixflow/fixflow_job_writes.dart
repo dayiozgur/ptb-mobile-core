@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import '../connectivity/held_writes.dart';
 import '../connectivity/offline_sync_service.dart';
+import '../di/service_locator.dart';
+import '../entity/entity_data_service.dart';
 import '../errors/access_errors.dart';
 import '../errors/entitlement_errors.dart';
 import '../time/app_clock.dart';
@@ -14,9 +16,10 @@ import 'fixflow_work_order_service.dart';
 const String kFixflowWorklogOpType = 'fixflow.worklog';
 const String kFixflowLineOpType = 'fixflow.wo_line';
 const String kFixflowPhotoOpType = 'fixflow.photo';
+const String kFixflowFormOpType = 'fixflow.form';
 
 /// What a technician writes about a job (a ticket or a maintenance): labour,
-/// parts, photos. Each is stored now or, without a connection, kept on the
+/// parts, photos, the checklist. Each is stored now or, without a connection, kept on the
 /// phone and stored later, once and in the order it was written; status changes
 /// ([FixflowStatusService.requestTransition]) and notes stand in the same chain
 /// (`recordChain`).
@@ -129,6 +132,23 @@ class FixflowJobWrites {
         file: bytes,
       );
 
+  /// The filled in checklist (the form that is bound to the job). [typed]: the
+  /// answers in words, kept in case the server refuses them.
+  ///
+  /// Somebody else has filled it in meanwhile: refused
+  /// ([OfflineWriteRejected]), so that theirs stays the one that counts.
+  Future<bool> fillForm({
+    required String entityType,
+    required String id,
+    required String templateId,
+    required Map<String, dynamic> values,
+    String? typed,
+    String? code,
+  }) =>
+      _hold(kFixflowFormOpType, entityType, id, code,
+          {'templateId': templateId, 'values': values},
+          typed: typed);
+
   Future<bool> _hold(String kind, String entityType, String id, String? code,
           Map<String, dynamic> data,
           {String? typed, Uint8List? file}) =>
@@ -189,16 +209,45 @@ class FixflowJobWrites {
           id: op.clientRequestId,
         );
         await HeldWrites.dropFile(op);
+      case kFixflowFormOpType:
+        await _refuseSecondForm(op);
+        await sl<EntityDataService>().submitEntity(
+          templateId: '${d['templateId']}',
+          values: Map<String, dynamic>.from(d['values'] as Map),
+          entityType: entityType,
+          entityId: id,
+          clientRequestId: op.clientRequestId,
+        );
       default:
         return false;
     }
     return true;
   }
 
-  /// Replay handler of the three types: like [_send], but what the server
-  /// refuses for good is told to the person and not tried again.
+  static Future<void> _refuseSecondForm(PendingOperation op) async {
+    final there = await sl<EntityDataService>()
+        .formAnswerOf('${op.data['entityType']}', '${op.data['entityId']}');
+    // The same request again (its answer was lost on the way) is no second one.
+    if (there == null || there.requestId == op.clientRequestId) return;
+    throw OfflineWriteRejected(
+      OperationRejection.conflict,
+      messageKey: 'fixflow.mobile.checklist_taken',
+      fallback:
+          'Somebody else has filled in the checklist of {{code}} meanwhile. Theirs was kept, nothing was overwritten.',
+      params: _named(op),
+      detail: 'a form answer exists',
+    );
+  }
+
+  /// Replay handler of these types: like [_send], but what the server refuses
+  /// for good is told to the person and not tried again.
   Future<bool> replay(PendingOperation op) async {
     try {
+      if (op.entityType == kFixflowFormOpType) {
+        await _refuseSecondForm(op);
+        // It knows which answers of the form function are final.
+        return await sl<EntityDataService>().replaySubmit(op);
+      }
       return await _send(op);
     } catch (e) {
       if (e is OfflineWriteRejected ||

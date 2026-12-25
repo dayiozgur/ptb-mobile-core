@@ -536,6 +536,7 @@ class CoreInitializer {
         kFixflowWorklogOpType,
         kFixflowLineOpType,
         kFixflowPhotoOpType,
+        kFixflowFormOpType,
       ]) {
         sync.registerHandler(kind, (op) => FixflowServices.writes.replay(op));
       }

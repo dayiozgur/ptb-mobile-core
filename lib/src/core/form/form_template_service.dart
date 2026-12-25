@@ -4,6 +4,7 @@ import '../di/service_locator.dart';
 import '../platform/builder_platform_filter.dart';
 import '../platform/platform_context.dart';
 import '../storage/cache_manager.dart';
+import '../storage/last_known.dart';
 import '../utils/logger.dart';
 import 'models/form_template.dart';
 
@@ -34,7 +35,8 @@ class FormTemplateService {
       'source_field:form_fields!source_field_id(code), '
       'target_field:form_fields!target_field_id(code))';
 
-  /// ID ile form şablonunu (tüm ağacıyla) getir.
+  /// ID ile form şablonunu (tüm ağacıyla) getir. Without a connection the last
+  /// one read on this phone.
   Future<FormTemplate?> getById(String id, {bool forceRefresh = false}) async {
     final cacheKey = 'form_template_$id';
 
@@ -51,16 +53,23 @@ class FormTemplateService {
     }
 
     try {
-      final response = await _supabase
-          .from('form_templates')
-          .select(_treeSelect)
-          .eq('id', id)
-          .maybeSingle();
+      // Without a connection: the form as it was last read on this phone.
+      final answer = await LastKnown(_cacheManager).ask(
+          'form_template_last_$id',
+          () async =>
+              await _supabase
+                  .from('form_templates')
+                  .select(_treeSelect)
+                  .eq('id', id)
+                  .maybeSingle() ??
+              const <String, dynamic>{});
+      final row = Map<String, dynamic>.from(answer.value as Map);
+      if (row.isEmpty) return null;
 
-      if (response == null) return null;
-
-      await _cacheManager.set(cacheKey, response, ttl: _ttl);
-      return FormTemplate.fromJson(response);
+      if (answer.savedAt == null) {
+        await _cacheManager.set(cacheKey, row, ttl: _ttl);
+      }
+      return FormTemplate.fromJson(row);
     } catch (e) {
       Logger.error('Error fetching form template by id: $e');
       rethrow;
