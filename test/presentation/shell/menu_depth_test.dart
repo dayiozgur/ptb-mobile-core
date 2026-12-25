@@ -186,6 +186,26 @@ void main() {
       expect(inDrawer('Inner admin'), findsNothing);
     });
 
+    testWidgets('a page that moved below the administration is still reached',
+        (tester) async {
+      setUpMenuShell([
+        menuRow('admin', title: 'Admin', roles: ['ROLE_ADMIN']),
+        menuRow('admin/company',
+            parent: 'admin', title: 'Company', roles: ['ROLE_ADMIN']),
+        menuRow('hr/departments',
+            parent: 'admin/company', path: '/t/2', title: 'Departments'),
+        menuRow('admin/company/tax',
+            parent: 'admin/company', path: '/t/3', title: 'Tax offices'),
+      ], role: 'ROLE_ADMIN');
+      await pumpPhone(tester, const MainShellScreen());
+      await openDrawer(tester);
+      await tapVisible(tester, inDrawer('Admin'));
+      await tapVisible(tester, inDrawer('Company'));
+      expect(inDrawer('Tax offices'), findsNothing);
+      await tapVisible(tester, inDrawer('Departments'));
+      expect(find.text('page /t/2'), findsOneWidget);
+    });
+
     testWidgets(
         'rows of the administration group do not come up for a user whose '
         'role hides the group itself', (tester) async {

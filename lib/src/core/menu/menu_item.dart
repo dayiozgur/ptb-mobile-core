@@ -126,6 +126,21 @@ class MenuItem {
     );
   }
 
+  /// The name of a group only: opens nothing itself.
+  MenuItem asHeading(List<MenuItem> children) => MenuItem(
+        itemKey: itemKey,
+        parentItemKey: parentItemKey,
+        title: title,
+        icon: icon,
+        roles: roles,
+        permission: permission,
+        module: module,
+        disabled: disabled,
+        sortOrder: sortOrder,
+        requiresCapability: requiresCapability,
+        children: children,
+      );
+
   @override
   String toString() =>
       'MenuItem($itemKey, title=$title, path=$path, children=${children.length})';

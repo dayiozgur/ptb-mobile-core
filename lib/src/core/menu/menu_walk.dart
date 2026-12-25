@@ -25,26 +25,42 @@ class MenuWalk {
   /// `item_key` is a path (`admin/admin-roles`). The keys are asked, not only
   /// the place in the tree: a row whose group row is missing in the table sits
   /// at the top level.
-  static bool isMobileDisabled(MenuItem item) => [
-        ...item.itemKey.split('/'),
-        ...?item.parentItemKey?.split('/'),
-      ].any(_mobileDisabledGroups.contains);
+  static bool isMobileDisabled(MenuItem item) =>
+      (_isDisabledKey(item.itemKey) || _isDisabledKey(item.parentItemKey)) &&
+      !_isTakenOver(item);
+
+  static bool _isDisabledKey(String? key) =>
+      key != null && key.split('/').any(_mobileDisabledGroups.contains);
+
+  /// A page of another group that now hangs in a group of the one
+  /// administration tree (`admin/admin-content`, 20261225130002): staff,
+  /// departments, organisation chart. Its key did not change, so the phone
+  /// goes on showing it, with the server before the move and after it.
+  static bool _isTakenOver(MenuItem item) =>
+      !_isDisabledKey(item.itemKey) &&
+      _isDisabledKey(item.parentItemKey) &&
+      item.parentItemKey!.contains('/');
 
   /// Does [item] itself open a screen of this app?
   static bool isPage(MenuItem item) => ScreenResolver.hasScreen(item.path);
 
   /// [items] without the disabled groups and without entries that lead to no
   /// screen: a group stays only while a page is left below it. A key is taken
-  /// once, so a double row or a loop ends here.
+  /// once, so a double row or a loop ends here. Of a disabled group only the
+  /// name stays, and only above a page it took over.
   static List<MenuItem> drawable(List<MenuItem> items) =>
-      _drawable(items, <String>{});
+      _drawable(items, <String>{}, disabled: false);
 
-  static List<MenuItem> _drawable(List<MenuItem> items, Set<String> seen) {
+  static List<MenuItem> _drawable(List<MenuItem> items, Set<String> seen,
+      {required bool disabled}) {
     final out = <MenuItem>[];
     for (final item in items) {
-      if (isMobileDisabled(item) || !seen.add(item.itemKey)) continue;
-      final children = _drawable(item.children, seen);
-      if (children.isNotEmpty || isPage(item)) {
+      final off = disabled ? !_isTakenOver(item) : isMobileDisabled(item);
+      if (!seen.add(off ? 'off ${item.itemKey}' : item.itemKey)) continue;
+      final children = _drawable(item.children, seen, disabled: off);
+      if (off) {
+        if (children.isNotEmpty) out.add(item.asHeading(children));
+      } else if (children.isNotEmpty || isPage(item)) {
         out.add(item.copyWith(children: children));
       }
     }

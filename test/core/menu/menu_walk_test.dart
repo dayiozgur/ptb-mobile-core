@@ -84,6 +84,53 @@ void main() {
         ['g > g/administer']);
   });
 
+  group('pages the one administration tree took over (20261225130002)', () {
+    // Their own key says where they come from: it did not change.
+    final moved = _item('hr/departments',
+        parent: 'admin/company', path: '/t/dep', children: [
+      _item('hr/departments/plan', parent: 'hr/departments', path: '/t/plan'),
+    ]);
+
+    test('stay on the phone, below the names of the web', () {
+      final tree = [
+        _item('admin', path: '/t/admin', children: [
+          _item('admin/company', parent: 'admin', path: '/t/comp', children: [
+            moved,
+            _item('admin/company/tax', parent: 'admin/company', path: '/t/tax'),
+            _item('hr/web', parent: 'admin/company', path: '/web'),
+          ]),
+          _item('admin/log', parent: 'admin', children: [
+            _item('admin/log/audit', parent: 'admin/log', path: '/t/audit'),
+          ]),
+          _item('entity/x', parent: 'admin', path: '/t/e'),
+        ]),
+      ];
+      expect(_pages(tree), [
+        'admin > admin/company > hr/departments',
+        'admin > admin/company > hr/departments > hr/departments/plan',
+      ]);
+      // The console groups are names only: they open nothing.
+      final drawn = MenuWalk.drawable(tree).single;
+      expect(drawn.path, isNull);
+      expect(drawn.children.single.path, isNull);
+    });
+
+    test('also when the role filter took the groups above', () {
+      expect(_pages([moved, _item('admin/x/y', parent: 'admin/x', path: '/t/y')]),
+          ['hr/departments', 'hr/departments > hr/departments/plan']);
+    });
+
+    test('a loop below the administration ends', () {
+      final kids = <MenuItem>[];
+      final loop = _item('admin', children: kids);
+      kids.addAll([loop, moved]);
+      expect(_pages([loop, moved]), [
+        'admin > hr/departments',
+        'admin > hr/departments > hr/departments/plan',
+      ]);
+    });
+  });
+
   test('a loop and a double key end', () {
     final kids = <MenuItem>[];
     final loop = _item('loop', path: '/t/loop', children: kids);
