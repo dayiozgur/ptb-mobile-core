@@ -24,6 +24,7 @@ import 'coming_soon_screen.dart';
 import 'entities/entity_list_screen.dart';
 import 'mailbox/ms_mailbox_screen.dart';
 import 'organization/organization_selector_screen.dart';
+import 'route_gate.dart';
 import 'settings/settings_screen.dart';
 
 /// Menü yolu (`platform_menu_items.path`) → mobil ekran çözümleyici.
@@ -78,15 +79,20 @@ class ScreenResolver {
     _hidden.clear();
   }
 
-  /// Bir menü öğesini mobil ekrana çöz.
-  ///
+  /// Bir menü öğesini (ya da yalnız `path` taşıyan bir adresi) mobil ekrana
+  /// çöz. Bağlantı, push, arama ve karo aynı yerden geçtiği için yetki de
+  /// burada sorulur ([RouteGate]): menünün göstermediği adres "erişim yok"
+  /// sayfasını açar.
+  static Widget resolve(MenuItem item) =>
+      RouteGate.guard(item.path, () => _screenOf(item));
+
   /// Sıra: domain çözümleyiciler → (gizli değilse) nötr çekirdek →
   /// yalnız-doğrudan ekranlar ([_directOnly]) → dürüst yedek. Yedek asla
   /// 404/crash/boş sayfa değildir: web'e özgü olduğu bilinen yol
   /// ([isWebOnly]) "web uygulamasında aç" ekranına, diğerleri "yakında"
   /// ekranına düşer (ikisi de — web adresi biliniyorsa — web'de açma düğmesi
   /// taşır).
-  static Widget resolve(MenuItem item) {
+  static Widget _screenOf(MenuItem item) {
     for (final r in _resolvers) {
       final w = r(item);
       if (w != null) return w;
@@ -110,10 +116,13 @@ class ScreenResolver {
   /// olmayan bir bağlantı için ([InAppRoute.openWebOnly]).
   static Widget webOnlyScreen(String path) {
     final item = MenuItem(itemKey: '', title: '', path: path);
-    return ComingSoonScreen(
-      titleKey: _fallbackTitle(item),
-      path: path,
-      webOnly: true,
+    return RouteGate.guard(
+      path,
+      () => ComingSoonScreen(
+        titleKey: _fallbackTitle(item),
+        path: path,
+        webOnly: true,
+      ),
     );
   }
 

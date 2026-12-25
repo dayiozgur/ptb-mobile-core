@@ -63,6 +63,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
   /// the drawer opens (an opened page covers the shell and its drawer).
   String? _lastOpenedKey;
   StreamSubscription<String>? _platformSub;
+  StreamSubscription<List<MenuItem>>? _menuSub;
+
+  /// Whose menu was asked for last.
+  RightsScope? _menuScope;
 
   // Çalışma alanı (drawer altı): aktif tenant/organizasyon + değiştirilebilir mi.
   String? _tenantName;
@@ -99,7 +103,15 @@ class _MainShellScreenState extends State<MainShellScreen> {
     super.initState();
     _loadRole();
     _initUnread();
+    // Modules, My Space and an opened link read the menu too: whoever reads it,
+    // the drawer shows the result.
+    _menuSub = sl<MobileMenuService>().menuStream.listen((tree) {
+      if (mounted) setState(() => _tree = tree);
+    });
+    _menuScope = sl<PermissionService>().scope;
     _loadMenu();
+    RouteAccess.refusedLocation.addListener(_showRefused);
+    _showRefused();
     _loadWorkspace();
     // Duyuru realtime bildirimi: yeni yayınlanan duyuruda yerel-bildirim tetikler.
     _startAnnouncementNotifier();
@@ -115,8 +127,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
       _loadWorkspace();
       _startAnnouncementNotifier();
       _entitlement?.refresh(force: true);
+      _reloadForScope();
     });
     _orgSub = organizationService.organizationStream.listen((_) {
+      _reloadForScope();
       if (mounted) {
         setState(
             () => _orgName = organizationService.currentOrganization?.name);
@@ -236,22 +250,34 @@ class _MainShellScreenState extends State<MainShellScreen> {
     });
   }
 
-  /// Dinamik sidebar için DB-menü ağacı (ekranı olan öğelere budanmış).
+  /// Dinamik sidebar için DB-menü ağacı (ekranı olan öğelere budanmış); sonuç
+  /// `menuStream` ile gelir.
   Future<void> _loadMenu({bool forceRefresh = false}) async {
     try {
-      final role = await sl<PermissionService>().getCoarseRole();
-      final platformId = sl<PlatformContext>().activePlatformId;
-      final tree = await sl<MobileMenuService>().loadMenu(
-        platformId: platformId,
-        coarseRole: role,
-        forceRefresh: forceRefresh,
-      );
-      // Route guard is applied inside MobileMenuService (fail-safe: an empty
-      // result stays empty — never fall back to the unguarded tree).
-      if (mounted) setState(() => _tree = tree);
+      await sl<MobileMenuService>().loadActive(forceRefresh: forceRefresh);
     } catch (_) {
       // Menü yüklenemezse sidebar boş kalır (shell çalışmaya devam eder).
     }
+  }
+
+  /// Role, codes and entity types belong to a tenant and an organisation.
+  void _reloadForScope() {
+    final scope = sl<PermissionService>().scope;
+    if (!mounted || scope == _menuScope) return;
+    _menuScope = scope;
+    _loadMenu(forceRefresh: true);
+    _loadRole();
+  }
+
+  /// The router turned an address away: say so.
+  void _showRefused() {
+    if (RouteAccess.refusedLocation.value == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final location = RouteAccess.takeRefused();
+      if (location != null) _push(InAppRoute.screenFor(location));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
@@ -259,6 +285,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
     _rejectedSub?.cancel();
     _unreadSub?.cancel();
     _platformSub?.cancel();
+    _menuSub?.cancel();
+    RouteAccess.refusedLocation.removeListener(_showRefused);
     _tenantSub?.cancel();
     _orgSub?.cancel();
     _entitlement?.accessStateListenable.removeListener(_onAccessChanged);

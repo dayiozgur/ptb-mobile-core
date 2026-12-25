@@ -490,6 +490,8 @@ Future<void> setupServiceLocator({
     () => PermissionService(
       supabase: sl<SupabaseClient>(),
       cacheManager: sl<CacheManager>(),
+      tenantId: () => sl<TenantService>().currentTenantId,
+      organizationId: () => sl<OrganizationService>().currentOrganizationId,
     ),
   );
 

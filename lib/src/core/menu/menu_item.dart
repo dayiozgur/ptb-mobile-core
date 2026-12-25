@@ -25,12 +25,12 @@ class MenuItem {
   /// route eşlemesi için kullanılır (bkz. example_pms router).
   final String? path;
 
-  /// Görünürlük rolleri (`roles` text[]). null/boş = herkese açık;
-  /// aksi halde kullanıcının coarse rolü bu listede olmalı.
+  /// Görünürlük rolleri (`roles` text[]). null/boş = herkese açık; aksi halde
+  /// rol kademelerinden biri (`MenuRights.roleSetOf`) bu listede olmalı.
   final List<String> roles;
 
-  /// Fine-grained izinler (`permission` text[]). Çoğunlukla null.
-  /// TODO(perm): permission[] tabanlı gating — şimdilik yalnız roles gate'lenir.
+  /// İzin kodları (`permission` text[]): doluysa kullanıcının bunlardan BİRİNE
+  /// sahip olması gerekir. Rol + kod kuralının tamamı: `MenuRights`.
   final List<String> permission;
 
   /// Modül grubu (`module`).
@@ -75,24 +75,10 @@ class MenuItem {
   /// Bir hedef (route) var mı?
   bool get hasPath => path != null && path!.isNotEmpty;
 
-  /// Bu öğe verilen coarse rol için görünür mü?
-  ///
-  /// Web filtre semantiği: roles null/boş ise herkese açık; aksi halde
-  /// kullanıcının coarse rolü listede olmalı.
-  bool isVisibleForRole(String? coarseRole) {
-    if (roles.isEmpty) return true;
-    if (coarseRole == null) return false;
-    return roles.contains(coarseRole);
-    // TODO(perm): permission[] varsa ek gate uygula.
-  }
-
   factory MenuItem.fromJson(Map<String, dynamic> json) {
     List<String> asStringList(dynamic v) {
       if (v == null) return const [];
-      if (v is List) {
-        return v.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
-      }
-      return const [];
+      return v is List ? [for (final e in v) '$e'] : const [];
     }
 
     int asInt(dynamic v) {
@@ -108,7 +94,11 @@ class MenuItem {
       icon: json['icon'] as String?,
       path: json['path'] as String?,
       roles: asStringList(json['roles']),
-      permission: asStringList(json['permission']),
+      // A blank code asks for nothing; a blank role is a role nobody has (web).
+      permission: [
+        for (final code in asStringList(json['permission']))
+          if (code.isNotEmpty) code,
+      ],
       module: json['module'] as String?,
       disabled: json['disabled'] as bool? ?? false,
       sortOrder: asInt(json['sort_order']),

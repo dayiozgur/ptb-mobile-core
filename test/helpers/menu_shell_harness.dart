@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -7,10 +9,9 @@ import 'supabase_fakes.dart';
 import 'widget_test_helpers.dart';
 
 /// Runs the REAL app shell (drawer, modules page, My Space) on made-up
-/// `platform_menu_items` rows: rows -> [MobileMenuService] -> tree -> screen.
+/// `platform_menu_items` rows: rows + role + permission codes -> the real
+/// [PermissionService] and [MobileMenuService] -> tree -> screen.
 /// No network and no waiting for the clock.
-
-class _Permission extends Mock implements PermissionService {}
 
 class _Tenants extends Mock implements TenantService {}
 
@@ -24,22 +25,20 @@ class _Announcements extends Mock implements AnnouncementNotifier {}
 
 class _Theme extends Mock implements ThemeService {}
 
-class _Cache extends Mock implements CacheManager {
-  _Cache(this.cached);
-
-  /// What the device kept from an earlier start (cache key prefix -> rows).
-  final Map<String, List<Map<String, dynamic>>> cached;
-
-  @override
-  Future<T?> get<T>(String key) async {
-    for (final e in cached.entries) {
-      if (key.startsWith(e.key)) return e.value as T;
-    }
-    return null;
-  }
+/// What the device keeps. Nothing expires by itself: the services look at the
+/// age ([MenuShell.now]).
+class MemoryCache extends Mock implements CacheManager {
+  final Map<String, Object?> kept = {};
 
   @override
-  Future<void> set<T>(String key, T value, {Duration? ttl}) async {}
+  Future<T?> get<T>(String key) async => kept[key] as T?;
+
+  @override
+  Future<void> set<T>(String key, T value, {Duration? ttl}) async =>
+      kept[key] = value;
+
+  @override
+  Future<void> delete(String key) async => kept.remove(key);
 }
 
 /// One `platform_menu_items` row. The title is what the screen shows (the
@@ -50,6 +49,7 @@ Map<String, dynamic> menuRow(
   String? path,
   String? title,
   List<String>? roles,
+  List<String>? permission,
   bool disabled = false,
   int sort = 0,
 }) =>
@@ -59,6 +59,7 @@ Map<String, dynamic> menuRow(
       'title': title ?? key,
       'path': path,
       'roles': roles,
+      'permission': permission,
       'disabled': disabled,
       'sort_order': sort,
       'active': true,
@@ -74,23 +75,113 @@ class TestPage extends StatelessWidget {
       Scaffold(appBar: AppBar(), body: Text('page $path'));
 }
 
+/// The server and the device behind a test, both can change under way.
+class MenuShell {
+  final SupabaseHarness server = SupabaseHarness();
+  final MemoryCache cache = MemoryCache();
+  DateTime now = DateTime(2026, 1, 5, 12);
+
+  String? tenantId = 'tenant-a';
+  String? organizationId = 'org-1';
+  final _tenantEvents = StreamController<Tenant?>.broadcast();
+  final _orgEvents = StreamController<Organization?>.broadcast();
+
+  late final PermissionService permissions = PermissionService(
+    supabase: server.client,
+    cacheManager: cache,
+    tenantId: () => tenantId,
+    organizationId: () => organizationId,
+    now: () => now,
+  );
+  late final MobileMenuService menu = MobileMenuService(
+    supabase: server.client,
+    cacheManager: cache,
+    now: () => now,
+  );
+
+  /// The answers of the server. [codes] = what the roles of the person give.
+  void serve({
+    List<Map<String, dynamic>>? rows,
+    List<Map<String, dynamic>>? entities,
+    String? role,
+    Set<String>? codes,
+  }) {
+    if (rows != null) server.stubFrom('platform_menu_items', result: rows);
+    if (entities != null) {
+      server.stubFrom('entity_type_configs', result: entities);
+    }
+    if (role != null) server.stubRpc('fn_my_coarse_role', result: role);
+    if (codes != null) {
+      server.stubFrom('rbac_user_roles', result: <Map<String, dynamic>>[
+        {
+          'role_id': 'role-1',
+          'role': {'active': true},
+        },
+      ]);
+      server.stubFrom('rbac_role_permissions', result: <Map<String, dynamic>>[
+        for (final code in codes)
+          {
+            'permission': {'code': code},
+          },
+      ]);
+    }
+  }
+
+  /// Every question fails; [tables] = only these.
+  void goOffline([List<String>? tables]) {
+    const error = 'no network';
+    for (final table in tables ??
+        const [
+          'platform_menu_items',
+          'entity_type_configs',
+          'rbac_user_roles',
+          'rbac_role_permissions',
+          'integration_connections',
+        ]) {
+      server.stubFrom(table, error: Exception(error));
+    }
+    if (tables == null) {
+      server.stubRpc('fn_my_coarse_role', error: Exception(error));
+    }
+  }
+
+  void switchTenant(String id, {String? organization}) {
+    tenantId = id;
+    organizationId = organization;
+    _tenantEvents.add(null);
+  }
+
+  void switchOrganization(String id) {
+    organizationId = id;
+    _orgEvents.add(null);
+  }
+}
+
 /// Registers the fakes. [rows] = the live table, [cached] = the rows kept on
-/// the device (then the table is not asked).
-void setUpMenuShell(
+/// the device (then the table is not asked), [role] and [codes] = what the
+/// server answers for the signed-in person.
+MenuShell setUpMenuShell(
   List<Map<String, dynamic>> rows, {
   List<Map<String, dynamic>>? cached,
   String role = 'ROLE_ADMIN',
+  Set<String> codes = const {},
 }) {
-  final h = SupabaseHarness();
-  h.stubFrom('platform_menu_items', result: rows);
-  h.stubFrom('entity_type_configs', result: <Map<String, dynamic>>[]);
+  final shell = MenuShell()
+    ..serve(rows: rows, entities: const [], role: role, codes: codes)
+    ..server.stubCurrentUser(id: 'u-1');
+  if (cached != null) {
+    shell.cache.kept['menu_flat_v4_p-test'] = {
+      'at': shell.now.toUtc().toIso8601String(),
+      'value': cached,
+    };
+  }
 
-  final permission = _Permission();
-  when(() => permission.getCoarseRole()).thenAnswer((_) async => role);
   final tenants = _Tenants();
-  when(() => tenants.tenantStream).thenAnswer((_) => const Stream.empty());
+  when(() => tenants.tenantStream)
+      .thenAnswer((_) => shell._tenantEvents.stream);
   final orgs = _Orgs();
-  when(() => orgs.organizationStream).thenAnswer((_) => const Stream.empty());
+  when(() => orgs.organizationStream)
+      .thenAnswer((_) => shell._orgEvents.stream);
   final dashboard = _Dashboard();
   when(() => dashboard.loadLayout()).thenAnswer((_) async => []);
   final auth = MockAuthService();
@@ -105,7 +196,7 @@ void setUpMenuShell(
   when(() => files.getAvatarUrl(any())).thenAnswer((_) async => null);
 
   registerFake<LocalizationService>(buildFakeLocalization());
-  registerFake<PermissionService>(permission);
+  registerFake<PermissionService>(shell.permissions);
   registerFake<PlatformContext>(
       PlatformContext(initialPlatformId: 'p-test', initialPlatformCode: 'TST'));
   registerFake<TenantService>(tenants);
@@ -117,20 +208,21 @@ void setUpMenuShell(
   registerFake<PersonalDashboardService>(dashboard);
   registerFake<ConsentService>(_Consent());
   registerFake<AnnouncementNotifier>(_Announcements());
-  registerFake<MobileMenuService>(MobileMenuService(
-    supabase: h.client,
-    cacheManager: _Cache({if (cached != null) 'menu_flat_': cached}),
-  ));
+  registerFake<MobileMenuService>(shell.menu);
 
   ScreenResolver.reset();
   ScreenResolver.addResolver((item) {
     final p = item.path ?? '';
     return p.startsWith('/t/') ? TestPage(p) : null;
   });
+  return shell;
 }
 
 Future<void> tearDownMenuShell() async {
   ScreenResolver.reset();
+  InAppRoute.resetConfig();
+  RouteAccess.takeRefused();
+  sessionCoarseRole.value = null;
   await sl.reset();
 }
 
