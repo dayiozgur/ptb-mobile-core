@@ -13,7 +13,8 @@ under `supabase/migrations` are OLD, `_proposed` is NEW), the project lane
 functions; seven get a new body (leave balance, ticket from an alarm, hours, my
 work, project overview, sprint capacity, order of the backlog), none new
 parameters; the leave balance returns one more column. Nothing was run against a
-live server: the tests use the answers of both servers.
+live server: the tests use the answers of both servers. The web moves on every
+few hours; a row that was read later names the commit.
 
 "Works" = the page opens, says nothing wrong and stores what it says it stored.
 
@@ -25,6 +26,7 @@ live server: the tests use the answers of both servers.
 | PMS: mean time to resolve (`fn_pms_kpi_summary`) | `avg_resolution_hours` NULL without a resolved alarm | printed 0 | the same | "No data" / "—"; the cached value, too |
 | CRM: forecast (`fn_crm_forecast_submit_rollup`) | `attainment_pct` NULL without a quota | "%0 reached" | the same | "—" for the share and for the quota |
 | PEM: consumption, cost, site page | cost NULL, `cost_currency`, `meters_without_cost`; 20261224930107: which meters make the total of a site; a day of the device bridge starts 21:00 UTC the day before | sub-meters added to the main meter, missing cost 0, two currencies added up, one day off | the same | one total per site and utility, no sum over currencies, the number of meters without a cost is said, the right day |
+| PEM: cockpit and peak (web read at `737a13a8c`) | 20261225390001: `fn_energy_site_total_basis`, which meters stand in the totals; 20261225390002: `fn_energy_consumption_rollup` returns `max_peak_kw` | gas and water added to kWh, the highest average called "Peak demand" | the same | total, cost, chart and shares are electricity; other utilities with their own unit and without a share; the highest single meter, called demand only for one main meter. OLD server: the average it sends, never called demand; the counted meters of a site by the same rule from `energy_meters` |
 | PMS: health of a provider (`health_score`) | nothing: it cannot be NULL | works | works | unchanged |
 
 ## 2. Statuses and record types

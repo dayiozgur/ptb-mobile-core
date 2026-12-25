@@ -159,8 +159,11 @@ class _PemLoadProfileScreenState extends State<PemLoadProfileScreen> {
     }
     final total = _points.fold<double>(0, (s, p) => s + p.totalConsumptionKwh);
     final days = _points.fold<int>(0, (s, p) => s + p.dayCount);
-    final peak =
-        _points.fold<double>(0, (m, p) => math.max(m, p.maxPeakDemandKw));
+    final peak = _points.fold<double?>(
+        null,
+        (m, p) => p.maxPeakDemandKw == null
+            ? m
+            : math.max(m ?? p.maxPeakDemandKw!, p.maxPeakDemandKw!));
     final peakDay = _points
         .reduce((a, b) => b.avgConsumptionKwh > a.avgConsumptionKwh ? b : a);
     return [
@@ -180,7 +183,7 @@ class _PemLoadProfileScreenState extends State<PemLoadProfileScreen> {
               width: w,
               child: PemKpiTile(
                   label: pemT('energy.loadprofile.kpi_peak', 'Puant talep'),
-                  value: '${pemNum(peak, decimals: 1)} kW',
+                  value: pemKw(peak),
                   icon: Icons.show_chart)),
           const SizedBox(width: AppSpacing.sm),
           SizedBox(

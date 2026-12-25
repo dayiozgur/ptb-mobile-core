@@ -7,8 +7,8 @@ import 'pem_dashboard_service.dart';
 
 /// PEM **Enerji panosu** (`/admin/energy/dashboard`, `/admin/energy/cockpit`)
 /// — web Enerji Kokpiti paritesi, telefona göre: 4 manşet KPI (toplam tüketim,
-/// maliyet, tepe talep, aktif enerji alarmı), tüketim eğilimi, tesisat payı,
-/// en çok tüketen sahalar ve veri tazeliği uyarısı (Core Bridge akışı yoksa
+/// maliyet, tepe talep, aktif enerji alarmı), tüketim eğilimi, en çok tüketen
+/// sahalar (hepsi elektrik), diğer tesisatlar kendi birimiyle ve veri tazeliği uyarısı (Core Bridge akışı yoksa
 /// "canlı bağlantı bekleniyor").
 class PemDashboardScreen extends StatefulWidget {
   const PemDashboardScreen({super.key, this.service, this.title});
@@ -130,9 +130,12 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
           if (d.isEmpty) ...[
             const SizedBox(height: AppSpacing.md),
             PemFreshnessNotice(latestReadingAt: d.latestReadingAt),
+            if (d.hasOtherUtilities) _utilities(d),
           ] else ...[
             PemSection(
-              title: pemT('energy.cockpit.trend_title', 'Consumption Trend'),
+              title:
+                  '${pemT('energy.cockpit.trend_title', 'Consumption Trend')}'
+                  ' · $_electricity',
               child: PemBarChart(
                 values: d.series,
                 labelOf: d.period == PemPeriod.last30Days
@@ -140,21 +143,11 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
                     : pemMonthLabel,
               ),
             ),
-            if (d.byUtility.length > 1)
-              PemSection(
-                title: pemT('pem.mobile.by_utility', 'By utility'),
-                child: Column(children: [
-                  for (final u in d.byUtility)
-                    PemShareRow(
-                      label: pemUtilityLabel(u.label),
-                      value: pemKwh(u.totalKwh),
-                      pct: u.pct,
-                    ),
-                ]),
-              ),
+            if (d.hasOtherUtilities) _utilities(d),
             PemSection(
               title:
-                  pemT('energy.cockpit.top_consumers_title', 'Top Consumers'),
+                  '${pemT('energy.cockpit.top_consumers_title', 'Top Consumers')}'
+                  ' · $_electricity',
               child: d.topSites.isEmpty
                   ? PemInlineEmpty(
                       message: pemT('energy.cockpit.no_consumers',
@@ -184,21 +177,36 @@ class _PemDashboardScreenState extends State<PemDashboardScreen> {
     );
   }
 
+  static String get _electricity => pemUtilityLabel('electricity');
+
+  Widget _utilities(PemDashboardData d) => PemSection(
+        title: pemT('pem.mobile.by_utility', 'By utility'),
+        child: Column(children: [
+          for (final u in d.byUtility)
+            PemShareRow(
+              label: pemUtilityLabel(u.utilityType),
+              value: pemAmount(u.amount, u.unit),
+            ),
+        ]),
+      );
+
   Widget _kpiGrid(PemDashboardData d) {
     final k = d.kpis;
     final tiles = [
       PemKpiTile(
-        label: pemT('energy.cockpit.kpi_total_kwh', 'Total Consumption'),
+        label: '$_electricity · '
+            '${pemT('energy.cockpit.kpi_total_kwh', 'Total Consumption')}',
         value: pemKwh(d.isEmpty ? null : k.totalKwh),
         icon: Icons.bolt,
       ),
       PemKpiTile(
-        label: pemT('energy.cockpit.kpi_total_cost', 'Total cost'),
+        label: '$_electricity · '
+            '${pemT('energy.cockpit.kpi_total_cost', 'Total cost')}',
         value: k.cost.label,
         icon: Icons.payments_outlined,
       ),
       PemKpiTile(
-        label: pemT('energy.cockpit.kpi_peak', 'Peak demand'),
+        label: pemPeakLabel(ofMainMeter: k.peakOfMainMeter),
         value: pemKw(k.peakDemandKw),
         icon: Icons.show_chart,
       ),

@@ -94,9 +94,9 @@ class _PemSiteDetailScreenState extends State<PemSiteDetailScreen> {
             final w = (c.maxWidth - AppSpacing.sm) / 2;
             final tiles = [
               PemKpiTile(
-                label:
-                    pemT('energy.cockpit.kpi_total_kwh', 'Total Consumption'),
-                value: pemKwh(d.totalKwh),
+                label: '${pemUtilityLabel(d.utilityType)} · '
+                    '${pemT('energy.cockpit.kpi_total_kwh', 'Total Consumption')}',
+                value: pemAmount(d.totalKwh, d.unit),
                 icon: Icons.bolt,
               ),
               PemKpiTile(
@@ -105,7 +105,7 @@ class _PemSiteDetailScreenState extends State<PemSiteDetailScreen> {
                 icon: Icons.payments_outlined,
               ),
               PemKpiTile(
-                label: pemT('energy.cockpit.kpi_peak', 'Peak demand'),
+                label: pemPeakLabel(ofMainMeter: d.peakOfMainMeter),
                 value: pemKw(d.peakKw),
                 icon: Icons.show_chart,
               ),
@@ -140,6 +140,7 @@ class _PemSiteDetailScreenState extends State<PemSiteDetailScreen> {
                       for (final x in d.daily) PeriodValue(x.day, x.kwh),
                     ],
                     labelOf: pemDayLabel,
+                    unit: d.unit,
                   )
                 : PemInlineEmpty(
                     icon: Icons.sensors_off_outlined,

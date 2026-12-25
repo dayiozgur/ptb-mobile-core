@@ -50,18 +50,23 @@ class PemWindow {
           : PemWindow.yearToDate(now);
 }
 
-/// Panonun dört manşet KPI'ı (web `CockpitKpis` paritesi).
+/// Panonun dört manşet KPI'ı (web `CockpitKpis` paritesi): electricity of the
+/// site totals.
 class PemKpis {
   final double totalKwh;
   final PemCost cost;
 
-  /// Null = no reading carries a demand.
+  /// Highest single meter; null = no reading carries a demand.
   final double? peakDemandKw;
+
+  /// The peak is the demand of the site ([SiteTotalBasis.isOneMainMeter]).
+  final bool peakOfMainMeter;
   final int activeAlarms;
   const PemKpis({
     this.totalKwh = 0,
     this.cost = const PemCost(),
     this.peakDemandKw,
+    this.peakOfMainMeter = false,
     this.activeAlarms = 0,
   });
 }
@@ -71,11 +76,12 @@ class PemDashboardData {
   final PemPeriod period;
   final PemKpis kpis;
 
-  /// Dönem başına toplam kWh (tüm utility'ler) — trend grafiği.
+  /// Dönem başına toplam kWh (electricity) — trend grafiği.
   final List<PeriodValue> series;
 
-  /// Utility başına toplam kWh + pay (trend satırlarından).
-  final List<EnergyDimensionSlice> byUtility;
+  /// What each utility consumed, in its own unit, electricity first. No share:
+  /// kWh and cubic metres have no common sum.
+  final List<UtilityAmount> byUtility;
 
   /// En çok tüketen sahalar (`fn_pms_energy_by_dimension('site')`).
   final List<EnergyDimensionSlice> topSites;
@@ -92,7 +98,11 @@ class PemDashboardData {
     this.latestReadingAt,
   });
 
-  /// Seçili dönemde tüketim verisi yok mu?
+  /// Is there anything else than electricity to list?
+  bool get hasOtherUtilities =>
+      byUtility.any((u) => u.utilityType != 'electricity');
+
+  /// Seçili dönemde (elektrik) tüketim verisi yok mu?
   bool get isEmpty => series.isEmpty;
 }
 
@@ -129,12 +139,18 @@ class PemDashboardService {
           organizationId: orgId),
       _safeAlarmCount(tenantId, orgId),
       _safeLatest(tenantId, orgId),
+      _safeBasis(orgId),
     ]);
 
-    final trend = (results[0] as List<Map<String, dynamic>>)
+    final every = (results[0] as List<Map<String, dynamic>>)
         .map(ConsumptionTrendPoint.fromRow)
         .whereType<ConsumptionTrendPoint>()
         .toList();
+    // The web counts electricity only: gas and water are cubic metres.
+    final trend = [
+      for (final p in every)
+        if (p.utilityType == 'electricity') p,
+    ];
     final sites = (results[1] as List<Map<String, dynamic>>)
         .map(EnergyDimensionSlice.fromRow)
         .toList()
@@ -142,9 +158,10 @@ class PemDashboardService {
 
     return PemDashboardData(
       period: period,
-      kpis: computeKpis(trend, results[2] as int, sites: sites),
+      kpis: computeKpis(trend, results[2] as int,
+          sites: sites, basis: results[4] as List<SiteTotalBasis>?),
       series: pivotByPeriod(trend),
-      byUtility: byUtility(trend),
+      byUtility: byUtility(every),
       topSites: sites,
       latestReadingAt: results[3] as String?,
     );
@@ -170,19 +187,32 @@ class PemDashboardService {
     }
   }
 
+  /// Null = not known (also: a server without the function). The figures do not
+  /// depend on it, only the name of the peak.
+  Future<List<SiteTotalBasis>?> _safeBasis(String? orgId) async {
+    try {
+      final rows = await _backend.siteTotalBasis(organizationId: orgId);
+      return rows.map(SiteTotalBasis.fromRow).toList();
+    } catch (e) {
+      Logger.warning('PEM site total basis failed: $e');
+      return null;
+    }
+  }
+
   /// Trend satırlarından manşet KPI'lar (web `computeKpis` ile aynı: Σ kWh,
-  /// para birimi başına Σ maliyet, en yüksek avg-peak). [sites] says how many
-  /// meters have no cost.
+  /// para birimi başına Σ maliyet, en yüksek tek sayaç). [trend] = electricity;
+  /// [sites] says how many meters have no cost.
   static PemKpis computeKpis(
     List<ConsumptionTrendPoint> trend,
     int alarms, {
     List<EnergyDimensionSlice> sites = const [],
+    List<SiteTotalBasis>? basis,
   }) {
     var kwh = 0.0;
     double? peak;
     for (final p in trend) {
       kwh += p.totalKwh;
-      final pk = p.avgPeakKw;
+      final pk = p.peakKw;
       if (pk != null && (peak == null || pk > peak)) peak = pk;
     }
     final missing = sites.fold(0, (n, s) => n + s.metersWithoutCost);
@@ -199,11 +229,12 @@ class PemDashboardService {
         meters: meters,
       ),
       peakDemandKw: peak,
+      peakOfMainMeter: SiteTotalBasis.isOneMainMeter(basis),
       activeAlarms: alarms,
     );
   }
 
-  /// (bucket, utility) satırlarını dönem başına tek toplam kWh noktasına katla
+  /// Satırları dönem başına tek toplam kWh noktasına katla
   /// (web `rebuildChart` paritesi), kronolojik sıralı.
   static List<PeriodValue> pivotByPeriod(List<ConsumptionTrendPoint> trend) {
     final byPeriod = <DateTime, double>{};
@@ -214,23 +245,18 @@ class PemDashboardService {
     return [for (final k in keys) PeriodValue(k, byPeriod[k]!)];
   }
 
-  /// Utility başına Σ kWh + kWh payı (%), büyükten küçüğe.
-  static List<EnergyDimensionSlice> byUtility(
-      List<ConsumptionTrendPoint> trend) {
-    final kwh = <String, double>{};
-    var total = 0.0;
-    for (final p in trend) {
-      kwh[p.utilityType] = (kwh[p.utilityType] ?? 0) + p.totalKwh;
-      total += p.totalKwh;
+  /// Amount per utility: electricity first, then by name.
+  static List<UtilityAmount> byUtility(List<ConsumptionTrendPoint> rows) {
+    final sum = <String, double>{};
+    for (final p in rows) {
+      sum[p.utilityType] = (sum[p.utilityType] ?? 0) + p.totalKwh;
     }
-    final out = [
-      for (final u in kwh.keys)
-        EnergyDimensionSlice(
-          label: u,
-          totalKwh: kwh[u]!,
-          pct: total > 0 ? kwh[u]! / total * 100 : 0,
-        ),
-    ]..sort((a, b) => b.totalKwh.compareTo(a.totalKwh));
-    return out;
+    final names = sum.keys.toList()
+      ..sort((a, b) => a == 'electricity'
+          ? -1
+          : b == 'electricity'
+              ? 1
+              : a.compareTo(b));
+    return [for (final u in names) UtilityAmount(u, sum[u]!)];
   }
 }

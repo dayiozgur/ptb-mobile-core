@@ -9,6 +9,84 @@ DateTime? pemRollupDay(Object? bucketStart) {
   return at == null ? null : pemUtcDay(at.add(const Duration(hours: 12)));
 }
 
+/// Utility of a row; without one it is electricity (web and database).
+String pemUtilityOf(Object? raw) {
+  final u = raw?.toString() ?? '';
+  return u.isEmpty ? 'electricity' : u;
+}
+
+/// What a utility consumed, in its own unit.
+class UtilityAmount {
+  final String utilityType;
+  final double amount;
+  const UtilityAmount(this.utilityType, this.amount);
+
+  String get unit => pemUtilityUnit(utilityType);
+}
+
+/// Which meters make up the total of the sites, for one utility
+/// (`fn_energy_site_total_basis`).
+class SiteTotalBasis {
+  final String utilityType;
+
+  /// Main meters in the total.
+  final int mainMeters;
+
+  /// Meters without a parent, of the sites that have no main meter.
+  final int topMeters;
+  final Set<String> meterIds;
+
+  const SiteTotalBasis({
+    required this.utilityType,
+    required this.mainMeters,
+    required this.topMeters,
+    required this.meterIds,
+  });
+
+  factory SiteTotalBasis.fromRow(Map<String, dynamic> r) => SiteTotalBasis(
+        utilityType: pemUtilityOf(r['utility_type']),
+        mainMeters: (pemD(r['main_meters']) ?? 0).round(),
+        topMeters: (pemD(r['top_meters']) ?? 0).round(),
+        meterIds: {for (final id in (r['meter_ids'] as List?) ?? const []) '$id'},
+      );
+
+  /// The same rule for the [active] meters of ONE site (web `siteTotalMeterIds`,
+  /// database `fn_energy_site_total_meters`): per utility the main meter when
+  /// there is one, else the meters without a parent. A sub-meter counts again
+  /// what its parent has counted.
+  static List<SiteTotalBasis> ofMeters(Iterable<PemMeter> active) {
+    final byUtility = <String, List<PemMeter>>{};
+    for (final m in active) {
+      if (m.id.isEmpty) continue;
+      (byUtility[pemUtilityOf(m.utilityType)] ??= []).add(m);
+    }
+    return [
+      for (final MapEntry(key: utility, value: group) in byUtility.entries)
+        () {
+          final main = group.where((m) => m.isSiteMain).toList();
+          final top = main.isNotEmpty
+              ? const <PemMeter>[]
+              : group.where((m) => (m.parentMeterId ?? '').isEmpty).toList();
+          return SiteTotalBasis(
+            utilityType: utility,
+            mainMeters: main.length,
+            topMeters: top.length,
+            meterIds: {for (final m in main.followedBy(top)) m.id},
+          );
+        }(),
+    ];
+  }
+
+  /// Is the electricity total one main meter and nothing else? Only then is
+  /// its peak the demand of the site. Not known = no.
+  static bool isOneMainMeter(List<SiteTotalBasis>? basis) =>
+      basis?.any((b) =>
+          b.utilityType == 'electricity' &&
+          b.mainMeters == 1 &&
+          b.topMeters == 0) ??
+      false;
+}
+
 /// Toplanmış tüketim noktası (bucket_start · utility) —
 /// `fn_energy_consumption_rollup` satırı.
 class ConsumptionTrendPoint {
@@ -20,7 +98,10 @@ class ConsumptionTrendPoint {
   /// Null = no cost, or costs in several currencies: never 0.
   final double? totalCost;
   final String? costCurrency;
-  final double? avgPeakKw;
+
+  /// Highest single meter of the bucket. A server without `max_peak_kw`
+  /// (before 20261225390002) sends the average over the meters only.
+  final double? peakKw;
   final int readingCount;
 
   const ConsumptionTrendPoint({
@@ -29,7 +110,7 @@ class ConsumptionTrendPoint {
     required this.totalKwh,
     this.totalCost,
     this.costCurrency,
-    this.avgPeakKw,
+    this.peakKw,
     this.readingCount = 0,
   });
 
@@ -38,11 +119,12 @@ class ConsumptionTrendPoint {
     if (day == null) return null;
     return ConsumptionTrendPoint(
       bucketStart: day,
-      utilityType: (r['utility_type'] as String?) ?? 'electricity',
+      utilityType: pemUtilityOf(r['utility_type']),
       totalKwh: pemD(r['total_kwh']) ?? 0,
       totalCost: pemD(r['total_cost']),
       costCurrency: r['cost_currency'] as String?,
-      avgPeakKw: pemD(r['avg_peak_kw']),
+      peakKw: pemD(
+          r[r.containsKey('max_peak_kw') ? 'max_peak_kw' : 'avg_peak_kw']),
       readingCount: (pemD(r['reading_count']) ?? 0).round(),
     );
   }
@@ -52,7 +134,9 @@ class ConsumptionTrendPoint {
 class EnergyDimensionSlice {
   final String label;
   final double totalKwh;
-  final double pct;
+
+  /// Share of the electricity; null = the server names none.
+  final double? pct;
 
   /// Cost of the group; null = none, or in several currencies
   /// ([PemCost.mixedCurrency]).
@@ -66,7 +150,7 @@ class EnergyDimensionSlice {
   const EnergyDimensionSlice({
     required this.label,
     required this.totalKwh,
-    required this.pct,
+    this.pct,
     this.totalCost,
     this.costCurrency,
     this.meterCount = 0,
@@ -81,7 +165,7 @@ class EnergyDimensionSlice {
         costCurrency: r['cost_currency'] as String?,
         meterCount: (pemD(r['meter_count']) ?? 0).round(),
         metersWithoutCost: (pemD(r['meters_without_cost']) ?? 0).round(),
-        pct: pemD(r['pct']) ?? 0,
+        pct: pemD(r['pct']),
       );
 }
 
@@ -192,40 +276,22 @@ class PemMeter {
   /// Telemetri (controller bağlı) mı yoksa manuel mi — web meter-management
   /// ile aynı kural: `controller_id` doluysa telemetri.
   bool get isTelemetry => (controllerId ?? '').isNotEmpty;
-
-  /// The meters that make up the total of a site (web `siteTotalMeterIds`,
-  /// database `fn_energy_site_total_meters`): per utility the main meter when
-  /// there is one, else the meters without a parent. A sub-meter counts again
-  /// what its parent has counted.
-  static Set<String> siteTotalIds(Iterable<PemMeter> active) {
-    final byUtility = <String, List<PemMeter>>{};
-    for (final m in active) {
-      if (m.id.isEmpty) continue;
-      final u = m.utilityType ?? '';
-      (byUtility[u.isEmpty ? 'electricity' : u] ??= []).add(m);
-    }
-    return {
-      for (final group in byUtility.values)
-        for (final m in group.any((x) => x.isSiteMain)
-            ? group.where((x) => x.isSiteMain)
-            : group.where((x) => (x.parentMeterId ?? '').isEmpty))
-          m.id,
-    };
-  }
 }
 
 /// Haftanın günü yük profili (`fn_energy_load_profile` satırı).
 class LoadProfilePoint {
   final int dow; // 0 = Pazar … 6 = Cumartesi (Postgres EXTRACT(DOW))
   final double avgConsumptionKwh;
-  final double maxPeakDemandKw;
+
+  /// Null = no reading of this weekday carries a demand.
+  final double? maxPeakDemandKw;
   final double totalConsumptionKwh;
   final int dayCount;
 
   const LoadProfilePoint({
     required this.dow,
     required this.avgConsumptionKwh,
-    required this.maxPeakDemandKw,
+    this.maxPeakDemandKw,
     required this.totalConsumptionKwh,
     required this.dayCount,
   });
@@ -233,7 +299,7 @@ class LoadProfilePoint {
   factory LoadProfilePoint.fromRow(Map<String, dynamic> r) => LoadProfilePoint(
         dow: (pemD(r['dow']) ?? 0).round(),
         avgConsumptionKwh: pemD(r['avg_consumption_kwh']) ?? 0,
-        maxPeakDemandKw: pemD(r['max_peak_demand_kw']) ?? 0,
+        maxPeakDemandKw: pemD(r['max_peak_demand_kw']),
         totalConsumptionKwh: pemD(r['total_consumption_kwh']) ?? 0,
         dayCount: (pemD(r['day_count']) ?? 0).round(),
       );

@@ -348,16 +348,19 @@ class PemShareRow extends StatelessWidget {
     super.key,
     required this.label,
     required this.value,
-    required this.pct,
+    this.pct,
   });
 
   final String label;
   final String value;
-  final double pct;
+
+  /// Share of a whole; null = there is none to name, and no bar.
+  final double? pct;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final pct = this.pct;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Column(
@@ -372,24 +375,28 @@ class PemShareRow extends StatelessWidget {
                     style: theme.textTheme.bodyMedium),
               ),
               Text(value, style: theme.textTheme.bodySmall),
-              const SizedBox(width: AppSpacing.sm),
-              SizedBox(
-                width: 48,
-                child: Text('${pemNum(pct, decimals: 1)}%',
-                    textAlign: TextAlign.right,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(fontWeight: FontWeight.w600)),
-              ),
+              if (pct != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                SizedBox(
+                  width: 48,
+                  child: Text('${pemNum(pct, decimals: 1)}%',
+                      textAlign: TextAlign.right,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(fontWeight: FontWeight.w600)),
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: AppSpacing.xxs),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: (pct / 100).clamp(0.0, 1.0),
-              minHeight: 4,
+          if (pct != null) ...[
+            const SizedBox(height: AppSpacing.xxs),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(
+                value: (pct / 100).clamp(0.0, 1.0),
+                minHeight: 4,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

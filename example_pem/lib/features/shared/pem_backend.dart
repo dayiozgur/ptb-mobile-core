@@ -18,7 +18,7 @@ abstract class PemBackend {
 
   /// `fn_energy_consumption_rollup(p_from, p_to, p_bucket, p_organization_id)`
   /// → (bucket_start, utility_type, total_kwh, total_cost, avg_peak_kw,
-  /// reading_count, cost_currency). SECURITY INVOKER; RLS kapsamı uygular.
+  /// reading_count, cost_currency, since 20261225390002 also max_peak_kw). SECURITY INVOKER; RLS kapsamı uygular.
   Future<List<Map<String, dynamic>>> consumptionRollup({
     required String from,
     required String to,
@@ -36,6 +36,13 @@ abstract class PemBackend {
     required String bucket,
     String? organizationId,
   });
+
+  /// `fn_energy_site_total_basis(p_site_ids, p_utility, p_organization_id)` →
+  /// per utility which meters stand in the totals (main_meters, top_meters,
+  /// meter_ids). Asked instead of `energy_meters`: a manager of the whole
+  /// tenant may read the readings but not the meters.
+  Future<List<Map<String, dynamic>>> siteTotalBasis(
+      {List<String>? siteIds, String? organizationId});
 
   /// Açık enerji alarmı sayısı: `alarms` HEAD count, `code LIKE 'ENERGY_%'`,
   /// `status <> 'closed'` (+ tenant/org).
@@ -144,6 +151,17 @@ class SupabasePemBackend implements PemBackend {
       'p_from': from,
       'p_to': to,
       'p_bucket': bucket,
+      'p_organization_id': organizationId,
+    });
+    return _rows(res);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> siteTotalBasis(
+      {List<String>? siteIds, String? organizationId}) async {
+    final res = await _sb.rpc('fn_energy_site_total_basis', params: {
+      'p_site_ids': siteIds,
+      'p_utility': null,
       'p_organization_id': organizationId,
     });
     return _rows(res);

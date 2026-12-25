@@ -62,9 +62,9 @@ void main() {
           service: PemDashboardService(backend: be, clock: fixedNow))));
       await tester.pumpAndSettle();
 
-      expect(find.text('Toplam Tüketim'), findsOneWidget);
-      expect(find.text('150 kWh'), findsWidgets);
-      expect(find.text('Tüketim Eğilimi'), findsOneWidget);
+      expect(find.text('Elektrik · Toplam Tüketim'), findsOneWidget);
+      expect(find.text('100 kWh'), findsWidgets);
+      expect(find.text('Tüketim Eğilimi · Elektrik'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Ankara Depo'), 200);
       expect(find.text('Elektrik'), findsOneWidget);
       expect(find.text('Ankara Depo'), findsOneWidget);
@@ -76,7 +76,7 @@ void main() {
           service: PemDashboardService(backend: be, clock: fixedNow))));
       await tester.pumpAndSettle();
       expect(find.text('Canlı bağlantı bekleniyor'), findsOneWidget);
-      expect(find.text('Tüketim Eğilimi'), findsNothing);
+      expect(find.text('Tüketim Eğilimi · Elektrik'), findsNothing);
     });
 
     testWidgets('dönem değişimi aylık kova ile yeniden yükler', (tester) async {

@@ -65,14 +65,15 @@ void main() {
       expect(be.last('alarms.count')!.params,
           {'tenant_id': 'tenant-1', 'organization_id': 'org-1'});
 
-      expect(d.kpis.totalKwh, 200);
-      expect(d.kpis.cost.totals, {null: 20});
+      // Electricity only, as the web since 2026-12-25; water is cubic metres.
+      expect(d.kpis.totalKwh, 180);
+      expect(d.kpis.cost.totals, {null: 18});
       expect(d.kpis.peakDemandKw, 20);
       expect(d.kpis.activeAlarms, 3);
-      expect(d.series.map((p) => p.value).toList(), [80, 120]);
+      expect(d.series.map((p) => p.value).toList(), [80, 100]);
       expect(d.series.first.period, DateTime.utc(2026, 11, 1));
-      expect(d.byUtility.first.label, 'electricity');
-      expect(d.byUtility.first.pct, closeTo(90, 0.001));
+      expect([for (final u in d.byUtility) (u.utilityType, u.amount, u.unit)],
+          [('electricity', 180, 'kWh'), ('water', 20, 'm³')]);
       expect(d.topSites.first.label, 'A Sahası');
       expect(d.latestReadingAt, '2026-11-05T11:00:00+00:00');
       expect(d.isEmpty, isFalse);

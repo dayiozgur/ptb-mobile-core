@@ -1,5 +1,7 @@
 import 'package:protoolbag_core/protoolbag_core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import '../../pem_common.dart';
 import '../dashboard/pem_dashboard_service.dart';
 import '../shared/pem_backend.dart';
 import '../shared/pem_cost.dart';
@@ -8,8 +10,17 @@ import '../shared/pem_models.dart';
 /// Saha enerji detayı verisi.
 class PemSiteDetail {
   /// Son 30 günün günlük toplamları (veri olan günler, kronolojik), of the
-  /// meters that make up the total of the site ([PemMeter.siteTotalIds]).
+  /// meters that make up the total of the site ([SiteTotalBasis]).
   final List<DailyConsumption> daily;
+
+  /// The utility of [daily]: electricity, else the only one the site has.
+  final String utilityType;
+
+  /// The unit these meters carry, else the usual one of the utility.
+  final String unit;
+
+  /// The peak is the demand of the site ([SiteTotalBasis.isOneMainMeter]).
+  final bool peakOfMainMeter;
 
   /// Cost of the same days, all utilities.
   final PemCost cost;
@@ -22,6 +33,9 @@ class PemSiteDetail {
 
   const PemSiteDetail({
     required this.daily,
+    this.utilityType = 'electricity',
+    this.unit = 'kWh',
+    this.peakOfMainMeter = false,
     this.cost = const PemCost(),
     required this.meters,
     required this.loadProfile,
@@ -113,30 +127,46 @@ class PemSitesService {
           from: asked.fromIso,
           to: asked.toIso,
           tenantId: tenantId),
-      _safe(() => _backend.meters(siteId: siteId, tenantId: tenantId),
+      _orNull(() => _backend.meters(siteId: siteId, tenantId: tenantId),
           'meters'),
       _safe(
           () => _backend.loadProfile(
               siteId: siteId, from: w90.fromIso, to: w90.toIso),
           'load profile'),
+      _basis(siteId),
     ]);
 
-    final meters = (results[1] as List<Map<String, dynamic>>)
-        .map(PemMeter.fromRow)
-        .toList();
-    final counted = PemMeter.siteTotalIds(meters);
+    final read = results[1] as List<Map<String, dynamic>>?;
+    final meters = (read ?? const []).map(PemMeter.fromRow).toList();
+    final (answered, failure) =
+        results[3] as (List<SiteTotalBasis>?, Object?);
+    // Which meters count is not known at all: every meter would be too much.
+    if (failure != null && read == null) throw failure;
+    final basis = answered ?? SiteTotalBasis.ofMeters(meters);
+    final counted = {for (final b in basis) ...b.meterIds};
     final rows = [
       for (final r in results[0] as List<Map<String, dynamic>>)
         if (_inWindow(pemRollupDay(r['bucket_start']), w30) &&
-            // The meters could not be read, or the row names none: it counts,
-            // as on the web.
-            (counted.isEmpty ||
+            // A server without the list that shows no meter either, or a row
+            // that names none: it counts.
+            ((answered == null && counted.isEmpty) ||
                 r['meter_id'] == null ||
                 counted.contains(r['meter_id'].toString())))
           r,
     ];
+    final (utility, shown) = ofOneUtility(rows);
     return PemSiteDetail(
-      daily: aggregateDaily(ofOneUtility(rows)),
+      daily: aggregateDaily(shown),
+      utilityType: utility,
+      unit: [
+        for (final m in meters)
+          if (pemUtilityOf(m.utilityType) == utility &&
+              counted.contains(m.id) &&
+              (m.unit ?? '').isNotEmpty)
+            m.unit!,
+        pemUtilityUnit(utility),
+      ].first,
+      peakOfMainMeter: SiteTotalBasis.isOneMainMeter(basis),
       cost: costOf(rows),
       meters: meters,
       loadProfile: (results[2] as List<Map<String, dynamic>>)
@@ -147,12 +177,31 @@ class PemSitesService {
   }
 
   Future<List<Map<String, dynamic>>> _safe(
+          Future<List<Map<String, dynamic>>> Function() f, String what) async =>
+      await _orNull(f, what) ?? const [];
+
+  Future<List<Map<String, dynamic>>?> _orNull(
       Future<List<Map<String, dynamic>>> Function() f, String what) async {
     try {
       return await f();
     } catch (e) {
       Logger.warning('PEM site $what failed: $e');
-      return const [];
+      return null;
+    }
+  }
+
+  /// The server's list of the counted meters, or why there is none. A server
+  /// without the function (before 20261225390001) is no failure: the rule is
+  /// applied to the meters here.
+  Future<(List<SiteTotalBasis>?, Object?)> _basis(String siteId) async {
+    try {
+      final rows = await _backend.siteTotalBasis(siteIds: [siteId]);
+      return (rows.map(SiteTotalBasis.fromRow).toList(), null);
+    } catch (e) {
+      final missing =
+          e is PostgrestException && (e.code == 'PGRST202' || e.code == '42883');
+      Logger.warning('PEM site total basis failed: $e');
+      return (null, missing ? null : e);
     }
   }
 
@@ -161,19 +210,19 @@ class PemSitesService {
 
   /// Electricity, else the only utility the site has: kWh of electricity, gas
   /// and water are no sum. Several without electricity → no rows.
-  static List<Map<String, dynamic>> ofOneUtility(
+  static (String, List<Map<String, dynamic>>) ofOneUtility(
       List<Map<String, dynamic>> rows) {
-    String utility(Map<String, dynamic> r) {
-      final u = r['utility_type']?.toString() ?? '';
-      return u.isEmpty ? 'electricity' : u;
-    }
+    String utility(Map<String, dynamic> r) => pemUtilityOf(r['utility_type']);
 
     final all = rows.map(utility).toSet();
     final shown = all.length == 1 ? all.single : 'electricity';
-    return [
-      for (final r in rows)
-        if (utility(r) == shown) r,
-    ];
+    return (
+      shown,
+      [
+        for (final r in rows)
+          if (utility(r) == shown) r,
+      ],
+    );
   }
 
   /// Cost of [rows]; a meter that consumed without a cost is counted as

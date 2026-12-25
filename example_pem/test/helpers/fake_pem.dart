@@ -1,5 +1,6 @@
 import 'package:protoolbag_core/protoolbag_core.dart';
 import 'package:protoolbag_pem/features/shared/pem_backend.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 /// Kayıtlı çağrı (işlem adı + parametreler).
 class PemCall {
@@ -28,6 +29,7 @@ class FakePemBackend implements PemBackend {
     this.anomalyRows = const [],
     this.alarmRows = const [],
     this.priorityRows = const [],
+    this.basis,
     this.errors = const {},
   });
 
@@ -45,6 +47,10 @@ class FakePemBackend implements PemBackend {
   final List<Map<String, dynamic>> anomalyRows;
   final List<Map<String, dynamic>> alarmRows;
   final List<Map<String, dynamic>> priorityRows;
+
+  /// Answer of `fn_energy_site_total_basis`; null = the server does not have the
+  /// function yet.
+  final List<Map<String, dynamic>>? basis;
   final Map<String, Object> errors;
 
   final List<PemCall> calls = [];
@@ -100,6 +106,19 @@ class FakePemBackend implements PemBackend {
       'p_organization_id': organizationId,
     });
     return dimension[dim] ?? const [];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> siteTotalBasis(
+      {List<String>? siteIds, String? organizationId}) async {
+    _record('fn_energy_site_total_basis',
+        {'p_site_ids': siteIds, 'p_organization_id': organizationId});
+    final rows = basis;
+    if (rows == null) {
+      throw const PostgrestException(
+          message: 'Could not find the function', code: 'PGRST202');
+    }
+    return rows;
   }
 
   @override

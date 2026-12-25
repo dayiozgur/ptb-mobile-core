@@ -59,6 +59,25 @@ String pemNum(num? v, {int decimals = 0}) {
   return f.format(v);
 }
 
+/// Unit in which the amounts of a utility are counted (web `UTILITY_META`).
+/// kWh and cubic metres have no common sum and no common share.
+String pemUtilityUnit(String utilityType) => switch (utilityType) {
+      'electricity' => 'kWh',
+      'natural_gas' || 'gas' || 'water' => 'm³',
+      'steam' => 't',
+      _ => '',
+    };
+
+/// Amount of a utility in [unit]; "—" when nothing was measured.
+String pemAmount(num? v, String unit) =>
+    v == null ? '—' : '${pemNum(v)} $unit'.trimRight();
+
+/// Name of the peak figure. The peak of one main meter is the demand of the
+/// site; otherwise it is only the highest single meter.
+String pemPeakLabel({required bool ofMainMeter}) => ofMainMeter
+    ? pemT('energy.cockpit.kpi_peak', 'Peak demand')
+    : pemT('energy.site_total.peak_single', 'Peak of the highest single meter');
+
 /// kWh değeri — birim sabit, sayı binlik ayraçlı (web `format() + ' kWh'`).
 String pemKwh(num? v) => v == null ? '—' : '${pemNum(v)} kWh';
 
